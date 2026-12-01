@@ -192,7 +192,12 @@ const ClientProfile: React.FC<Props> = ({ client, invoices, items, onUpdateItems
 
   const filteredItems = useMemo(() => {
     if (!itemSearchQuery.trim()) return [];
-    return items.filter(i => i.name.toLowerCase().includes(itemSearchQuery.toLowerCase())).slice(0, 5);
+    const qNorm = normalize(itemSearchQuery.trim());
+    const words = qNorm.split(/\s+/).filter(Boolean);
+    return items.filter(i => {
+      const t = normalize(i.name);
+      return words.every(w => t.includes(w));
+    }).slice(0, 8);
   }, [items, itemSearchQuery]);
 
   useEffect(() => {

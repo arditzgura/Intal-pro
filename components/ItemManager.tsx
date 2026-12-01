@@ -306,7 +306,11 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
 
   const filteredClients = useMemo(() => {
     if (!clientSearchQuery.trim()) return [];
-    return clients.filter(c => normalize(c.name).includes(normalize(clientSearchQuery))).slice(0, 5);
+    const words = normalize(clientSearchQuery.trim()).split(/\s+/).filter(Boolean);
+    return clients.filter(c => {
+      const t = normalize(c.name) + ' ' + normalize(c.city || '');
+      return words.every(w => t.includes(w));
+    }).slice(0, 8);
   }, [clients, clientSearchQuery]);
 
   return (
