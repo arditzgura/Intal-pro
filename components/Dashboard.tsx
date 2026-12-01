@@ -158,16 +158,24 @@ const Dashboard: React.FC<Props> = ({ invoices, clients, items, stockEntries, on
       return acc + invoiceCost;
     }, 0);
 
-    // Arketimet: pagesat e BËRA në periudhë (sipas paymentDate)
-    const totalCollected = invoices.reduce((sum, inv) => {
-      if (inv.status === 'Anuluar' || !inv.amountPaid) return sum;
-      if (!invMatchesSupplier(inv)) return sum;
-      const pDate = (inv.paymentDate || inv.date).slice(0, 10);
-      if (matches(pDate)) {
-        return sum + getConvVal(inv.amountPaid, inv.currency);
+    // Arketimet: pagesat e BËRA në periudhë — e njëjta logjikë si Historia
+    let totalCollected = 0;
+    invoices.filter(inv => inv.status !== 'Anuluar').forEach(inv => {
+      if (!invMatchesSupplier(inv)) return;
+      const payDateStr = (inv.paymentDate || inv.date).slice(0, 10);
+      if ((inv.payments || []).length > 0) {
+        (inv.payments || []).forEach(p => {
+          const pDay = p.date.slice(0, 10);
+          if (matches(pDay) && p.amount > 0) totalCollected += getConvVal(p.amount, inv.currency);
+        });
+      } else if ((inv.amountPaid || 0) > 0 && matches(payDateStr)) {
+        totalCollected += getConvVal(inv.amountPaid!, inv.currency);
       }
-      return sum;
-    }, 0);
+      // Pikat e zbritura trajtohen si arketim në datën e faturës
+      if ((inv.pointsValue || 0) > 0 && matches(inv.date.slice(0, 10))) {
+        totalCollected += getConvVal(inv.pointsValue!, inv.currency);
+      }
+    });
 
     return {
       sales: totalSales,
