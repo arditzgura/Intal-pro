@@ -3,6 +3,7 @@ import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { Client, Invoice, Item, PreferentialPrice, PointTransaction } from '../types';
 import { X, FileText, Package, TrendingUp, Download, Calendar, CalendarDays, DollarSign, Tag, ArrowRight, Info, Star, MapPin, Clock, BarChart3, Calculator, Wallet, CheckCircle2, ChevronRight, Landmark, History, PieChart, TrendingUp as ProfitIcon, Phone, Mail, Home, Search, Box, Plus, Trash2, ArrowDownWideNarrow, PlusCircle, Filter, ArrowLeft, UserCircle2, Gift, Minus } from 'lucide-react';
 import { exportClientAnalysisToExcel } from '../utils/exportUtils';
+import { normalize } from '../utils/storage';
 
 interface Props {
   client: Client;
