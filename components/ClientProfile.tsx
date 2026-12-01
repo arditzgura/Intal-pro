@@ -173,8 +173,11 @@ const ClientProfile: React.FC<Props> = ({ client, invoices, items, onUpdateItems
       ...r, avgPrice: r.priceCount > 0 ? Math.round(r.totalPriceSum / r.priceCount) : 0
     }));
     if (itemFilter.trim()) {
-      const f = itemFilter.trim().toLowerCase();
-      result = result.filter((r: any) => r.name.toLowerCase().includes(f));
+      const words = normalize(itemFilter.trim()).split(/\s+/).filter(Boolean);
+      result = result.filter((r: any) => {
+        const t = normalize(r.name);
+        return words.every((w: string) => t.includes(w));
+      });
     }
     return result.sort((a:any, b:any) => {
       let diff = 0;
@@ -424,12 +427,13 @@ const ClientProfile: React.FC<Props> = ({ client, invoices, items, onUpdateItems
                     )}
                     <div className="divide-y divide-slate-50 max-h-[600px] overflow-y-auto custom-scrollbar">
                       {(() => {
-                        const f = itemFilter.trim().toLowerCase();
-                        const visibleInvoices = f
-                          ? filteredInvoices.filter(inv => inv.items.some(it => it.name.toLowerCase().includes(f)))
+                        const fWords = normalize(itemFilter.trim()).split(/\s+/).filter(Boolean);
+                        const matchItem = (name: string) => fWords.every(w => normalize(name).includes(w));
+                        const visibleInvoices = fWords.length > 0
+                          ? filteredInvoices.filter(inv => inv.items.some(it => matchItem(it.name)))
                           : filteredInvoices;
                         return visibleInvoices.length > 0 ? visibleInvoices.map((inv) => {
-                          const matchedItems = f ? inv.items.filter(it => it.name.toLowerCase().includes(f)) : [];
+                          const matchedItems = fWords.length > 0 ? inv.items.filter(it => matchItem(it.name)) : [];
                           return (
                             <div key={inv.id} className="p-6 hover:bg-slate-50 transition-colors cursor-pointer group flex items-center justify-between" onClick={() => onViewInvoice(inv)}>
                               <div className="flex-1">
