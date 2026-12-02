@@ -68,23 +68,19 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onDel
     return true;
   };
 
-  // Arketimet nga faturat për periudhën (e njëjta logjikë si Dashboard)
+  // Arketimet nga faturat — e njëjta formulë si Paneli (sum amountPaid, filtrim sipas paymentDate)
   const periodCollected = useMemo(() => {
-    let total = 0;
-    invoices.filter(inv => inv.status !== 'Anuluar').forEach(inv => {
-      const payDateStr = (inv.paymentDate || inv.date).slice(0, 10);
-      if ((inv.payments || []).length > 0) {
-        (inv.payments || []).forEach(p => {
-          if (matches(p.date) && p.amount > 0) total += getConvVal(p.amount, inv.currency);
-        });
-      } else if ((inv.amountPaid || 0) > 0 && matches(payDateStr)) {
-        total += getConvVal(inv.amountPaid!, inv.currency);
-      }
-      if ((inv.pointsValue || 0) > 0 && matches(inv.date)) {
-        total += getConvVal(inv.pointsValue!, inv.currency);
-      }
-    });
-    return total;
+    return invoices
+      .filter(inv => inv.status !== 'Anuluar')
+      .reduce((total, inv) => {
+        if (filterMode === 'all') {
+          return total + getConvVal(inv.amountPaid || 0, inv.currency);
+        }
+        const payDate = (inv.paymentDate || inv.date).slice(0, 10);
+        return (inv.amountPaid || 0) > 0 && matches(payDate)
+          ? total + getConvVal(inv.amountPaid!, inv.currency)
+          : total;
+      }, 0);
   }, [invoices, filterMode, selectedDay, selectedMonth, selectedYear]); // eslint-disable-line
 
   // Pagesat (daljet) për periudhën
