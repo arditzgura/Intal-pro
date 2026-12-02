@@ -98,13 +98,20 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
       }, 0);
   }, [invoices, filterMode, selectedDay, selectedMonth, selectedYear]); // eslint-disable-line
 
-  // Pagesat dalëse për periudhën (pavarësisht filtrit të tipit)
-  const periodPayments = useMemo(() =>
+  // Pagesat dalëse për periudhën — gjithmonë të gjitha (për Gjendja)
+  const periodPaymentsAll = useMemo(() =>
     cashEntries.filter(e => matches(e.date)).reduce((s, e) => s + e.amount, 0),
     [cashEntries, filterMode, selectedDay, selectedMonth, selectedYear] // eslint-disable-line
   );
 
-  const gjendja = periodCollected - periodPayments;
+  // Shuma e shfaqur në kartë sipas filtrit të tipit
+  const periodPaymentsCard = useMemo(() => {
+    let list = cashEntries.filter(e => matches(e.date));
+    if (typeFilter !== 'all') list = list.filter(e => e.type === typeFilter);
+    return list.reduce((s, e) => s + e.amount, 0);
+  }, [cashEntries, filterMode, selectedDay, selectedMonth, selectedYear, typeFilter]); // eslint-disable-line
+
+  const gjendja = periodCollected - periodPaymentsAll;
 
   // Renditja + filtri i tipit
   const handleSort = (col: SortCol) => {
@@ -180,9 +187,11 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
         <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-8 h-8 rounded-xl bg-rose-100 flex items-center justify-center"><ArrowUpRight size={15} className="text-rose-500"/></div>
-            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Pagesa</span>
+            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">
+              {typeFilter === 'all' ? 'Pagesa' : typeFilter === 'pagese' ? 'Pagesa' : 'Tërheqje'}
+            </span>
           </div>
-          <p className="text-2xl font-black text-slate-800 tracking-tight">{periodPayments.toLocaleString('sq-AL')} <span className="text-slate-300 text-base font-bold">L</span></p>
+          <p className="text-2xl font-black text-slate-800 tracking-tight">{periodPaymentsCard.toLocaleString('sq-AL')} <span className="text-slate-300 text-base font-bold">L</span></p>
         </div>
         <div className={`rounded-3xl p-6 shadow-sm border ${gjendja >= 0 ? 'bg-slate-900 border-slate-800' : 'bg-rose-900 border-rose-800'}`}>
           <div className="flex items-center gap-2 mb-3">
