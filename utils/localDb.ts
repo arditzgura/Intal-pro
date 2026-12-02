@@ -92,7 +92,7 @@ function cacheKey(userId: string, table: string) {
 export async function preloadUserData(userId: string): Promise<void> {
   if (IS_ELECTRON) {
     // Electron: ngarko nga skedari JSON (tashmë i ngarkuar nga electronLoadAll)
-    const tables = ['invoices','clients','items','stock_entries','config','last_modified','intal_auto_backup'];
+    const tables = ['invoices','clients','items','stock_entries','cash_entries','config','last_modified','intal_auto_backup'];
     for (const t of tables) {
       const key = t === 'intal_auto_backup' ? t : cacheKey(userId, t);
       if (_fileCache[key] !== undefined) memCache[key] = _fileCache[key];
@@ -101,7 +101,7 @@ export async function preloadUserData(userId: string): Promise<void> {
   }
 
   // Web: IDB → localStorage fallback
-  const tables = ['invoices','clients','items','stock_entries','config','last_modified'];
+  const tables = ['invoices','clients','items','stock_entries','cash_entries','config','last_modified'];
   await Promise.all(tables.map(async t => {
     const key = cacheKey(userId, t);
     const idbVal = await idbGet(key);
