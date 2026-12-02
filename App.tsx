@@ -275,6 +275,7 @@ const App: React.FC = () => {
           user: session.user.username,
           invoices, clients, items,
           stock_entries: stockEntries,
+          cash_entries: cashEntries,
           config,
         });
         local.saveAutoBackup(snap);
@@ -330,6 +331,7 @@ const App: React.FC = () => {
       clients,
       items,
       stock_entries: stockEntries,
+      cash_entries: cashEntries,
       config,
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -1005,13 +1007,15 @@ const App: React.FC = () => {
                     const it  = Array.isArray(bk.items)          ? bk.items         : [];
                     const inv = Array.isArray(bk.invoices)       ? bk.invoices      : [];
                     const se  = Array.isArray(bk.stock_entries)  ? bk.stock_entries : [];
+                    const ca  = Array.isArray(bk.cash_entries)   ? bk.cash_entries  : [];
                     const cf  = bk.config && typeof bk.config === 'object' ? { ...DEFAULT_CONFIG, ...bk.config } : null;
                     // Bllokon cloud override për 30 sekonda
-                    
+
                     if (cl.length)  { setClients(cl);       local.setAll(uid, 'clients', cl); }
                     if (it.length)  { setItems(it);         local.setAll(uid, 'items', it); }
                     if (inv.length) { setInvoices(inv);     local.setAll(uid, 'invoices', inv); }
                     if (se.length)  { setStockEntries(se);  local.setAll(uid, 'stock_entries', se); }
+                    if (ca.length)  { setCashEntries(ca);   local.setAll(uid, 'cash_entries', ca); }
                     if (cf)         { setConfig(cf);        local.setConfig(uid, cf); }
                     handleNavigate('dashboard');
                     return true;
@@ -1032,6 +1036,7 @@ const App: React.FC = () => {
                     const inv = Array.isArray(bk.invoices)       ? bk.invoices      : [];
                     const se  = Array.isArray(bk.stock_entries)  ? bk.stock_entries
                               : Array.isArray(bk.stockEntries)   ? bk.stockEntries  : [];
+                    const ca  = Array.isArray(bk.cash_entries)   ? bk.cash_entries  : [];
                     const cf  = bk.config && typeof bk.config === 'object' ? { ...DEFAULT_CONFIG, ...bk.config } : null;
                     if (!cl.length && !it.length && !inv.length) throw new Error(`Skedar bosh (çelësat: ${Object.keys(bk).join(', ')})`);
 
@@ -1040,6 +1045,7 @@ const App: React.FC = () => {
                     setItems(it);         local.setAll(uid, 'items', it);
                     setInvoices(inv);     local.setAll(uid, 'invoices', inv);
                     setStockEntries(se);  local.setAll(uid, 'stock_entries', se);
+                    setCashEntries(ca);   local.setAll(uid, 'cash_entries', ca);
                     if (cf) { setConfig(cf); local.setConfig(uid, cf); }
 
                     alert(`✅ Import u krye:\n📄 Faturat: ${inv.length} | 👥 Klientët: ${cl.length} | 📦 Artikujt: ${it.length} | 🏭 Fletëhyrjet: ${se.length}`);
@@ -1089,6 +1095,7 @@ const App: React.FC = () => {
         <QRSyncModal
           backupData={{
             invoices, clients, items, stock_entries: stockEntries,
+            cash_entries: cashEntries,
             config: local.getConfig(session.user.id)
           }}
           onClose={() => setShowQRSync(false)}
@@ -1098,6 +1105,7 @@ const App: React.FC = () => {
             if (Array.isArray(data.items)          && data.items.length)         { setItems(data.items);               local.setAll(uid,'items',data.items); }
             if (Array.isArray(data.invoices)       && data.invoices.length)      { setInvoices(data.invoices);         local.setAll(uid,'invoices',data.invoices); }
             if (Array.isArray(data.stock_entries)  && data.stock_entries.length) { setStockEntries(data.stock_entries);local.setAll(uid,'stock_entries',data.stock_entries); }
+            if (Array.isArray(data.cash_entries)   && data.cash_entries.length)  { setCashEntries(data.cash_entries);  local.setAll(uid,'cash_entries',data.cash_entries); }
             if (data.config && typeof data.config === 'object')                  { setConfig({...DEFAULT_CONFIG,...data.config}); local.setConfig(uid,{...DEFAULT_CONFIG,...data.config}); }
           }}
         />
