@@ -1,11 +1,12 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Plus, Trash2, Wallet, ArrowUpRight, X, TrendingDown, ArrowDownLeft } from 'lucide-react';
-import { Invoice, CashEntry } from '../types';
+import { Invoice, CashEntry, StockEntry } from '../types';
 import MonthPicker from './MonthPicker';
 
 interface Props {
   invoices: Invoice[];
   cashEntries: CashEntry[];
+  stockEntries: StockEntry[];
   onAdd: (entry: CashEntry) => void;
   onDelete: (id: string) => void;
 }
@@ -22,7 +23,7 @@ const thisMonth = () => {
 
 type FilterMode = 'today' | 'day' | 'month' | 'year' | 'all';
 
-export default function Arka({ invoices, cashEntries, onAdd, onDelete }: Props) {
+export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onDelete }: Props) {
   const [filterMode, setFilterMode]   = useState<FilterMode>('month');
   const [selectedDay,   setSelectedDay]   = useState(todayStr());
   const [selectedMonth, setSelectedMonth] = useState(thisMonth());
@@ -31,6 +32,29 @@ export default function Arka({ invoices, cashEntries, onAdd, onDelete }: Props) 
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ type: 'pagese' as 'pagese' | 'terheqje', description: '', amount: '', date: todayStr() });
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const descRef = useRef<HTMLDivElement>(null);
+
+  // Furnitorët unikë nga flethyrjet
+  const suppliers = useMemo(() => {
+    const set = new Set<string>();
+    stockEntries.forEach(e => { if (e.origin?.trim()) set.add(e.origin.trim()); });
+    return Array.from(set).sort();
+  }, [stockEntries]);
+
+  const filteredSuppliers = useMemo(() => {
+    const q = form.description.trim().toLowerCase();
+    if (!q) return suppliers;
+    return suppliers.filter(s => s.toLowerCase().includes(q));
+  }, [suppliers, form.description]);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (descRef.current && !descRef.current.contains(e.target as Node)) setShowSuggestions(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
 
   const today = todayStr();
 
@@ -197,9 +221,24 @@ export default function Arka({ invoices, cashEntries, onAdd, onDelete }: Props) 
           </div>
 
           <div className="space-y-3">
-            <input type="text" placeholder="Përshkrimi (p.sh. Furnitor XYZ, Qira...)"
-              value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-              required className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/>
+            <div ref={descRef} className="relative">
+              <input type="text" placeholder="Përshkrimi (p.sh. Furnitor, Qira...)"
+                value={form.description}
+                onChange={e => { setForm(f => ({ ...f, description: e.target.value })); setShowSuggestions(true); }}
+                onFocus={() => setShowSuggestions(true)}
+                required className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/>
+              {showSuggestions && filteredSuppliers.length > 0 && (
+                <div className="absolute top-full left-0 right-0 mt-1 z-50 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden max-h-48 overflow-y-auto">
+                  {filteredSuppliers.map(s => (
+                    <button key={s} type="button"
+                      onMouseDown={() => { setForm(f => ({ ...f, description: s })); setShowSuggestions(false); }}
+                      className="w-full text-left px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors">
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <input type="number" placeholder="Shuma (L)" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
                 min="1" required className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/>
