@@ -141,6 +141,7 @@ export interface CashEntry {
   type: 'pagese' | 'terheqje';
   description: string;
   amount: number;      // gjithmonë LEK
+  note?: string;       // Shënime shtesë (opsionale)
 }
 
 export type View = 'dashboard' | 'invoices' | 'clients' | 'items' | 'new-invoice' | 'settings' | 'stock-entries' | 'new-stock-entry' | 'admin' | 'arka';
