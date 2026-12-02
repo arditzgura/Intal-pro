@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Plus, Trash2, Wallet, ArrowUpRight, X, TrendingDown, ArrowDownLeft } from 'lucide-react';
+import { Plus, Trash2, Wallet, ArrowUpRight, X, TrendingDown, ArrowDownLeft, Pencil } from 'lucide-react';
 import { Invoice, CashEntry, StockEntry } from '../types';
 import MonthPicker from './MonthPicker';
 
@@ -8,6 +8,7 @@ interface Props {
   cashEntries: CashEntry[];
   stockEntries: StockEntry[];
   onAdd: (entry: CashEntry) => void;
+  onUpdate: (entry: CashEntry) => void;
   onDelete: (id: string) => void;
 }
 
@@ -23,15 +24,24 @@ const thisMonth = () => {
 
 type FilterMode = 'today' | 'day' | 'month' | 'year' | 'all';
 
-export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onDelete }: Props) {
+export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpdate, onDelete }: Props) {
   const [filterMode, setFilterMode]   = useState<FilterMode>('month');
   const [selectedDay,   setSelectedDay]   = useState(todayStr());
   const [selectedMonth, setSelectedMonth] = useState(thisMonth());
   const [selectedYear,  setSelectedYear]  = useState(new Date().getFullYear().toString());
 
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({ type: 'pagese' as 'pagese' | 'terheqje', description: '', amount: '', date: todayStr() });
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+
+  const openEdit = (entry: CashEntry) => {
+    setEditingId(entry.id);
+    setForm({ type: entry.type, description: entry.description, amount: entry.amount.toString(), date: entry.date });
+    setShowForm(true);
+  };
+
+  const closeForm = () => { setShowForm(false); setEditingId(null); setForm({ type: 'pagese', description: '', amount: '', date: todayStr() }); };
   const [showSuggestions, setShowSuggestions] = useState(false);
   const descRef = useRef<HTMLDivElement>(null);
 
@@ -102,9 +112,12 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onDel
     e.preventDefault();
     const amt = parseFloat(form.amount);
     if (!form.description.trim() || isNaN(amt) || amt <= 0) return;
-    onAdd({ id: Date.now().toString() + Math.random().toString(36).slice(2), date: form.date, type: form.type, description: form.description.trim(), amount: amt });
-    setForm({ type: 'pagese', description: '', amount: '', date: todayStr() });
-    setShowForm(false);
+    if (editingId) {
+      onUpdate({ id: editingId, date: form.date, type: form.type, description: form.description.trim(), amount: amt });
+    } else {
+      onAdd({ id: Date.now().toString() + Math.random().toString(36).slice(2), date: form.date, type: form.type, description: form.description.trim(), amount: amt });
+    }
+    closeForm();
   };
 
   const typeLabel = (t: string) => t === 'pagese' ? 'Pagesë' : 'Tërheqje';
@@ -191,7 +204,7 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onDel
         )}
 
         <div className="ml-auto">
-          <button onClick={() => setShowForm(true)}
+          <button onClick={() => { setEditingId(null); setForm({ type: 'pagese', description: '', amount: '', date: todayStr() }); setShowForm(true); }}
             className="flex items-center gap-2 bg-slate-900 hover:bg-slate-700 text-white px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-md active:scale-95">
             <Plus size={13} strokeWidth={3}/> Dalje Cash
           </button>
@@ -202,8 +215,8 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onDel
       {showForm && (
         <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-3xl p-6 shadow-lg space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-slate-700 uppercase tracking-widest">Regjistro Dalje</span>
-            <button type="button" onClick={() => setShowForm(false)} className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-all">
+            <span className="text-xs font-black text-slate-700 uppercase tracking-widest">{editingId ? 'Ndrysho Dalje' : 'Regjistro Dalje'}</span>
+            <button type="button" onClick={closeForm} className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-all">
               <X size={16}/>
             </button>
           </div>
@@ -245,7 +258,7 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onDel
           </div>
 
           <button type="submit" className="w-full bg-slate-900 hover:bg-slate-700 text-white py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">
-            Regjistro
+            {editingId ? 'Ruaj Ndryshimet' : 'Regjistro'}
           </button>
         </form>
       )}
@@ -277,10 +290,16 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onDel
                   </div>
                 </div>
                 <p className="text-base font-black text-rose-500 shrink-0">−{entry.amount.toLocaleString('sq-AL')} L</p>
-                <button onClick={() => setConfirmDelete(entry.id)}
-                  className="opacity-0 group-hover:opacity-100 p-1.5 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-all shrink-0">
-                  <Trash2 size={13}/>
-                </button>
+                <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1 shrink-0 transition-all">
+                  <button onClick={() => openEdit(entry)}
+                    className="p-1.5 text-slate-300 hover:text-indigo-500 hover:bg-indigo-50 rounded-xl transition-all">
+                    <Pencil size={13}/>
+                  </button>
+                  <button onClick={() => setConfirmDelete(entry.id)}
+                    className="p-1.5 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-all">
+                    <Trash2 size={13}/>
+                  </button>
+                </div>
               </div>
             ))}
           </div>
