@@ -20,9 +20,9 @@ class ErrorBoundary extends Component<{children: React.ReactNode}, {error: strin
 }
 import {
   LayoutDashboard, FileText, Users, Package, PlusCircle,
-  Menu, Settings, X as CloseIcon, Warehouse, ArrowLeft, LogOut, Loader2, Shield, WifiOff, Wifi, Download
+  Menu, Settings, X as CloseIcon, Warehouse, ArrowLeft, LogOut, Loader2, Shield, WifiOff, Wifi, Download, Wallet
 } from 'lucide-react';
-import { Client, Item, Invoice, StockEntry, View, BusinessConfig, InvoiceItem } from './types';
+import { Client, Item, Invoice, StockEntry, View, BusinessConfig, InvoiceItem, CashEntry } from './types';
 import { clearData, STORAGE_KEYS, normalize } from './utils/storage';
 import { local, touchNow, preloadUserData, electronLoadAll } from './utils/localDb';
 import { fsApiSupported, loadSavedFileHandle, pickSaveFile, clearFileHandle, hasFileHandle, writeToFile } from './utils/fileSync';
@@ -44,6 +44,7 @@ import StockEntryPreview from './components/StockEntryPreview';
 import AuthScreen      from './components/AuthScreen';
 import AdminPanel      from './components/AdminPanel';
 import QRSyncModal    from './components/QRSyncModal';
+import Arka           from './components/Arka';
 
 const DEFAULT_CONFIG: BusinessConfig = {
   name: '', nipt: '',
@@ -62,6 +63,7 @@ const App: React.FC = () => {
   const [items,        setItems]        = useState<Item[]>([]);
   const [invoices,     setInvoices]     = useState<Invoice[]>([]);
   const [stockEntries, setStockEntries] = useState<StockEntry[]>([]);
+  const [cashEntries,  setCashEntries]  = useState<CashEntry[]>([]);
   const [config,       setConfig]       = useState<BusinessConfig>(DEFAULT_CONFIG);
 
   // ─── UI state ──────────────────────────────────────────────────────────────
@@ -100,12 +102,14 @@ const App: React.FC = () => {
     let cls   = local.getAll<Client>(userId, 'clients');
     let itms  = local.getAll<Item>(userId, 'items');
     let stock = local.getAll<StockEntry>(userId, 'stock_entries');
+    let cash  = local.getAll<CashEntry>(userId, 'cash_entries');
     let cfg   = local.getConfig(userId);
 
     setClients(cls);
     setItems(itms);
     setInvoices(invs);
     setStockEntries(stock);
+    setCashEntries(cash);
     if (cfg) setConfig({ ...DEFAULT_CONFIG, ...cfg });
     setDataReady(true);
     if (invs.length > 0 || cls.length > 0 || itms.length > 0) touchNow();
@@ -256,6 +260,7 @@ const App: React.FC = () => {
     local.setAllSilent(uid, 'clients',       clients);
     local.setAllSilent(uid, 'items',         items);
     local.setAllSilent(uid, 'stock_entries', stockEntries);
+    local.setAllSilent(uid, 'cash_entries',  cashEntries);
     // Trego "Duke ruajtur..." menjëherë
     setSaveIndicator('saving');
     if (saveIndicatorTimer.current) clearTimeout(saveIndicatorTimer.current);
@@ -279,7 +284,7 @@ const App: React.FC = () => {
       setSaveIndicator('saved');
       saveIndicatorTimer.current = setTimeout(() => setSaveIndicator('idle'), 2500);
     }, 2000);
-  }, [invoices, clients, items, stockEntries]); // eslint-disable-line
+  }, [invoices, clients, items, stockEntries, cashEntries]); // eslint-disable-line
 
   // ─── Config auto-save ──────────────────────────────────────────────────────
   const configSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -470,7 +475,7 @@ const App: React.FC = () => {
     clearLocalSession();
     if (!isGuest) await cloudLogout().catch(() => {});
     setSession(null);
-    setClients([]); setItems([]); setInvoices([]); setStockEntries([]);
+    setClients([]); setItems([]); setInvoices([]); setStockEntries([]); setCashEntries([]);
     setConfig(DEFAULT_CONFIG);
     setDataReady(false);
   };
@@ -807,6 +812,7 @@ const App: React.FC = () => {
     { id: 'clients',      label: 'Klientët',   icon: <Users size={18}/> },
     { id: 'items',        label: 'Artikujt',   icon: <Package size={18}/> },
     { id: 'stock-entries',label: 'Flethyrje',  icon: <Warehouse size={18}/> },
+    { id: 'arka',         label: 'Arka',       icon: <Wallet size={18}/> },
     { id: 'settings',     label: 'Cilësimet',  icon: <Settings size={18}/> },
     ...(isAdmin ? [{ id: 'admin', label: 'Admin', icon: <Shield size={18}/> }] : []),
   ];
@@ -983,6 +989,7 @@ const App: React.FC = () => {
 }}/>}
             {currentView==='clients'       && <ClientManager clients={clients} items={items} invoices={invoices} onAdd={c=>{const upd=[...clients,c];setClients(upd);local.setAll(uid, 'clients', upd);}} onUpdate={u=>{const upd=clients.map(c=>c.id===u.id?u:c);setClients(upd);local.setAll(uid, 'clients', upd);}} onDelete={id=>{const upd=clients.filter(c=>c.id!==id);setClients(upd);local.setAll(uid, 'clients', upd);}} onUpdateItems={ni=>{setItems(ni);local.setAll(uid, 'items', ni);}} onPreviewInvoice={setPreviewInvoice} onOpenProfile={setSelectedProfileClient} onMerge={handleMergeClients}/>}
             {currentView==='items'         && <ItemManager items={items} clients={clients} invoices={invoices} stockEntries={stockEntries} onAdd={i=>{const upd=[...items,i];setItems(upd);local.setAll(uid, 'items', upd);}} onUpdate={u=>{const upd=items.map(i=>i.id===u.id?u:i);setItems(upd);local.setAll(uid, 'items', upd);}} onDelete={id=>{const upd=items.filter(i=>i.id!==id);setItems(upd);local.setAll(uid, 'items', upd);}} onOpenProfile={setSelectedProfileItem}/>}
+            {currentView==='arka'          && <Arka invoices={invoices} cashEntries={cashEntries} onAdd={e=>{const upd=[e,...cashEntries];setCashEntries(upd);local.setAll(uid,'cash_entries',upd);}} onDelete={id=>{const upd=cashEntries.filter(e=>e.id!==id);setCashEntries(upd);local.setAll(uid,'cash_entries',upd);}}/>}
             {currentView==='admin'         && isAdmin && <AdminPanel />}
             {currentView==='settings'      && (
               <SettingsPanel config={config} onUpdate={setConfig}

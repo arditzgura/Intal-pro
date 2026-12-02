@@ -135,4 +135,12 @@ export interface BusinessConfig {
   labelFaleminderit?: string;
 }
 
-export type View = 'dashboard' | 'invoices' | 'clients' | 'items' | 'new-invoice' | 'settings' | 'stock-entries' | 'new-stock-entry' | 'admin';
+export interface CashEntry {
+  id: string;
+  date: string;        // YYYY-MM-DD
+  type: 'pagese' | 'terheqje';
+  description: string;
+  amount: number;      // gjithmonë LEK
+}
+
+export type View = 'dashboard' | 'invoices' | 'clients' | 'items' | 'new-invoice' | 'settings' | 'stock-entries' | 'new-stock-entry' | 'admin' | 'arka';
