@@ -341,7 +341,7 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
                     {entry.note && <p className="text-[10px] text-slate-400 font-medium mt-0.5">{entry.note}</p>}
                   </td>
                   <td className="px-4 py-3">
-                    <span className="text-xs font-bold text-slate-500 whitespace-nowrap">{entry.date}</span>
+                    <span className="text-xs font-bold text-slate-500 whitespace-nowrap">{entry.date.split('-').reverse().join('/')}</span>
                   </td>
                   <td className="px-4 py-3">
                     <span className={`text-[8px] font-black px-2 py-1 rounded-full uppercase tracking-wide border ${typeColor(entry.type)}`}>{typeLabel(entry.type)}</span>
