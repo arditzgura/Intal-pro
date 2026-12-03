@@ -54,18 +54,19 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
     setForm({ type: 'pagese', description: '', note: '', amount: '', date: todayStr() });
   };
 
-  // Furnitorët nga flethyrjet
-  const suppliers = useMemo(() => {
+  // Sugjestimet: furnitorët nga flethyrjet + përshkrimet e mëparshme nga arka
+  const suggestions = useMemo(() => {
     const set = new Set<string>();
     stockEntries.forEach(e => { if (e.origin?.trim()) set.add(e.origin.trim()); });
+    cashEntries.forEach(e => { if (e.description?.trim()) set.add(e.description.trim()); });
     return Array.from(set).sort();
-  }, [stockEntries]);
+  }, [stockEntries, cashEntries]);
 
-  const filteredSuppliers = useMemo(() => {
+  const filteredSuggestions = useMemo(() => {
     const q = form.description.trim().toLowerCase();
-    if (!q) return suppliers;
-    return suppliers.filter(s => s.toLowerCase().includes(q));
-  }, [suppliers, form.description]);
+    if (!q) return suggestions;
+    return suggestions.filter(s => s.toLowerCase().includes(q));
+  }, [suggestions, form.description]);
 
   useEffect(() => {
     const h = (e: MouseEvent) => { if (descRef.current && !descRef.current.contains(e.target as Node)) setShowSuggestions(false); };
@@ -267,9 +268,9 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
                 onChange={e => { setForm(f => ({ ...f, description: e.target.value })); setShowSuggestions(true); }}
                 onFocus={() => setShowSuggestions(true)}
                 required className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/>
-              {showSuggestions && filteredSuppliers.length > 0 && (
+              {showSuggestions && filteredSuggestions.length > 0 && (
                 <div className="absolute top-full left-0 right-0 mt-1 z-50 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden max-h-48 overflow-y-auto">
-                  {filteredSuppliers.map(s => (
+                  {filteredSuggestions.map(s => (
                     <button key={s} type="button"
                       onMouseDown={() => { setForm(f => ({ ...f, description: s })); setShowSuggestions(false); }}
                       className="w-full text-left px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors">
