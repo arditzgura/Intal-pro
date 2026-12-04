@@ -107,6 +107,11 @@ const StockEntryManager: React.FC<Props> = ({ entries, items, onAddNew, onEdit, 
     };
   }, [filtered, itemSortBy, search]);
 
+  const monthNames: Record<string, string> = {
+    '01': 'Janar', '02': 'Shkurt', '03': 'Mars', '04': 'Prill', '05': 'Maj', '06': 'Qershor',
+    '07': 'Korrik', '08': 'Gusht', '09': 'Shtator', '10': 'Tetor', '11': 'Nëntor', '12': 'Dhjetor'
+  };
+
   const totals = useMemo(() => {
     return filtered.reduce((acc, entry) => {
       acc.purchase += (entry.totalPurchaseValue || 0);
@@ -133,12 +138,7 @@ const StockEntryManager: React.FC<Props> = ({ entries, items, onAddNew, onEdit, 
     return Object.entries(map)
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([m, v]) => ({ month: m, label: monthNames[m], ...v }));
-  }, [entries, filterMode, selectedYear, originFilter]);
-
-  const monthNames: Record<string, string> = {
-    '01': 'Janar', '02': 'Shkurt', '03': 'Mars', '04': 'Prill', '05': 'Maj', '06': 'Qershor',
-    '07': 'Korrik', '08': 'Gusht', '09': 'Shtator', '10': 'Tetor', '11': 'Nëntor', '12': 'Dhjetor'
-  };
+  }, [entries, filterMode, selectedYear, originFilter]); // eslint-disable-line
 
   const currentPeriodLabel = useMemo(() => {
     if (filterMode === 'year') return `Viti ${selectedYear}`;
