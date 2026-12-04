@@ -115,6 +115,26 @@ const StockEntryManager: React.FC<Props> = ({ entries, items, onAddNew, onEdit, 
     }, { purchase: 0, selling: 0 });
   }, [filtered]);
 
+  // Totalet mujore për filtrin Vit
+  const monthlyTotals = useMemo(() => {
+    if (filterMode !== 'year') return [];
+    const map: Record<string, { purchase: number; selling: number; count: number }> = {};
+    const yearEntries = entries.filter(e =>
+      e.date.slice(0, 4) === selectedYear &&
+      (originFilter === 'all' || e.origin.toUpperCase() === originFilter)
+    );
+    yearEntries.forEach(e => {
+      const m = e.date.slice(5, 7);
+      if (!map[m]) map[m] = { purchase: 0, selling: 0, count: 0 };
+      map[m].purchase += e.totalPurchaseValue || 0;
+      map[m].selling += e.totalSellingValue || 0;
+      map[m].count++;
+    });
+    return Object.entries(map)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([m, v]) => ({ month: m, label: monthNames[m], ...v }));
+  }, [entries, filterMode, selectedYear, originFilter]);
+
   const monthNames: Record<string, string> = {
     '01': 'Janar', '02': 'Shkurt', '03': 'Mars', '04': 'Prill', '05': 'Maj', '06': 'Qershor',
     '07': 'Korrik', '08': 'Gusht', '09': 'Shtator', '10': 'Tetor', '11': 'Nëntor', '12': 'Dhjetor'
@@ -255,6 +275,36 @@ const StockEntryManager: React.FC<Props> = ({ entries, items, onAddNew, onEdit, 
           </button>
         </div>
       </div>
+
+      {/* Totalet mujore kur filtri është Vit */}
+      {filterMode === 'year' && monthlyTotals.length > 0 && (
+        <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-100">
+            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Hyrjet mujore — {selectedYear}</span>
+          </div>
+          <div className="divide-y divide-slate-50">
+            {monthlyTotals.map(m => (
+              <div key={m.month} className="px-6 py-3 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                <div className="flex items-center gap-3">
+                  <span className="w-6 h-6 rounded-lg bg-indigo-50 flex items-center justify-center text-[9px] font-black text-indigo-600">{m.month}</span>
+                  <span className="text-sm font-black text-slate-700">{m.label}</span>
+                  <span className="text-[9px] font-bold text-slate-300 uppercase">{m.count} hyrje</span>
+                </div>
+                <div className="flex items-center gap-8">
+                  <div className="text-right">
+                    <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Blerje</p>
+                    <p className="text-sm font-black text-slate-800">{m.purchase.toLocaleString()} L</p>
+                  </div>
+                  <div className="text-right min-w-[90px]">
+                    <p className="text-[8px] font-black text-emerald-500 uppercase tracking-widest">Shitje</p>
+                    <p className="text-sm font-black text-emerald-600">{m.selling.toLocaleString()} L</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {activeTab === 'entries' ? (
         <div className="space-y-4">
