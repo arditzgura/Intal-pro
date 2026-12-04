@@ -135,7 +135,7 @@ const InvoiceGenerator: React.FC<Props> = ({ clients, items, invoices, onSubmit,
       setPreviousBalance(initialData.previousBalance || 0);
       setAmountPaid(initialData.amountPaid || 0);
       originalAmountPaid.current = initialData.amountPaid || 0;
-      setAdditionalPayment(0);
+
       setShipTo(initialData.clientPhone || '');
       setCurrency(initialData.currency || 'Lek');
       setPrevBalanceLabel(initialData.previousBalanceLabel || 'Gjendja (+)');
