@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Plus, Trash2, Wallet, ArrowUpRight, X, TrendingDown, ArrowDownLeft, Pencil, ChevronUp, ChevronDown, Search } from 'lucide-react';
+import { Plus, Trash2, Wallet, ArrowUpRight, X, TrendingDown, ArrowDownLeft, Pencil, ChevronUp, ChevronDown, Search, Filter } from 'lucide-react';
 import { Invoice, CashEntry, StockEntry } from '../types';
 import MonthPicker from './MonthPicker';
+import { normalize } from '../utils/storage';
 
 interface Props {
   invoices: Invoice[];
@@ -32,8 +33,9 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
   const [selectedDay,   setSelectedDay]   = useState(todayStr());
   const [selectedMonth, setSelectedMonth] = useState(thisMonth());
   const [selectedYear,  setSelectedYear]  = useState(thisYear());
-  const [typeFilter,    setTypeFilter]    = useState<TypeFilter>('all');
-  const [searchQuery,   setSearchQuery]   = useState('');
+  const [typeFilter,      setTypeFilter]      = useState<TypeFilter>('all');
+  const [searchQuery,     setSearchQuery]     = useState('');
+  const [descFilter,      setDescFilter]      = useState<string>('all'); // filter by specific description
   const [sortCol,       setSortCol]       = useState<SortCol>('date');
   const [sortAsc,       setSortAsc]       = useState(false);
 
@@ -121,12 +123,29 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
     else { setSortCol(col); setSortAsc(col === 'description'); }
   };
 
+  // Emërtimet unike për filter dropdown
+  const uniqueDescriptions = useMemo(() => {
+    const base = cashEntries.filter(e => matches(e.date));
+    const filtered = typeFilter !== 'all' ? base.filter(e => e.type === typeFilter) : base;
+    const map: Record<string, { label: string; total: number; count: number }> = {};
+    filtered.forEach(e => {
+      const key = normalize(e.description.trim());
+      if (!map[key]) map[key] = { label: e.description.trim(), total: 0, count: 0 };
+      map[key].total += e.amount;
+      map[key].count++;
+    });
+    return Object.entries(map)
+      .sort(([, a], [, b]) => b.total - a.total)
+      .map(([key, v]) => ({ key, ...v }));
+  }, [cashEntries, filterMode, selectedDay, selectedMonth, selectedYear, typeFilter]); // eslint-disable-line
+
   const visibleEntries = useMemo(() => {
     let list = cashEntries.filter(e => matches(e.date));
     if (typeFilter !== 'all') list = list.filter(e => e.type === typeFilter);
+    if (descFilter !== 'all') list = list.filter(e => normalize(e.description.trim()) === descFilter);
     if (searchQuery.trim()) {
-      const q = searchQuery.trim().toLowerCase();
-      list = list.filter(e => e.description.toLowerCase().includes(q) || (e.note || '').toLowerCase().includes(q));
+      const q = normalize(searchQuery.trim());
+      list = list.filter(e => normalize(e.description).includes(q) || normalize(e.note || '').includes(q));
     }
     return [...list].sort((a, b) => {
       let cmp = 0;
@@ -262,6 +281,39 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
           </button>
         </div>
       </div>
+
+      {/* Filter bar me emërtimet */}
+      {uniqueDescriptions.length > 0 && (
+        <div className="bg-white border border-slate-100 rounded-2xl px-4 py-3 shadow-sm">
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 text-[9px] font-black text-slate-400 uppercase tracking-widest shrink-0">
+              <Filter size={11}/> Emërtim
+            </div>
+            <button
+              onClick={() => setDescFilter('all')}
+              className={`px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${descFilter === 'all' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}>
+              Të gjitha
+            </button>
+            {uniqueDescriptions.map(d => (
+              <button key={d.key} onClick={() => setDescFilter(descFilter === d.key ? 'all' : d.key)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${descFilter === d.key ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100 border border-slate-200'}`}>
+                {d.label}
+                <span className={`text-[8px] ${descFilter === d.key ? 'text-indigo-200' : 'text-slate-400'}`}>{d.total.toLocaleString('sq-AL')} L</span>
+              </button>
+            ))}
+          </div>
+          {descFilter !== 'all' && (() => {
+            const sel = uniqueDescriptions.find(d => d.key === descFilter);
+            return sel ? (
+              <div className="mt-2 pt-2 border-t border-slate-100 flex items-center gap-3">
+                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{sel.label}</span>
+                <span className="text-[9px] font-black text-indigo-600">{sel.count} veprime</span>
+                <span className="text-sm font-black text-rose-600 ml-auto">−{sel.total.toLocaleString('sq-AL')} L</span>
+              </div>
+            ) : null;
+          })()}
+        </div>
+      )}
 
       {/* Forma */}
       {showForm && (
