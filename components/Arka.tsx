@@ -282,33 +282,28 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
         </div>
       </div>
 
-      {/* Filter bar me emërtimet */}
+      {/* Filter dropdown me emërtimet */}
       {uniqueDescriptions.length > 0 && (
-        <div className="bg-white border border-slate-100 rounded-2xl px-4 py-3 shadow-sm">
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-1.5 text-[9px] font-black text-slate-400 uppercase tracking-widest shrink-0">
-              <Filter size={11}/> Emërtim
-            </div>
-            <button
-              onClick={() => setDescFilter('all')}
-              className={`px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${descFilter === 'all' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}>
-              Të gjitha
-            </button>
-            {uniqueDescriptions.map(d => (
-              <button key={d.key} onClick={() => setDescFilter(descFilter === d.key ? 'all' : d.key)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all whitespace-nowrap ${descFilter === d.key ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100 border border-slate-200'}`}>
-                {d.label}
-                <span className={`text-[8px] ${descFilter === d.key ? 'text-indigo-200' : 'text-slate-400'}`}>{d.total.toLocaleString('sq-AL')} L</span>
-              </button>
-            ))}
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <select
+              value={descFilter}
+              onChange={e => setDescFilter(e.target.value)}
+              className="appearance-none pl-4 pr-10 py-2.5 rounded-2xl border-2 border-slate-200 text-[10px] font-black uppercase tracking-widest text-slate-700 bg-white focus:outline-none focus:border-indigo-400 cursor-pointer shadow-sm transition-all">
+              <option value="all">TË GJITHË EMËRTIMET</option>
+              {uniqueDescriptions.map(d => (
+                <option key={d.key} value={d.key}>{d.label.toUpperCase()}</option>
+              ))}
+            </select>
+            <ChevronDown size={13} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"/>
           </div>
           {descFilter !== 'all' && (() => {
             const sel = uniqueDescriptions.find(d => d.key === descFilter);
             return sel ? (
-              <div className="mt-2 pt-2 border-t border-slate-100 flex items-center gap-3">
-                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{sel.label}</span>
-                <span className="text-[9px] font-black text-indigo-600">{sel.count} veprime</span>
-                <span className="text-sm font-black text-rose-600 ml-auto">−{sel.total.toLocaleString('sq-AL')} L</span>
+              <div className="flex items-center gap-3 bg-indigo-50 border border-indigo-100 rounded-2xl px-4 py-2">
+                <span className="text-[9px] font-black text-indigo-600 uppercase tracking-widest">{sel.count} veprime</span>
+                <span className="text-sm font-black text-rose-600">−{sel.total.toLocaleString('sq-AL')} L</span>
+                <button onClick={() => setDescFilter('all')} className="text-slate-400 hover:text-slate-700 ml-1"><X size={13}/></button>
               </div>
             ) : null;
           })()}
