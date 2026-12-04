@@ -154,7 +154,7 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
       if (sortCol === 'amount')      cmp = a.amount - b.amount;
       return sortAsc ? cmp : -cmp;
     });
-  }, [cashEntries, filterMode, selectedDay, selectedMonth, selectedYear, typeFilter, sortCol, sortAsc]); // eslint-disable-line
+  }, [cashEntries, filterMode, selectedDay, selectedMonth, selectedYear, typeFilter, descFilter, searchQuery, sortCol, sortAsc]); // eslint-disable-line
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
