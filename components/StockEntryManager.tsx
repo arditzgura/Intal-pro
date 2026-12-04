@@ -22,6 +22,11 @@ const formatDateDisplay = (dateStr: string) => {
   return `${d}/${m}/${y}`;
 };
 
+const MONTH_NAMES: Record<string, string> = {
+  '01': 'Janar', '02': 'Shkurt', '03': 'Mars', '04': 'Prill', '05': 'Maj', '06': 'Qershor',
+  '07': 'Korrik', '08': 'Gusht', '09': 'Shtator', '10': 'Tetor', '11': 'Nëntor', '12': 'Dhjetor'
+};
+
 const StockEntryManager: React.FC<Props> = ({ entries, items, onAddNew, onEdit, onDelete, onPreview, onOpenProfile }) => {
   const [search, setSearch] = useState('');
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -107,11 +112,6 @@ const StockEntryManager: React.FC<Props> = ({ entries, items, onAddNew, onEdit, 
     };
   }, [filtered, itemSortBy, search]);
 
-  const monthNames: Record<string, string> = {
-    '01': 'Janar', '02': 'Shkurt', '03': 'Mars', '04': 'Prill', '05': 'Maj', '06': 'Qershor',
-    '07': 'Korrik', '08': 'Gusht', '09': 'Shtator', '10': 'Tetor', '11': 'Nëntor', '12': 'Dhjetor'
-  };
-
   const totals = useMemo(() => {
     return filtered.reduce((acc, entry) => {
       acc.purchase += (entry.totalPurchaseValue || 0);
@@ -137,13 +137,13 @@ const StockEntryManager: React.FC<Props> = ({ entries, items, onAddNew, onEdit, 
     });
     return Object.entries(map)
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([m, v]) => ({ month: m, label: monthNames[m], ...v }));
+      .map(([m, v]) => ({ month: m, label: MONTH_NAMES[m], ...v }));
   }, [entries, filterMode, selectedYear, originFilter]); // eslint-disable-line
 
   const currentPeriodLabel = useMemo(() => {
     if (filterMode === 'year') return `Viti ${selectedYear}`;
     const [year, month] = selectedMonth.split('-');
-    return `${monthNames[month]} ${year}`;
+    return `${MONTH_NAMES[month]} ${year}`;
   }, [filterMode, selectedMonth, selectedYear]);
 
   return (
