@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Plus, Trash2, Wallet, ArrowUpRight, X, TrendingDown, ArrowDownLeft, Pencil, ChevronUp, ChevronDown } from 'lucide-react';
+import { Plus, Trash2, Wallet, ArrowUpRight, X, TrendingDown, ArrowDownLeft, Pencil, ChevronUp, ChevronDown, Search } from 'lucide-react';
 import { Invoice, CashEntry, StockEntry } from '../types';
 import MonthPicker from './MonthPicker';
 
@@ -33,6 +33,7 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
   const [selectedMonth, setSelectedMonth] = useState(thisMonth());
   const [selectedYear,  setSelectedYear]  = useState(thisYear());
   const [typeFilter,    setTypeFilter]    = useState<TypeFilter>('all');
+  const [searchQuery,   setSearchQuery]   = useState('');
   const [sortCol,       setSortCol]       = useState<SortCol>('date');
   const [sortAsc,       setSortAsc]       = useState(false);
 
@@ -123,6 +124,10 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
   const visibleEntries = useMemo(() => {
     let list = cashEntries.filter(e => matches(e.date));
     if (typeFilter !== 'all') list = list.filter(e => e.type === typeFilter);
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      list = list.filter(e => e.description.toLowerCase().includes(q) || (e.note || '').toLowerCase().includes(q));
+    }
     return [...list].sort((a, b) => {
       let cmp = 0;
       if (sortCol === 'date')        cmp = a.date.localeCompare(b.date);
@@ -235,6 +240,19 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
               {t === 'all' ? 'Të gjitha' : t === 'pagese' ? 'Pagesa' : 'Tërheqje'}
             </button>
           ))}
+        </div>
+
+        {/* Search */}
+        <div className="relative flex-1 min-w-[160px]">
+          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            placeholder="Kërko..."
+            className="w-full pl-8 pr-8 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:border-indigo-400 bg-slate-50"
+          />
+          {searchQuery && <button onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"><X size={12}/></button>}
         </div>
 
         <div className="ml-auto">
