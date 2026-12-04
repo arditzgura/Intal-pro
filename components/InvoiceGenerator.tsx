@@ -36,6 +36,7 @@ const InvoiceGenerator: React.FC<Props> = ({ clients, items, invoices, onSubmit,
   const [currency, setCurrency] = useState<'Lek' | 'EUR'>('Lek');
   const [previousBalance, setPreviousBalance] = useState<number | string>(0);
   const [amountPaid, setAmountPaid] = useState<number | string>(0);
+  const [additionalPayment, setAdditionalPayment] = useState<number | string>(0);
   const originalAmountPaid = React.useRef<number>(0);
   const [notes, setNotes] = useState('');
   const [usePoints, setUsePoints] = useState(false);
@@ -501,6 +502,7 @@ const InvoiceGenerator: React.FC<Props> = ({ clients, items, invoices, onSubmit,
     setInvoiceDate(initialData.date);
     setPreviousBalance(initialData.previousBalance || 0);
     setAmountPaid(initialData.amountPaid || 0);
+    setAdditionalPayment(0);
     setCurrency(initialData.currency || 'Lek');
     setPrevBalanceLabel(initialData.previousBalanceLabel || 'Gjendja (+)');
     setAmountPaidLabel(initialData.amountPaidLabel || 'Paguar (-)');
