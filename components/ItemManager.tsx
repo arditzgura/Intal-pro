@@ -57,6 +57,7 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
   const [selectedClientForPref, setSelectedClientForPref] = useState<Client | null>(null);
   const [prefPrice, setPrefPrice] = useState<number | ''>('');
   const [showReport, setShowReport] = useState(false);
+  const [reportTab, setReportTab] = useState<'artikuj' | 'furnitoret'>('artikuj');
 
   // Furnitorët e disponueshëm (nga fletëhyrjet)
   const availableOrigins = useMemo(() => {
@@ -547,6 +548,87 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
         };
         const range = getDateRange();
 
+        // ── Raporti sipas Furnitorëve ──────────────────────────────────────────
+        const PA_FURNITOR = 'Pa furnitor';
+        type SupplierRow = { name: string; hyrjeQty: number; daljeQty: number; vleraInventar: number; vleraShitje: number; fitimi: number; };
+
+        const supplierMap: Record<string, SupplierRow> = {};
+
+        // Hyrje nga fletëhyrjet → grupim sipas origin
+        stockEntries.forEach(entry => {
+          const d = entry.date.slice(0, 10);
+          if (range && (d < range.start || d > range.end)) return;
+          const supplier = entry.origin?.trim() || PA_FURNITOR;
+          if (!supplierMap[supplier]) supplierMap[supplier] = { name: supplier, hyrjeQty: 0, daljeQty: 0, vleraInventar: 0, vleraShitje: 0, fitimi: 0 };
+          entry.items.forEach(it => {
+            const qty = Number(it.quantity) || 0;
+            const cost = Number(it.purchasePrice || it.price || 0);
+            supplierMap[supplier].hyrjeQty += qty;
+            supplierMap[supplier].vleraInventar += qty * cost;
+          });
+        });
+
+        // Dalje nga faturat → artikujt që vijnë nga çdo furnitor
+        // Për çdo artikull të faturës, shikojmë nga cilin furnitor ka hyrë (nga stockEntries)
+        // Strategji: për çdo item në faturë, gjejmë koston nga items array
+        invoices.forEach(inv => {
+          if (inv.status === 'Anuluar') return;
+          const d = inv.date.slice(0, 10);
+          if (range && (d < range.start || d > range.end)) return;
+          inv.items.forEach(it => {
+            const nameLower = normalize((it.name || '').trim());
+            // Gjej furnitorin kryesor për këtë artikull nga stockEntries (brenda periudhës ose gjithë kohës)
+            let mainSupplier = PA_FURNITOR;
+            const relatedEntries = stockEntries.filter(se => {
+              return se.items.some(si => si.itemId === it.itemId || normalize((si.name || '').trim()) === nameLower);
+            });
+            if (relatedEntries.length > 0) {
+              mainSupplier = relatedEntries[relatedEntries.length - 1].origin?.trim() || PA_FURNITOR;
+            }
+            if (!supplierMap[mainSupplier]) supplierMap[mainSupplier] = { name: mainSupplier, hyrjeQty: 0, daljeQty: 0, vleraInventar: 0, vleraShitje: 0, fitimi: 0 };
+            const qty = Number(it.quantity) || 0;
+            const salePrice = Number(it.price) || 0;
+            const item = items.find(i => i.id === it.itemId || normalize(i.name.trim()) === nameLower);
+            const cost = item ? (item.purchasePrice || item.price || 0) : 0;
+            supplierMap[mainSupplier].daljeQty += qty;
+            supplierMap[mainSupplier].vleraShitje += qty * salePrice;
+            supplierMap[mainSupplier].fitimi += qty * (salePrice - cost);
+          });
+        });
+
+        // Artikujt pa asnjë hyrje → Pa furnitor (nga dalje pa hyrje)
+        // Gjej artikujt që janë shitur por nuk kanë asnjë stockEntry
+        invoices.forEach(inv => {
+          if (inv.status === 'Anuluar') return;
+          const d = inv.date.slice(0, 10);
+          if (range && (d < range.start || d > range.end)) return;
+          inv.items.forEach(it => {
+            const nameLower = normalize((it.name || '').trim());
+            const hasStock = stockEntries.some(se => se.items.some(si => si.itemId === it.itemId || normalize((si.name || '').trim()) === nameLower));
+            if (!hasStock) {
+              if (!supplierMap[PA_FURNITOR]) supplierMap[PA_FURNITOR] = { name: PA_FURNITOR, hyrjeQty: 0, daljeQty: 0, vleraInventar: 0, vleraShitje: 0, fitimi: 0 };
+              const qty = Number(it.quantity) || 0;
+              const salePrice = Number(it.price) || 0;
+              const item = items.find(i => i.id === it.itemId || normalize(i.name.trim()) === nameLower);
+              const cost = item ? (item.purchasePrice || item.price || 0) : 0;
+              supplierMap[PA_FURNITOR].daljeQty += qty;
+              supplierMap[PA_FURNITOR].vleraShitje += qty * salePrice;
+              supplierMap[PA_FURNITOR].fitimi += qty * (salePrice - cost);
+            }
+          });
+        });
+
+        const supplierRows = Object.values(supplierMap).sort((a, b) => {
+          if (a.name === PA_FURNITOR) return 1;
+          if (b.name === PA_FURNITOR) return -1;
+          return b.vleraShitje - a.vleraShitje;
+        });
+        const supTotalHyrje = supplierRows.reduce((s, r) => s + r.hyrjeQty, 0);
+        const supTotalDalje = supplierRows.reduce((s, r) => s + r.daljeQty, 0);
+        const supTotalInventar = supplierRows.reduce((s, r) => s + r.vleraInventar, 0);
+        const supTotalShitje = supplierRows.reduce((s, r) => s + r.vleraShitje, 0);
+        const supTotalFitimi = supplierRows.reduce((s, r) => s + r.fitimi, 0);
+
         const reportItems = mergedItems.map(item => {
           const nameLower = normalize(item.name.trim());
           const sameNameIds = new Set(items.filter(i => normalize(i.name.trim()) === nameLower).map(i => i.id));
@@ -620,6 +702,17 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
 
         return (
           <>
+            {/* Tab switcher */}
+            <div className="flex gap-2">
+              <button onClick={() => setReportTab('artikuj')} className={`px-5 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${reportTab === 'artikuj' ? 'bg-indigo-600 text-white shadow-lg' : 'bg-white border border-slate-200 text-slate-500 hover:border-indigo-300'}`}>
+                Artikuj
+              </button>
+              <button onClick={() => setReportTab('furnitoret')} className={`px-5 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${reportTab === 'furnitoret' ? 'bg-indigo-600 text-white shadow-lg' : 'bg-white border border-slate-200 text-slate-500 hover:border-indigo-300'}`}>
+                Furnitorë
+              </button>
+            </div>
+
+            {reportTab === 'artikuj' && <>
             {/* Summary stats */}
             <div className="grid grid-cols-3 gap-4">
               <div className="bg-emerald-50 rounded-2xl p-4 border border-emerald-100 text-center">
@@ -639,7 +732,7 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
               </div>
             </div>
 
-            {/* Tabela inline */}
+            {/* Tabela artikuj */}
             <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
@@ -691,6 +784,85 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
                 </table>
               </div>
             </div>
+            </>}
+
+            {reportTab === 'furnitoret' && <>
+            {/* Summary stats furnitorë */}
+            <div className="grid grid-cols-5 gap-3">
+              <div className="bg-emerald-50 rounded-2xl p-3 border border-emerald-100 text-center">
+                <p className="text-[9px] font-black uppercase tracking-widest text-emerald-500 mb-1">Hyrje</p>
+                <p className="text-xl font-black text-emerald-700">{supTotalHyrje.toLocaleString()}</p>
+                <p className="text-[9px] font-black text-emerald-400 uppercase">njësi</p>
+              </div>
+              <div className="bg-rose-50 rounded-2xl p-3 border border-rose-100 text-center">
+                <p className="text-[9px] font-black uppercase tracking-widest text-rose-500 mb-1">Dalje</p>
+                <p className="text-xl font-black text-rose-700">{supTotalDalje.toLocaleString()}</p>
+                <p className="text-[9px] font-black text-rose-400 uppercase">njësi</p>
+              </div>
+              <div className="bg-indigo-50 rounded-2xl p-3 border border-indigo-100 text-center">
+                <p className="text-[9px] font-black uppercase tracking-widest text-indigo-500 mb-1">Inventar</p>
+                <p className="text-xl font-black text-indigo-700">{Math.round(supTotalInventar).toLocaleString()}</p>
+                <p className="text-[9px] font-black text-indigo-400 uppercase">lekë</p>
+              </div>
+              <div className="bg-amber-50 rounded-2xl p-3 border border-amber-100 text-center">
+                <p className="text-[9px] font-black uppercase tracking-widest text-amber-500 mb-1">Shitje</p>
+                <p className="text-xl font-black text-amber-700">{Math.round(supTotalShitje).toLocaleString()}</p>
+                <p className="text-[9px] font-black text-amber-400 uppercase">lekë</p>
+              </div>
+              <div className="bg-teal-50 rounded-2xl p-3 border border-teal-100 text-center">
+                <p className="text-[9px] font-black uppercase tracking-widest text-teal-500 mb-1">Fitimi</p>
+                <p className="text-xl font-black text-teal-700">{Math.round(supTotalFitimi).toLocaleString()}</p>
+                <p className="text-[9px] font-black text-teal-400 uppercase">lekë</p>
+              </div>
+            </div>
+
+            {/* Tabela furnitorë */}
+            <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead className="bg-slate-50 border-b border-slate-100 text-slate-400 text-[9px] uppercase font-black tracking-widest">
+                    <tr>
+                      <th className="px-6 py-4">Furnitori</th>
+                      <th className="px-4 py-4 text-center text-emerald-500">Hyrje</th>
+                      <th className="px-4 py-4 text-center text-rose-500">Dalje</th>
+                      <th className="px-4 py-4 text-right text-indigo-500">Vlera Inventar</th>
+                      <th className="px-4 py-4 text-right text-amber-500">Vlera Shitje</th>
+                      <th className="px-4 py-4 text-right text-teal-500">Fitimi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {supplierRows.length === 0 ? (
+                      <tr><td colSpan={6} className="py-24 text-center text-[11px] font-black text-slate-300 uppercase italic tracking-[0.2em]">Nuk ka të dhëna për këtë periudhë</td></tr>
+                    ) : supplierRows.map(row => (
+                      <tr key={row.name} className={`hover:bg-slate-50/70 transition-colors ${row.name === PA_FURNITOR ? 'opacity-70' : ''}`}>
+                        <td className="px-6 py-3">
+                          <p className="font-black text-slate-900 uppercase tracking-tighter text-sm leading-none">{row.name}</p>
+                          {row.name === PA_FURNITOR && <p className="text-[9px] font-black text-slate-400 tracking-widest mt-0.5">Arti, çorape, posta, zbritje...</p>}
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          {row.hyrjeQty > 0 ? <span className="inline-flex items-center gap-1 text-emerald-600 font-black text-sm"><ArrowUp size={12}/>{row.hyrjeQty.toLocaleString()}</span> : <span className="text-slate-200 font-black text-sm">—</span>}
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          {row.daljeQty > 0 ? <span className="inline-flex items-center gap-1 text-rose-500 font-black text-sm"><ArrowDown size={12}/>{row.daljeQty.toLocaleString()}</span> : <span className="text-slate-200 font-black text-sm">—</span>}
+                        </td>
+                        <td className="px-4 py-3 text-right font-black text-indigo-700 text-sm">
+                          {row.vleraInventar > 0 ? `${Math.round(row.vleraInventar).toLocaleString()} L` : <span className="text-slate-200">—</span>}
+                        </td>
+                        <td className="px-4 py-3 text-right font-black text-amber-700 text-sm">
+                          {row.vleraShitje > 0 ? `${Math.round(row.vleraShitje).toLocaleString()} L` : <span className="text-slate-200">—</span>}
+                        </td>
+                        <td className="px-4 py-3 text-right font-black text-sm">
+                          <span className={row.fitimi >= 0 ? 'text-teal-600' : 'text-rose-500'}>
+                            {row.fitimi !== 0 ? `${Math.round(row.fitimi).toLocaleString()} L` : <span className="text-slate-200">—</span>}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            </>}
           </>
         );
       })()}
