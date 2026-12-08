@@ -140,7 +140,9 @@ export interface CashEntry {
   date: string;        // YYYY-MM-DD
   type: 'pagese' | 'terheqje';
   description: string;
-  amount: number;      // gjithmonë LEK
+  amount: number;      // shuma e paguar (gjithmonë LEK)
+  invoiceAmount?: number; // shuma totale e faturës (vetëm për pagesë)
+  paidAmount?: number;    // shuma e paguar (nëse e pjesshme)
   note?: string;       // Shënime shtesë (opsionale)
 }
 

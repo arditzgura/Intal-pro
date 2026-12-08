@@ -41,20 +41,28 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
 
   const [showForm,    setShowForm]    = useState(false);
   const [editingId,   setEditingId]   = useState<string | null>(null);
-  const [form, setForm] = useState({ type: 'pagese' as 'pagese' | 'terheqje', description: '', note: '', amount: '', date: todayStr() });
+  const [form, setForm] = useState({ type: 'pagese' as 'pagese' | 'terheqje', description: '', note: '', amount: '', invoiceAmount: '', paidAmount: '', date: todayStr() });
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const descRef = useRef<HTMLDivElement>(null);
 
   const openEdit = (entry: CashEntry) => {
     setEditingId(entry.id);
-    setForm({ type: entry.type, description: entry.description, note: entry.note || '', amount: entry.amount.toString(), date: entry.date });
+    setForm({
+      type: entry.type,
+      description: entry.description,
+      note: entry.note || '',
+      amount: entry.amount.toString(),
+      invoiceAmount: entry.invoiceAmount?.toString() || '',
+      paidAmount: entry.paidAmount?.toString() || '',
+      date: entry.date,
+    });
     setShowForm(true);
   };
 
   const closeForm = () => {
     setShowForm(false); setEditingId(null);
-    setForm({ type: 'pagese', description: '', note: '', amount: '', date: todayStr() });
+    setForm({ type: 'pagese', description: '', note: '', amount: '', invoiceAmount: '', paidAmount: '', date: todayStr() });
   };
 
   // Sugjestimet: furnitorët nga flethyrjet + përshkrimet e mëparshme nga arka
@@ -158,21 +166,46 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const amt = parseFloat(form.amount);
-    if (!form.description.trim() || isNaN(amt) || amt <= 0) return;
-    const entry: CashEntry = {
-      id: editingId || Date.now().toString() + Math.random().toString(36).slice(2),
-      date: form.date, type: form.type,
-      description: form.description.trim(),
-      note: form.note.trim() || undefined,
-      amount: amt,
-    };
-    if (editingId) onUpdate(entry); else onAdd(entry);
+    if (form.type === 'pagese') {
+      const invAmt = parseFloat(form.invoiceAmount);
+      if (!form.description.trim() || isNaN(invAmt) || invAmt <= 0) return;
+      const paidAmt = form.paidAmount.trim() ? parseFloat(form.paidAmount) : invAmt;
+      if (isNaN(paidAmt) || paidAmt <= 0) return;
+      const entry: CashEntry = {
+        id: editingId || Date.now().toString() + Math.random().toString(36).slice(2),
+        date: form.date, type: 'pagese',
+        description: form.description.trim(),
+        note: form.note.trim() || undefined,
+        amount: paidAmt,
+        invoiceAmount: invAmt,
+        paidAmount: paidAmt,
+      };
+      if (editingId) onUpdate(entry); else onAdd(entry);
+    } else {
+      const amt = parseFloat(form.amount);
+      if (!form.description.trim() || isNaN(amt) || amt <= 0) return;
+      const entry: CashEntry = {
+        id: editingId || Date.now().toString() + Math.random().toString(36).slice(2),
+        date: form.date, type: 'terheqje',
+        description: form.description.trim(),
+        note: form.note.trim() || undefined,
+        amount: amt,
+      };
+      if (editingId) onUpdate(entry); else onAdd(entry);
+    }
     closeForm();
   };
 
-  const typeLabel = (t: string) => t === 'pagese' ? 'Pagesë' : 'Tërheqje';
-  const typeColor = (t: string) => t === 'pagese' ? 'text-rose-600 bg-rose-50 border-rose-100' : 'text-amber-600 bg-amber-50 border-amber-100';
+  const entryLabel = (entry: CashEntry) => {
+    if (entry.type === 'terheqje') return 'Tërheqje';
+    if (entry.invoiceAmount && entry.paidAmount && entry.paidAmount < entry.invoiceAmount) return 'Pjesshme';
+    return 'Pagesë';
+  };
+  const entryColor = (entry: CashEntry) => {
+    if (entry.type === 'terheqje') return 'text-blue-600 bg-blue-50 border-blue-100';
+    if (entry.invoiceAmount && entry.paidAmount && entry.paidAmount < entry.invoiceAmount) return 'text-rose-600 bg-rose-50 border-rose-100';
+    return 'text-emerald-600 bg-emerald-50 border-emerald-100';
+  };
 
   const availableYears = useMemo(() => {
     const years = new Set<string>();
@@ -345,12 +378,48 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
                 </div>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <input type="number" placeholder="Shuma (L)" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
-                min="1" required className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/>
-              <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
-                required className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/>
-            </div>
+            {form.type === 'pagese' ? (
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest pl-1">Shuma e Faturës</label>
+                    <input type="number" placeholder="0" value={form.invoiceAmount} onChange={e => setForm(f => ({ ...f, invoiceAmount: e.target.value }))}
+                      min="1" required className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest pl-1">Paguar <span className="text-slate-300 normal-case font-medium">(lër bosh = e plotë)</span></label>
+                    <input type="number" placeholder="Lër bosh = e plotë" value={form.paidAmount} onChange={e => setForm(f => ({ ...f, paidAmount: e.target.value }))}
+                      min="1" className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/>
+                  </div>
+                </div>
+                {/* Preview statusi */}
+                {form.invoiceAmount && (
+                  <div className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl border ${
+                    form.paidAmount && parseFloat(form.paidAmount) < parseFloat(form.invoiceAmount)
+                      ? 'bg-rose-50 border-rose-100'
+                      : 'bg-emerald-50 border-emerald-100'
+                  }`}>
+                    <span className={`text-[9px] font-black uppercase tracking-widest ${
+                      form.paidAmount && parseFloat(form.paidAmount) < parseFloat(form.invoiceAmount)
+                        ? 'text-rose-600' : 'text-emerald-600'
+                    }`}>
+                      {form.paidAmount && parseFloat(form.paidAmount) < parseFloat(form.invoiceAmount)
+                        ? `Pagesë e pjesshme — mbetet ${(parseFloat(form.invoiceAmount) - parseFloat(form.paidAmount)).toLocaleString('sq-AL')} L`
+                        : 'Pagesë e plotë'}
+                    </span>
+                  </div>
+                )}
+                <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
+                  required className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <input type="number" placeholder="Shuma (L)" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
+                  min="1" required className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/>
+                <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
+                  required className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/>
+              </div>
+            )}
             {/* Shënime opsionale */}
             <textarea placeholder="Shënime (opsionale)..." value={form.note} onChange={e => setForm(f => ({ ...f, note: e.target.value }))} rows={2}
               className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-600 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 resize-none placeholder:text-slate-300"/>
@@ -409,10 +478,15 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
                     <span className="text-xs font-bold text-slate-500 whitespace-nowrap">{entry.date.split('-').reverse().join('/')}</span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`text-[8px] font-black px-2 py-1 rounded-full uppercase tracking-wide border ${typeColor(entry.type)}`}>{typeLabel(entry.type)}</span>
+                    <span className={`text-[8px] font-black px-2 py-1 rounded-full uppercase tracking-wide border ${entryColor(entry)}`}>{entryLabel(entry)}</span>
                   </td>
                   <td className="px-6 py-3 text-right">
-                    <span className="text-sm font-black text-rose-500 whitespace-nowrap">−{entry.amount.toLocaleString('sq-AL')} L</span>
+                    <div className="text-right">
+                      <span className="text-sm font-black text-rose-500 whitespace-nowrap">−{entry.amount.toLocaleString('sq-AL')} L</span>
+                      {entry.invoiceAmount && entry.paidAmount && entry.paidAmount < entry.invoiceAmount && (
+                        <p className="text-[9px] text-slate-400 font-bold mt-0.5">/{entry.invoiceAmount.toLocaleString('sq-AL')} L</p>
+                      )}
+                    </div>
                   </td>
                   <td className="px-4 py-3">
                     <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1 justify-end transition-all">
