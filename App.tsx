@@ -165,10 +165,8 @@ const App: React.FC = () => {
     }
   }, [dataReady]); // eslint-disable-line
 
-  // ─── Rillogarit statuset e të gjitha faturave pas ngarkimit ─────────────────
-  useEffect(() => {
-    if (!session || !dataReady || !invoices.length) return;
-
+  // ─── Rillogarit statuset e TË GJITHA faturave (për të gjithë klientët) ───────
+  const recalcAllStatuses = (allInvoices: Invoice[]): Invoice[] => {
     const getDebt = (inv: Invoice) => (Number(inv.subtotal) + Number(inv.previousBalance || 0)) - Number(inv.amountPaid || 0);
     // Çelës unik: clientCode → clientId → emër+qytet (fallback për faturat e vjetra)
     const normKey = (inv: Invoice): string => {
@@ -177,26 +175,20 @@ const App: React.FC = () => {
       return `manual|${normalize(inv.clientName.trim())}|${normalize((inv.clientCity || '').trim())}`;
     };
 
-    // Grumbullo faturat sipas çelsit unik të klientit
     const groups: Record<string, Invoice[]> = {};
-    invoices.filter(inv => inv.status !== 'Anuluar').forEach(inv => {
+    allInvoices.filter(inv => inv.status !== 'Anuluar').forEach(inv => {
       const k = normKey(inv);
       if (!groups[k]) groups[k] = [];
       groups[k].push(inv);
     });
 
     const statusMap = new Map<string, Invoice['status']>();
-
     Object.values(groups).forEach(group => {
       const sorted = [...group].sort((a, b) => a.date.localeCompare(b.date));
-      const latest = sorted[sorted.length - 1];
-      const latestDebt = getDebt(latest);
-
+      const latestDebt = getDebt(sorted[sorted.length - 1]);
       if (latestDebt <= 0) {
-        // Klienti pa borxh — të gjitha faturat E paguar
         sorted.forEach(inv => statusMap.set(inv.id, 'E paguar'));
       } else {
-        // Ka borxh — apliko zinxhirin
         const n = sorted.length;
         const isPaid = new Array(n).fill(false);
         for (let i = n - 1; i >= 0; i--) {
@@ -214,9 +206,14 @@ const App: React.FC = () => {
       }
     });
 
-    const updated = invoices.map(inv =>
+    return allInvoices.map(inv =>
       statusMap.has(inv.id) ? { ...inv, status: statusMap.get(inv.id)! } : inv
     );
+  };
+
+  useEffect(() => {
+    if (!session || !dataReady || !invoices.length) return;
+    const updated = recalcAllStatuses(invoices);
     const hasChange = updated.some((inv, i) => inv.status !== invoices[i].status);
     if (hasChange) {
       setInvoices(updated);
@@ -620,8 +617,7 @@ const App: React.FC = () => {
         return { ...inv, status: 'Pa paguar' as const, paymentDate: undefined };
       return { ...inv, status };
     });
-    const recalced = recalcClientStatuses(getInvClientKey(target), base);
-    
+    const recalced = recalcAllStatuses(base);
     setInvoices(recalced);
     local.setAll(uid, 'invoices', recalced);
   };
@@ -724,8 +720,7 @@ const App: React.FC = () => {
     const base = isExistingInvoice
       ? invoices.map(inv => inv.id === final.id ? final : inv)
       : [final, ...invoices];
-    const newInvoices = recalcClientStatuses(getInvClientKey(final), base);
-    
+    const newInvoices = recalcAllStatuses(base);
     setInvoices(newInvoices);
     local.setAll(uid, 'invoices', newInvoices);
 
@@ -977,7 +972,7 @@ const App: React.FC = () => {
             </>)}
             {currentView==='stock-entries' && <StockEntryManager entries={stockEntries} items={items} onAddNew={() => {setEditStockEntry(null);setCurrentView('new-stock-entry');}} onEdit={e=>{setEditStockEntry(e);setCurrentView('new-stock-entry');}} onDelete={id=>{const upd=stockEntries.filter(e=>e.id!==id);setStockEntries(upd);local.setAll(uid, 'stock_entries', upd);}} onPreview={setPreviewStockEntry} onOpenProfile={setSelectedProfileItem}/>}
             {currentView==='new-stock-entry' && <StockEntryGenerator items={items} invoices={invoices} stockEntries={stockEntries} nextNumber={nextStockNumber} initialData={editStockEntry} onSave={handleAddStockEntry} onCancel={handleGoBack}/>}
-            {currentView==='invoices'      && <InvoiceHistory key={invoicesInitialFilter || 'default'} initialStatusFilter={invoicesInitialFilter} invoices={invoices} clients={clients} items={items} onDelete={id=>{const del=invoices.find(i=>i.id===id);const base=invoices.filter(i=>i.id!==id);const upd=del?recalcClientStatuses(getInvClientKey(del),base):base;setInvoices(upd);local.setAll(uid, 'invoices', upd);}} onPreview={setPreviewInvoice} onEdit={inv=>{setPreviewInvoice(null);openInvoiceTab(inv, inv.invoiceNumber);}} onUpdateStatus={handleUpdateInvoiceStatus} onSelectClient={inv=>{
+            {currentView==='invoices'      && <InvoiceHistory key={invoicesInitialFilter || 'default'} initialStatusFilter={invoicesInitialFilter} invoices={invoices} clients={clients} items={items} onDelete={id=>{const base=invoices.filter(i=>i.id!==id);const upd=recalcAllStatuses(base);setInvoices(upd);local.setAll(uid, 'invoices', upd);}} onPreview={setPreviewInvoice} onEdit={inv=>{setPreviewInvoice(null);openInvoiceTab(inv, inv.invoiceNumber);}} onUpdateStatus={handleUpdateInvoiceStatus} onSelectClient={inv=>{
   // 1. Gjej sipas ID direkt
   let c = clients.find(cl => cl.id === inv.clientId);
   // 2. Nëse ka dy klientë me të njëjtin emër, dalloji sipas qytetit
@@ -1127,7 +1122,7 @@ const App: React.FC = () => {
           client={clients.find(c=>c.id===previewInvoice.clientId)}
           onClose={()=>{ setPreviewInvoice(null); setPreviewInvoiceList([]); }}
           onEdit={inv=>{setPreviewInvoice(null);setPreviewInvoiceList([]);setSelectedProfileClient(null);openInvoiceTab(inv, inv.invoiceNumber);}}
-          onSave={inv=>{const base=invoices.map(i=>i.id===inv.id?inv:i);const upd=recalcClientStatuses(getInvClientKey(inv),base);setInvoices(upd);local.setAll(uid,'invoices',upd);setPreviewInvoice(inv);}}
+          onSave={inv=>{const base=invoices.map(i=>i.id===inv.id?inv:i);const upd=recalcAllStatuses(base);setInvoices(upd);local.setAll(uid,'invoices',upd);setPreviewInvoice(inv);}}
           onPrev={hasPrev ? ()=>setPreviewInvoice(navList[navIdx-1]) : undefined}
           onNext={hasNext ? ()=>setPreviewInvoice(navList[navIdx+1]) : undefined}
           currentIndex={navIdx >= 0 ? navIdx : undefined}
