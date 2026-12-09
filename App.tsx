@@ -168,11 +168,12 @@ const App: React.FC = () => {
   // ─── Rillogarit statuset e TË GJITHA faturave (për të gjithë klientët) ───────
   const recalcAllStatuses = (allInvoices: Invoice[]): Invoice[] => {
     const getDebt = (inv: Invoice) => (Number(inv.subtotal) + Number(inv.previousBalance || 0)) - Number(inv.amountPaid || 0);
-    // Çelës unik: clientCode → clientId → emër+qytet (fallback për faturat e vjetra)
+    // Rregulli: grupohen VETEM faturat me te njejtin clientCode ose clientId.
+    // Faturat manuale (pa clientId real) trajtohen secila me vete — asnje ndikim nga te tjerat.
     const normKey = (inv: Invoice): string => {
       if (inv.clientCode) return `code|${inv.clientCode}`;
-      if (inv.clientId && inv.clientId !== 'manual') return inv.clientId;
-      return `manual|${normalize(inv.clientName.trim())}|${normalize((inv.clientCity || '').trim())}`;
+      if (inv.clientId && inv.clientId !== 'manual') return `id|${inv.clientId}`;
+      return `solo|${inv.id}`; // trajtohet vetem, nuk grupohet
     };
 
     const groups: Record<string, Invoice[]> = {};
@@ -499,11 +500,11 @@ const App: React.FC = () => {
   // ─── CRUD lokal ───────────────────────────────────────────────────────────
   const uid = session?.user.id ?? '';
 
-  // Çelës unik klienti: kod klienti (nëse ka) → id reale → manual|emër|qytet
+  // Çelës unik klienti: i njëjti rregull si recalcAllStatuses
   const getInvClientKey = (inv: Invoice): string => {
     if (inv.clientCode) return `code|${inv.clientCode}`;
-    if (inv.clientId && inv.clientId !== 'manual') return inv.clientId;
-    return `manual|${normalize(inv.clientName.trim())}|${normalize((inv.clientCity || '').trim())}`;
+    if (inv.clientId && inv.clientId !== 'manual') return `id|${inv.clientId}`;
+    return `solo|${inv.id}`;
   };
 
   // Rillogarit statuset e të gjitha faturave për një klient
