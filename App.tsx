@@ -168,12 +168,15 @@ const App: React.FC = () => {
   // ─── Rillogarit statuset e TË GJITHA faturave (për të gjithë klientët) ───────
   const recalcAllStatuses = (allInvoices: Invoice[]): Invoice[] => {
     const getDebt = (inv: Invoice) => (Number(inv.subtotal) + Number(inv.previousBalance || 0)) - Number(inv.amountPaid || 0);
-    // Rregulli: grupohen VETEM faturat me te njejtin clientCode ose clientId.
-    // Faturat manuale (pa clientId real) trajtohen secila me vete — asnje ndikim nga te tjerat.
+    // Rregulli FIKS: grupohen VETEM faturat me te njejtin clientCode + emer + qytet.
+    // Nuk perdoret clientId — dy klientet me te njejtin ID gabimisht nuk ngatarrohen.
+    // Fatura pa clientCode trajtohet vetem (nuk ndikon te asnje tjeter).
     const normKey = (inv: Invoice): string => {
-      if (inv.clientCode) return `code|${inv.clientCode}`;
-      if (inv.clientId && inv.clientId !== 'manual') return `id|${inv.clientId}`;
-      return `solo|${inv.id}`; // trajtohet vetem, nuk grupohet
+      const code = (inv.clientCode || '').trim();
+      const name = normalize(inv.clientName.trim());
+      const city = normalize((inv.clientCity || '').trim());
+      if (code) return `${code}|${name}|${city}`;
+      return `solo|${inv.id}`; // pa kod unik = izolim total
     };
 
     const groups: Record<string, Invoice[]> = {};
@@ -502,8 +505,10 @@ const App: React.FC = () => {
 
   // Çelës unik klienti: i njëjti rregull si recalcAllStatuses
   const getInvClientKey = (inv: Invoice): string => {
-    if (inv.clientCode) return `code|${inv.clientCode}`;
-    if (inv.clientId && inv.clientId !== 'manual') return `id|${inv.clientId}`;
+    const code = (inv.clientCode || '').trim();
+    const name = normalize(inv.clientName.trim());
+    const city = normalize((inv.clientCity || '').trim());
+    if (code) return `${code}|${name}|${city}`;
     return `solo|${inv.id}`;
   };
 
