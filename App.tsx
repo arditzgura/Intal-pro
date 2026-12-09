@@ -170,10 +170,14 @@ const App: React.FC = () => {
     if (!session || !dataReady || !invoices.length) return;
 
     const getDebt = (inv: Invoice) => (Number(inv.subtotal) + Number(inv.previousBalance || 0)) - Number(inv.amountPaid || 0);
-    const normKey = (inv: Invoice) =>
-      normalize(inv.clientName.trim()) + '|' + normalize((inv.clientCity || '').trim());
+    // Çelës unik: clientCode → clientId → emër+qytet (fallback për faturat e vjetra)
+    const normKey = (inv: Invoice): string => {
+      if (inv.clientCode) return `code|${inv.clientCode}`;
+      if (inv.clientId && inv.clientId !== 'manual') return inv.clientId;
+      return `manual|${normalize(inv.clientName.trim())}|${normalize((inv.clientCity || '').trim())}`;
+    };
 
-    // Grumbullo faturat sipas emrit+qyteti (pavarësisht clientId)
+    // Grumbullo faturat sipas çelsit unik të klientit
     const groups: Record<string, Invoice[]> = {};
     invoices.filter(inv => inv.status !== 'Anuluar').forEach(inv => {
       const k = normKey(inv);
