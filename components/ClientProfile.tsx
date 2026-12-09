@@ -1,7 +1,7 @@
 
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { Client, Invoice, Item, PreferentialPrice, PointTransaction } from '../types';
-import { X, FileText, Package, TrendingUp, Download, Calendar, CalendarDays, DollarSign, Tag, ArrowRight, Info, Star, MapPin, Clock, BarChart3, Calculator, Wallet, CheckCircle2, ChevronRight, Landmark, History, PieChart, TrendingUp as ProfitIcon, Phone, Mail, Home, Search, Box, Plus, Trash2, ArrowDownWideNarrow, PlusCircle, Filter, ArrowLeft, UserCircle2, Gift, Minus } from 'lucide-react';
+import { X, FileText, Package, TrendingUp, Download, Calendar, CalendarDays, DollarSign, Tag, ArrowRight, Info, Star, MapPin, Clock, BarChart3, Calculator, Wallet, CheckCircle2, ChevronRight, Landmark, History, PieChart, TrendingUp as ProfitIcon, Phone, Mail, Home, Search, Box, Plus, Trash2, ArrowDownWideNarrow, PlusCircle, Filter, ArrowLeft, UserCircle2, Gift, Minus, Pencil, Check } from 'lucide-react';
 import { exportClientAnalysisToExcel } from '../utils/exportUtils';
 import { normalize } from '../utils/storage';
 
@@ -85,6 +85,8 @@ const ClientProfile: React.FC<Props> = ({ client, invoices, items, onUpdateItems
   const [prefPrice, setPrefPrice] = useState<number | ''>('');
   const itemSearchRef = useRef<HTMLInputElement | null>(null);
   const [itemDropdownPos, setItemDropdownPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [editingPrefItemId, setEditingPrefItemId] = useState<string | null>(null);
+  const [editingPrefPrice, setEditingPrefPrice] = useState<number | ''>('');
 
   const availableYears = useMemo(() => {
     const years = new Set<string>();
@@ -236,6 +238,20 @@ const ClientProfile: React.FC<Props> = ({ client, invoices, items, onUpdateItems
       return i;
     });
     onUpdateItems(newItems);
+  };
+
+  const saveEditPrefPrice = (itemId: string) => {
+    if (editingPrefPrice === '' || Number(editingPrefPrice) <= 0) return;
+    const newItems = items.map(i => {
+      if (i.id === itemId) {
+        const otherPrefs = i.preferentialPrices?.filter(p => p.clientId !== client.id) || [];
+        return { ...i, preferentialPrices: [...otherPrefs, { clientId: client.id, price: Number(editingPrefPrice) }] };
+      }
+      return i;
+    });
+    onUpdateItems(newItems);
+    setEditingPrefItemId(null);
+    setEditingPrefPrice('');
   };
 
   const monthNames: Record<string, string> = {
@@ -527,12 +543,35 @@ const ClientProfile: React.FC<Props> = ({ client, invoices, items, onUpdateItems
                              <td className="px-10 py-6 font-black text-slate-800 uppercase text-sm">{item.name}</td>
                              <td className="px-6 py-6 text-center font-bold text-slate-400">{item.price.toLocaleString()} L</td>
                              <td className="px-6 py-6 text-center">
-                                <span className="inline-block bg-emerald-50 text-emerald-600 px-6 py-2 rounded-xl font-black text-base border border-emerald-100 shadow-sm">
-                                   {price.toLocaleString()} L
-                                </span>
+                                {editingPrefItemId === item.id ? (
+                                  <input
+                                    type="number"
+                                    value={editingPrefPrice}
+                                    onChange={e => setEditingPrefPrice(e.target.value === '' ? '' : Number(e.target.value))}
+                                    onKeyDown={e => { if (e.key === 'Enter') saveEditPrefPrice(item.id); if (e.key === 'Escape') { setEditingPrefItemId(null); setEditingPrefPrice(''); } }}
+                                    autoFocus
+                                    className="w-28 text-center border-2 border-indigo-400 rounded-xl px-3 py-2 font-black text-base text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                                  />
+                                ) : (
+                                  <span className="inline-block bg-emerald-50 text-emerald-600 px-6 py-2 rounded-xl font-black text-base border border-emerald-100 shadow-sm">
+                                    {price.toLocaleString()} L
+                                  </span>
+                                )}
                              </td>
                              <td className="px-10 py-6 text-right">
-                                <button onClick={() => removePrefPrice(item.id)} className="p-3 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-all opacity-0 group-hover:opacity-100"><Trash2 size={20}/></button>
+                                <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                                  {editingPrefItemId === item.id ? (
+                                    <>
+                                      <button onClick={() => saveEditPrefPrice(item.id)} className="p-3 text-emerald-500 hover:bg-emerald-50 rounded-xl transition-all"><Check size={18}/></button>
+                                      <button onClick={() => { setEditingPrefItemId(null); setEditingPrefPrice(''); }} className="p-3 text-slate-300 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-all"><X size={18}/></button>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <button onClick={() => { setEditingPrefItemId(item.id); setEditingPrefPrice(price); }} className="p-3 text-slate-300 hover:text-indigo-500 hover:bg-indigo-50 rounded-xl transition-all"><Pencil size={18}/></button>
+                                      <button onClick={() => removePrefPrice(item.id)} className="p-3 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-all"><Trash2 size={18}/></button>
+                                    </>
+                                  )}
+                                </div>
                              </td>
                           </tr>
                         ))}
