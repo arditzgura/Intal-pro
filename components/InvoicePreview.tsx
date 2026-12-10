@@ -328,19 +328,44 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
     return type === 'short' ? 'L' : 'Lekë';
   };
 
-  // Kap PNG direkt nga elementi — DOM pa scale, pa lëvizje
+  // Kap PNG duke krijuar një kontejner te izoluar jashtë DOM-it kryesor
   const captureInvoiceBlob = async (): Promise<Blob | null> => {
     const source = document.getElementById('invoice-printable');
     if (!source) return null;
 
     await document.fonts.ready;
 
-    // A4 në px (96dpi): 210mm=794px, 297mm=1123px
     const A4_W = 794;
     const A4_H = 1123;
     const PAD  = 20;
 
-    const canvas = await html2canvas(source, {
+    // Krijo kontejner të izoluar me zoom=1, pa asnjë prind me transform/zoom
+    const wrapper = document.createElement('div');
+    wrapper.style.cssText = [
+      'position:fixed', 'top:0', 'left:0', 'width:' + A4_W + 'px',
+      'height:' + A4_H + 'px', 'overflow:hidden', 'z-index:-9999',
+      'background:#fff', 'pointer-events:none', 'opacity:0',
+    ].join(';');
+
+    const clone = source.cloneNode(true) as HTMLElement;
+    clone.style.cssText = [
+      'position:relative', 'top:0', 'left:0',
+      'width:' + A4_W + 'px', 'min-width:' + A4_W + 'px', 'max-width:' + A4_W + 'px',
+      'height:' + A4_H + 'px', 'min-height:' + A4_H + 'px',
+      'transform:none', 'zoom:1', 'box-shadow:none', 'margin:0',
+      'overflow:hidden', 'box-sizing:border-box',
+    ].join(';');
+
+    clone.querySelectorAll<HTMLElement>('.roll-only').forEach(e => (e.style.display = 'none'));
+    clone.querySelectorAll<HTMLElement>('.roll-hide').forEach(e => (e.style.display = 'flex'));
+
+    wrapper.appendChild(clone);
+    document.body.appendChild(wrapper);
+
+    await new Promise(r => requestAnimationFrame(r));
+    await new Promise(r => requestAnimationFrame(r));
+
+    const canvas = await html2canvas(clone, {
       scale: 3,
       useCORS: true,
       allowTaint: true,
@@ -350,36 +375,9 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
       windowWidth: A4_W,
       width:  A4_W,
       height: A4_H,
-      onclone: (clonedDoc: Document) => {
-        const el = clonedDoc.getElementById('invoice-printable');
-        if (!el) return;
-
-        // Zhvendos elementin direkt te body — izolim total nga zoom/transform prind
-        el.style.position  = 'absolute';
-        el.style.top       = '0';
-        el.style.left      = '0';
-        el.style.transform = 'none';
-        el.style.boxShadow = 'none';
-        el.style.margin    = '0';
-        el.style.width     = A4_W + 'px';
-        el.style.minWidth  = A4_W + 'px';
-        el.style.maxWidth  = A4_W + 'px';
-        el.style.height    = A4_H + 'px';
-        el.style.minHeight = A4_H + 'px';
-        el.style.overflow  = 'hidden';
-        el.style.zIndex    = '99999';
-        (el.style as any).zoom = '1';
-
-        clonedDoc.body.style.margin  = '0';
-        clonedDoc.body.style.padding = '0';
-        (clonedDoc.body.style as any).zoom = '1';
-        clonedDoc.body.appendChild(el);
-
-        // A4 format: shfaq A4, fshi 80mm
-        el.querySelectorAll<HTMLElement>('.roll-only').forEach(e => (e.style.display = 'none'));
-        el.querySelectorAll<HTMLElement>('.roll-hide').forEach(e => (e.style.display = 'flex'));
-      },
     });
+
+    document.body.removeChild(wrapper);
 
     // Shto kornizë të bardhë (PAD px) rreth A4
     const final = document.createElement('canvas');
