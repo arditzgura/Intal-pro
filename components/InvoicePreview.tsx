@@ -212,33 +212,65 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
     if (isSharing) return;
     setIsSharing(true);
     try {
-      const blob = await captureInvoiceBlob();
-      if (!blob) return;
-      const fileName = clientFileName + '_fatura.png';
+      // Numri i telefonit: nga profili klientit → nga fatura → pa numër
+      const rawPhone = client?.phone || inv.clientPhone || '';
+      // Pastro numrin: hiq +, hapësira, vizat — mbaj vetëm shifrat
+      const phone = rawPhone.replace(/[^\d]/g, '');
+      // Nëse fillon me 0, zëvendëso me kodin e Shqipërisë 355
+      const intlPhone = phone.startsWith('0') ? '355' + phone.slice(1) : phone;
 
-      // 1. Provo Web Share API (Android Chrome / iOS Safari kur mbështetet)
-      const file = new File([blob], fileName, { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: fileName });
-          return; // sukses
-        } catch (e: any) {
-          if (e?.name === 'AbortError') return; // përdoruesi anuloi
-          // vazhdo te fallback
+      const balDue = (inv.subtotal + (inv.previousBalance || 0)) - (inv.amountPaid || 0) - (inv.pointsValue || 0);
+      const curr = inv.currency === 'EUR' ? '€' : 'L';
+
+      const lines: string[] = [
+        `Përshëndetje ${inv.clientName}! 👋`,
+        ``,
+        `📄 *Fatura #${inv.invoiceNumber}*`,
+        `📅 Datë: ${inv.date.split('-').reverse().join('/')}`,
+        `💰 Vlera: ${inv.subtotal.toLocaleString('sq-AL')} ${curr}`,
+      ];
+      if ((inv.previousBalance || 0) > 0) {
+        lines.push(`⚠️ Balancë e mëparshme: ${inv.previousBalance!.toLocaleString('sq-AL')} ${curr}`);
+      }
+      if ((inv.amountPaid || 0) > 0) {
+        lines.push(`✅ Paguar: ${inv.amountPaid!.toLocaleString('sq-AL')} ${curr}`);
+      }
+      if (balDue > 0) {
+        lines.push(`🔴 Mbetet: *${balDue.toLocaleString('sq-AL')} ${curr}*`);
+      } else {
+        lines.push(`🟢 *E paguar plotësisht*`);
+      }
+      lines.push(``, `Faleminderit! 🙏`);
+
+      const message = encodeURIComponent(lines.join('\n'));
+
+      // 1. Provo Web Share API me PNG (Android/iOS)
+      const blob = await captureInvoiceBlob();
+      if (blob) {
+        const fileName = clientFileName + '_fatura.png';
+        const file = new File([blob], fileName, { type: 'image/png' });
+        if (navigator.canShare?.({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: fileName, text: lines.join('\n') });
+            return;
+          } catch (e: any) {
+            if (e?.name === 'AbortError') return;
+          }
         }
+        // Shkarko PNG për ta ngarkuar manualisht
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = fileName; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
       }
 
-      // 2. Fallback: shkarko PNG + hap WhatsApp
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = fileName; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-
-      // Hap WhatsApp pas 800ms (koha për shkarkim të fillojë)
+      // 2. Hap WhatsApp me numrin e klientit + mesazh paraprak
       setTimeout(() => {
-        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-        window.open(isIOS ? 'whatsapp://' : 'https://wa.me/', '_blank');
-      }, 800);
+        const waUrl = intlPhone
+          ? `https://wa.me/${intlPhone}?text=${message}`
+          : `https://wa.me/?text=${message}`;
+        window.open(waUrl, '_blank');
+      }, 600);
 
     } catch (e: any) {
       console.error(e);
