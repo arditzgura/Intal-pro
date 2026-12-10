@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { toPng } from 'html-to-image';
+import { toPng, getFontEmbedCSS } from 'html-to-image';
 import html2pdf from 'html2pdf.js';
 import { Invoice, Client, BusinessConfig } from '../types';
 import { X, Printer, FileCheck, Loader2, Star, Image as ImageIcon, Instagram, MapPin, Coins, Send, Pencil, Save, RotateCcw, ChevronLeft, ChevronRight, Copy, Check } from 'lucide-react';
@@ -355,12 +355,13 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
 
     let blob: Blob | null = null;
     try {
+      const fontEmbedCSS = await getFontEmbedCSS(source).catch(() => '');
       const dataUrl = await toPng(source, {
         pixelRatio: 3,
         width: A4_W,
         height: A4_H,
         style: { boxShadow: 'none', margin: '0' },
-        skipAutoScale: true,
+        fontEmbedCSS,
       });
       const res = await fetch(dataUrl);
       blob = await res.blob();
