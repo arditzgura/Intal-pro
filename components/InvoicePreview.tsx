@@ -251,7 +251,8 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
   };
 
   const buildWaMessage = () => {
-    const balDue = (inv.subtotal + (inv.previousBalance || 0)) - (inv.amountPaid || 0) - (inv.pointsValue || 0);
+    const rawBalDue = (inv.subtotal + (inv.previousBalance || 0)) - (inv.amountPaid || 0) - (inv.pointsValue || 0);
+    const balDue = isRetailClient ? Math.min(rawBalDue, 0) : rawBalDue;
     const curr = inv.currency === 'EUR' ? '€' : 'L';
     const lines: string[] = [
       `Përshëndetje ${inv.clientName}! 👋`,
@@ -316,12 +317,14 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
   };
 
   const balanceDue = (inv.subtotal + (inv.previousBalance || 0)) - (inv.amountPaid || 0) - (inv.pointsValue || 0);
-  const isSurplus = balanceDue < 0;
-  const isPaidInFull = balanceDue <= 0;
   const normalize80 = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const isRetailClient = !inv.clientId || inv.clientId === 'manual'
     || normalize80(inv.clientName || '').includes('rastesor')
     || normalize80(inv.clientName || '').includes('pakice');
+  // Për PAKICE: pagesa e pjesshme nuk shfaqet si borxh — trajtohet si e paguar
+  const displayedBalance = isRetailClient ? Math.min(balanceDue, 0) : balanceDue;
+  const isSurplus = displayedBalance < 0;
+  const isPaidInFull = displayedBalance <= 0;
 
   const getCurrency = (type: 'short' | 'full' = 'full') => {
     if (inv.currency === 'EUR') return type === 'short' ? '€' : 'EURO';
@@ -505,7 +508,7 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
                     {isSurplus ? lTep : lDet}
                   </p>
                   <p className={`text-[15px] font-black leading-none ${isSurplus ? 'text-amber-600' : isPaidInFull ? 'text-emerald-600' : 'text-rose-600'}`}>
-                    {Math.abs(balanceDue).toLocaleString()} {inv.currency === 'EUR' ? 'EURO' : 'LEKË'}
+                    {Math.abs(displayedBalance).toLocaleString()} {inv.currency === 'EUR' ? 'EURO' : 'LEKË'}
                   </p>
                 </div>
                 {!isRetailClient && client && (
@@ -692,7 +695,7 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
                    <div className={`px-3 py-2 flex items-center justify-between gap-2 border-t border-slate-900 ${isSurplus ? 'bg-amber-50' : isPaidInFull ? 'bg-emerald-50' : 'bg-rose-50'}`}>
                       <span className="text-[10px] font-black uppercase text-slate-500 tracking-widest whitespace-nowrap shrink-0">{isSurplus ? `${lTep}:` : `${lDet}:`}</span>
                       <span className={`text-[15px] font-black tracking-tighter leading-none whitespace-nowrap ${isSurplus ? 'text-amber-600' : isPaidInFull ? 'text-emerald-600' : 'text-rose-600'}`}>
-                        {Math.abs(balanceDue).toLocaleString()} {inv.currency === 'EUR' ? 'EURO' : 'LEKË'}
+                        {Math.abs(displayedBalance).toLocaleString()} {inv.currency === 'EUR' ? 'EURO' : 'LEKË'}
                       </span>
                    </div>
                 </div>
@@ -787,7 +790,7 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
                     {!isPaidInFull && (
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontWeight: '900', fontSize: '16pt', marginTop: '4px', borderTop: '2px solid #000', paddingTop: '4px' }}>
                         <span style={{ fontSize: '11pt', fontWeight: '900' }}>{isSurplus ? 'TEPRICË:' : 'MBETJA:'}</span>
-                        <span>{Math.abs(balanceDue).toLocaleString()} {getCurrency('short')}</span>
+                        <span>{Math.abs(displayedBalance).toLocaleString()} {getCurrency('short')}</span>
                       </div>
                     )}
                   </>);
