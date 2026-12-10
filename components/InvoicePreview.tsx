@@ -342,15 +342,18 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
         el.style.minHeight  = A4_H + 'px';
         el.style.overflow   = 'hidden';
 
-        const wrap = el.parentElement;
-        if (wrap) {
-          wrap.style.transform = 'none';
-          (wrap.style as any).zoom = '1';
-          wrap.style.margin   = '0';
-          wrap.style.padding  = '0';
-          wrap.style.width    = A4_W + 'px';
-          wrap.style.overflow = 'visible';
-          wrap.style.background = '#ffffff';
+        // Hiq zoom/transform nga të gjithë parent-ët deri te body
+        let p: HTMLElement | null = el.parentElement;
+        while (p && p !== clonedDoc.body) {
+          p.style.transform = 'none';
+          (p.style as any).zoom = '1';
+          p.style.margin = '0';
+          p.style.padding = '0';
+          p.style.width = A4_W + 'px';
+          p.style.overflow = 'visible';
+          p.style.background = '#ffffff';
+          p.style.display = 'block';
+          p = p.parentElement;
         }
 
         // A4 format: shfaq A4, fshi 80mm
