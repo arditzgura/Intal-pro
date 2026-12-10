@@ -48,6 +48,7 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
   const [isPdfExporting,  setIsPdfExporting]  = useState(false);
   const [isSharing,       setIsSharing]       = useState(false);
   const [editMode,        setEditMode]        = useState(false);
+  const [waModal,         setWaModal]         = useState<{ message: string } | null>(null);
   const [draft,           setDraft]           = useState<Invoice>(invoice);
   const [invoiceZoom,     setInvoiceZoom]     = useState(1);
   const scaleWrapRef = useRef<HTMLDivElement>(null);
@@ -208,67 +209,61 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
   };
 
   // ── WhatsApp share ────────────────────────────────────────────────────────
-  const sendWhatsApp = async () => {
+  const buildWaMessage = () => {
+    const balDue = (inv.subtotal + (inv.previousBalance || 0)) - (inv.amountPaid || 0) - (inv.pointsValue || 0);
+    const curr = inv.currency === 'EUR' ? '€' : 'L';
+    const lines: string[] = [
+      `Përshëndetje ${inv.clientName}! 👋`,
+      ``,
+      `📄 *Fatura #${inv.invoiceNumber}*`,
+      `📅 Datë: ${inv.date.split('-').reverse().join('/')}`,
+      `💰 Vlera: ${inv.subtotal.toLocaleString('sq-AL')} ${curr}`,
+    ];
+    if ((inv.previousBalance || 0) > 0) lines.push(`⚠️ Balancë e mëparshme: ${inv.previousBalance!.toLocaleString('sq-AL')} ${curr}`);
+    if ((inv.amountPaid || 0) > 0) lines.push(`✅ Paguar: ${inv.amountPaid!.toLocaleString('sq-AL')} ${curr}`);
+    if (balDue > 0) lines.push(`🔴 Mbetet: *${balDue.toLocaleString('sq-AL')} ${curr}*`);
+    else lines.push(`🟢 *E paguar plotësisht*`);
+    lines.push(``, `Faleminderit! 🙏`);
+    return lines.join('\n');
+  };
+
+  const sendWhatsApp = () => {
+    setWaModal({ message: buildWaMessage() });
+  };
+
+  const confirmSendWhatsApp = async (message: string) => {
+    setWaModal(null);
     if (isSharing) return;
     setIsSharing(true);
     try {
-      // Numri i telefonit: nga profili klientit → nga fatura → pa numër
       const rawPhone = client?.phone || inv.clientPhone || '';
-      // Pastro numrin: hiq +, hapësira, vizat — mbaj vetëm shifrat
       const phone = rawPhone.replace(/[^\d]/g, '');
-      // Nëse fillon me 0, zëvendëso me kodin e Shqipërisë 355
       const intlPhone = phone.startsWith('0') ? '355' + phone.slice(1) : phone;
 
-      const balDue = (inv.subtotal + (inv.previousBalance || 0)) - (inv.amountPaid || 0) - (inv.pointsValue || 0);
-      const curr = inv.currency === 'EUR' ? '€' : 'L';
-
-      const lines: string[] = [
-        `Përshëndetje ${inv.clientName}! 👋`,
-        ``,
-        `📄 *Fatura #${inv.invoiceNumber}*`,
-        `📅 Datë: ${inv.date.split('-').reverse().join('/')}`,
-        `💰 Vlera: ${inv.subtotal.toLocaleString('sq-AL')} ${curr}`,
-      ];
-      if ((inv.previousBalance || 0) > 0) {
-        lines.push(`⚠️ Balancë e mëparshme: ${inv.previousBalance!.toLocaleString('sq-AL')} ${curr}`);
-      }
-      if ((inv.amountPaid || 0) > 0) {
-        lines.push(`✅ Paguar: ${inv.amountPaid!.toLocaleString('sq-AL')} ${curr}`);
-      }
-      if (balDue > 0) {
-        lines.push(`🔴 Mbetet: *${balDue.toLocaleString('sq-AL')} ${curr}*`);
-      } else {
-        lines.push(`🟢 *E paguar plotësisht*`);
-      }
-      lines.push(``, `Faleminderit! 🙏`);
-
-      const message = encodeURIComponent(lines.join('\n'));
-
-      // 1. Provo Web Share API me PNG (Android/iOS)
+      // Provo Web Share API me PNG (Android/iOS)
       const blob = await captureInvoiceBlob();
       if (blob) {
         const fileName = clientFileName + '_fatura.png';
         const file = new File([blob], fileName, { type: 'image/png' });
         if (navigator.canShare?.({ files: [file] })) {
           try {
-            await navigator.share({ files: [file], title: fileName, text: lines.join('\n') });
+            await navigator.share({ files: [file], title: fileName, text: message || undefined });
             return;
           } catch (e: any) {
             if (e?.name === 'AbortError') return;
           }
         }
-        // Shkarko PNG për ta ngarkuar manualisht
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url; a.download = fileName; a.click();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
       }
 
-      // 2. Hap WhatsApp me numrin e klientit + mesazh paraprak
       setTimeout(() => {
+        const encoded = message.trim() ? encodeURIComponent(message) : '';
         const waUrl = intlPhone
-          ? `https://wa.me/${intlPhone}?text=${message}`
-          : `https://wa.me/?text=${message}`;
+          ? `https://wa.me/${intlPhone}${encoded ? '?text=' + encoded : ''}`
+          : `https://wa.me/${encoded ? '?text=' + encoded : ''}`;
         window.open(waUrl, '_blank');
       }, 600);
 
@@ -789,6 +784,36 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
         </div>
         </div>{/* /zoom wrapper */}
       </div>
+      {/* Modal WhatsApp */}
+      {waModal && (
+        <div className="fixed inset-0 z-[400] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm" onClick={() => setWaModal(null)}>
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center gap-3 px-6 py-4 bg-[#25D366]">
+              <svg viewBox="0 0 24 24" className="w-5 h-5 fill-white flex-shrink-0"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.126 1.533 5.862L.057 23.492a.5.5 0 0 0 .613.612l5.701-1.461A11.945 11.945 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.818a9.806 9.806 0 0 1-5.032-1.388l-.361-.214-3.733.957.988-3.648-.235-.374A9.818 9.818 0 0 1 2.182 12C2.182 6.57 6.57 2.182 12 2.182c5.43 0 9.818 4.388 9.818 9.818 0 5.43-4.388 9.818-9.818 9.818z"/></svg>
+              <div>
+                <p className="text-white font-black text-sm">Dërgo në WhatsApp</p>
+                <p className="text-green-100 text-[10px] font-bold">{client?.phone || inv.clientPhone || 'Pa numër'}</p>
+              </div>
+            </div>
+            <div className="px-5 pt-4 pb-3">
+              <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-2">Mesazhi (opsional)</label>
+              <textarea
+                value={waModal.message}
+                onChange={e => setWaModal({ message: e.target.value })}
+                rows={8}
+                className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm text-slate-700 font-medium focus:outline-none focus:border-green-400 focus:ring-2 focus:ring-green-100 resize-none leading-relaxed"
+              />
+              <button onClick={() => setWaModal({ message: '' })} className="text-[10px] font-black text-slate-400 hover:text-rose-500 transition-colors mt-1">
+                🗑 Fshi mesazhin
+              </button>
+            </div>
+            <div className="flex gap-3 px-5 pb-5">
+              <button onClick={() => setWaModal(null)} className="flex-1 py-3 rounded-2xl border border-slate-200 text-[10px] font-black text-slate-600 uppercase tracking-widest hover:bg-slate-50 transition-all">Anulo</button>
+              <button onClick={() => confirmSendWhatsApp(waModal.message)} className="flex-1 py-3 rounded-2xl bg-[#25D366] text-white text-[10px] font-black uppercase tracking-widest hover:bg-[#1da851] transition-all">Dërgo →</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
