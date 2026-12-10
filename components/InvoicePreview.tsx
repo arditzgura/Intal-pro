@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import html2canvas from 'html2canvas';
+import { toPng } from 'html-to-image';
 import html2pdf from 'html2pdf.js';
 import { Invoice, Client, BusinessConfig } from '../types';
 import { X, Printer, FileCheck, Loader2, Star, Image as ImageIcon, Instagram, MapPin, Coins, Send, Pencil, Save, RotateCcw, ChevronLeft, ChevronRight, Copy, Check } from 'lucide-react';
@@ -328,7 +328,7 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
     return type === 'short' ? 'L' : 'Lekë';
   };
 
-  // Kap PNG: heq zoom nga prindi, kap elementin origjinal, rivendos
+  // Kap PNG me html-to-image (SVG foreignObject) — identik me preview
   const captureInvoiceBlob = async (): Promise<Blob | null> => {
     const source = document.getElementById('invoice-printable');
     if (!source) return null;
@@ -339,54 +339,49 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
     const A4_H = 1123;
     const PAD  = 20;
 
-    // Gjej të gjithë prindërit me zoom ose transform dhe i rivendos përkohësisht
-    const restored: Array<{ el: HTMLElement; zoom: string; transform: string }> = [];
-    let p: HTMLElement | null = source.parentElement;
-    while (p && p !== document.body) {
-      const z = (p.style as any).zoom || '';
-      const t = p.style.transform || '';
-      if (z || t) {
-        restored.push({ el: p, zoom: z, transform: t });
-        (p.style as any).zoom = '1';
-        p.style.transform = 'none';
-      }
-      p = p.parentElement;
-    }
+    // Hiq zoom nga prindi përkohësisht
+    const zoomParent = source.parentElement as HTMLElement | null;
+    const origZoom = zoomParent ? (zoomParent.style as any).zoom : '';
+    if (zoomParent) (zoomParent.style as any).zoom = '1';
 
-    // 2 frame për browser të re-layout
     await new Promise(r => requestAnimationFrame(r));
     await new Promise(r => requestAnimationFrame(r));
 
-    const canvas = await html2canvas(source, {
-      scale: 3,
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: '#ffffff',
-      logging: false,
-      imageTimeout: 0,
-      windowWidth: A4_W,
-      width:  A4_W,
-      height: A4_H,
-      x: 0,
-      y: 0,
-      scrollX: 0,
-      scrollY: 0,
-    });
+    // Fshi .roll-only, shfaq .roll-hide para kapjes
+    const rollOnly = source.querySelectorAll<HTMLElement>('.roll-only');
+    const rollHide = source.querySelectorAll<HTMLElement>('.roll-hide');
+    rollOnly.forEach(e => { e.dataset.origDisplay = e.style.display; e.style.display = 'none'; });
+    rollHide.forEach(e => { e.dataset.origDisplay = e.style.display; e.style.display = 'flex'; });
 
-    // Rivendos zoom-et origjinale
-    for (const { el, zoom, transform } of restored) {
-      (el.style as any).zoom = zoom;
-      el.style.transform = transform;
+    let blob: Blob | null = null;
+    try {
+      const dataUrl = await toPng(source, {
+        pixelRatio: 3,
+        width: A4_W,
+        height: A4_H,
+        style: { boxShadow: 'none', margin: '0' },
+        skipAutoScale: true,
+      });
+      const res = await fetch(dataUrl);
+      blob = await res.blob();
+    } finally {
+      // Rivendos
+      if (zoomParent) (zoomParent.style as any).zoom = origZoom;
+      rollOnly.forEach(e => { e.style.display = e.dataset.origDisplay ?? ''; });
+      rollHide.forEach(e => { e.style.display = e.dataset.origDisplay ?? 'none'; });
     }
+
+    if (!blob) return null;
 
     // Shto kornizë të bardhë (PAD px) rreth A4
+    const img = await createImageBitmap(blob);
     const final = document.createElement('canvas');
-    final.width  = (A4_W + PAD * 2) * 3;
-    final.height = (A4_H + PAD * 2) * 3;
+    final.width  = img.width + PAD * 2 * 3;
+    final.height = img.height + PAD * 2 * 3;
     const ctx = final.getContext('2d')!;
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, final.width, final.height);
-    ctx.drawImage(canvas, PAD * 3, PAD * 3);
+    ctx.drawImage(img, PAD * 3, PAD * 3);
 
     return new Promise<Blob | null>(res => final.toBlob(res, 'image/png'));
   };
