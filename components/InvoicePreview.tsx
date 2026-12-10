@@ -354,30 +354,26 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
         const el = clonedDoc.getElementById('invoice-printable');
         if (!el) return;
 
-        // Vendos dimensionet fikse A4 në px (hiq mm)
-        el.style.transform  = 'none';
-        el.style.boxShadow  = 'none';
-        el.style.margin     = '0';
-        el.style.width      = A4_W + 'px';
-        el.style.minWidth   = A4_W + 'px';
-        el.style.maxWidth   = A4_W + 'px';
-        el.style.height     = A4_H + 'px';
-        el.style.minHeight  = A4_H + 'px';
-        el.style.overflow   = 'hidden';
+        // Zhvendos elementin direkt te body — izolim total nga zoom/transform prind
+        el.style.position  = 'absolute';
+        el.style.top       = '0';
+        el.style.left      = '0';
+        el.style.transform = 'none';
+        el.style.boxShadow = 'none';
+        el.style.margin    = '0';
+        el.style.width     = A4_W + 'px';
+        el.style.minWidth  = A4_W + 'px';
+        el.style.maxWidth  = A4_W + 'px';
+        el.style.height    = A4_H + 'px';
+        el.style.minHeight = A4_H + 'px';
+        el.style.overflow  = 'hidden';
+        el.style.zIndex    = '99999';
+        (el.style as any).zoom = '1';
 
-        // Hiq zoom/transform nga të gjithë parent-ët deri te body
-        let p: HTMLElement | null = el.parentElement;
-        while (p && p !== clonedDoc.body) {
-          p.style.transform = 'none';
-          (p.style as any).zoom = '1';
-          p.style.margin = '0';
-          p.style.padding = '0';
-          p.style.width = A4_W + 'px';
-          p.style.overflow = 'visible';
-          p.style.background = '#ffffff';
-          p.style.display = 'block';
-          p = p.parentElement;
-        }
+        clonedDoc.body.style.margin  = '0';
+        clonedDoc.body.style.padding = '0';
+        (clonedDoc.body.style as any).zoom = '1';
+        clonedDoc.body.appendChild(el);
 
         // A4 format: shfaq A4, fshi 80mm
         el.querySelectorAll<HTMLElement>('.roll-only').forEach(e => (e.style.display = 'none'));
