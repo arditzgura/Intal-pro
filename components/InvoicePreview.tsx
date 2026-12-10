@@ -328,7 +328,7 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
     return type === 'short' ? 'L' : 'Lekë';
   };
 
-  // Kap PNG duke krijuar një kontejner te izoluar jashtë DOM-it kryesor
+  // Kap PNG: heq zoom nga prindi, kap elementin origjinal, rivendos
   const captureInvoiceBlob = async (): Promise<Blob | null> => {
     const source = document.getElementById('invoice-printable');
     if (!source) return null;
@@ -339,33 +339,25 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
     const A4_H = 1123;
     const PAD  = 20;
 
-    // Krijo kontejner të izoluar me zoom=1, pa asnjë prind me transform/zoom
-    const wrapper = document.createElement('div');
-    wrapper.style.cssText = [
-      'position:fixed', 'top:0', 'left:0', 'width:' + A4_W + 'px',
-      'height:' + A4_H + 'px', 'overflow:hidden', 'z-index:-9999',
-      'background:#fff', 'pointer-events:none', 'opacity:0',
-    ].join(';');
+    // Gjej të gjithë prindërit me zoom ose transform dhe i rivendos përkohësisht
+    const restored: Array<{ el: HTMLElement; zoom: string; transform: string }> = [];
+    let p: HTMLElement | null = source.parentElement;
+    while (p && p !== document.body) {
+      const z = (p.style as any).zoom || '';
+      const t = p.style.transform || '';
+      if (z || t) {
+        restored.push({ el: p, zoom: z, transform: t });
+        (p.style as any).zoom = '1';
+        p.style.transform = 'none';
+      }
+      p = p.parentElement;
+    }
 
-    const clone = source.cloneNode(true) as HTMLElement;
-    clone.style.cssText = [
-      'position:relative', 'top:0', 'left:0',
-      'width:' + A4_W + 'px', 'min-width:' + A4_W + 'px', 'max-width:' + A4_W + 'px',
-      'height:' + A4_H + 'px', 'min-height:' + A4_H + 'px',
-      'transform:none', 'zoom:1', 'box-shadow:none', 'margin:0',
-      'overflow:hidden', 'box-sizing:border-box',
-    ].join(';');
-
-    clone.querySelectorAll<HTMLElement>('.roll-only').forEach(e => (e.style.display = 'none'));
-    clone.querySelectorAll<HTMLElement>('.roll-hide').forEach(e => (e.style.display = 'flex'));
-
-    wrapper.appendChild(clone);
-    document.body.appendChild(wrapper);
-
+    // 2 frame për browser të re-layout
     await new Promise(r => requestAnimationFrame(r));
     await new Promise(r => requestAnimationFrame(r));
 
-    const canvas = await html2canvas(clone, {
+    const canvas = await html2canvas(source, {
       scale: 3,
       useCORS: true,
       allowTaint: true,
@@ -375,9 +367,17 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
       windowWidth: A4_W,
       width:  A4_W,
       height: A4_H,
+      x: 0,
+      y: 0,
+      scrollX: 0,
+      scrollY: 0,
     });
 
-    document.body.removeChild(wrapper);
+    // Rivendos zoom-et origjinale
+    for (const { el, zoom, transform } of restored) {
+      (el.style as any).zoom = zoom;
+      el.style.transform = transform;
+    }
 
     // Shto kornizë të bardhë (PAD px) rreth A4
     const final = document.createElement('canvas');
