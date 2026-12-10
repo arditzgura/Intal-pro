@@ -416,8 +416,8 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
   return (
     <div className="fixed inset-0 bg-slate-900/95 backdrop-blur-sm z-[300] flex flex-col items-center overflow-y-auto py-10 px-4"
          onClick={onClose}>
-      <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[310] print:hidden" onClick={e => e.stopPropagation()}>
-        <div className="bg-white/90 backdrop-blur-md px-2 py-1.5 rounded-2xl shadow-xl shadow-slate-200/80 border border-slate-100 flex items-center gap-1">
+      <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[310] print:hidden w-[794px]" onClick={e => e.stopPropagation()}>
+        <div className="bg-white/90 backdrop-blur-md px-2 py-1.5 rounded-2xl shadow-xl shadow-slate-200/80 border border-slate-100 flex items-center gap-1 w-full">
           {editMode ? (
             <>
               <ToolBtn onClick={handleSaveDraft} color="dark" icon={<Save size={14}/>} label="Ruaj"/>
@@ -446,8 +446,10 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
               <button onClick={onNext} disabled={!onNext} className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-all disabled:opacity-25"><ChevronRight size={17}/></button>
             </>
           )}
-          <Sep/>
-          <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-all"><X size={18}/></button>
+          <div className="ml-auto flex items-center gap-1">
+            <Sep/>
+            <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-all"><X size={18}/></button>
+          </div>
         </div>
       </div>
 
