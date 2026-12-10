@@ -35,6 +35,29 @@ const formatTime = (dateStr: string) => {
   } catch (e) { return "00:00"; }
 };
 
+const Sep = () => <div className="w-px h-5 bg-slate-200 mx-0.5 flex-shrink-0"/>;
+
+const colorMap: Record<string, string> = {
+  emerald: 'bg-emerald-500 hover:bg-emerald-600 text-white',
+  rose:    'bg-rose-500    hover:bg-rose-600    text-white',
+  green:   'bg-[#25D366]   hover:bg-[#1db954]   text-white',
+  dark:    'bg-slate-800   hover:bg-slate-900   text-white',
+  slate:   'bg-slate-600   hover:bg-slate-700   text-white',
+  indigo:  'bg-indigo-500  hover:bg-indigo-600  text-white',
+  amber:   'bg-amber-400   hover:bg-amber-500   text-white',
+  ghost:   'bg-slate-100   hover:bg-slate-200   text-slate-700',
+};
+
+const ToolBtn = ({ onClick, color, icon, label, disabled, title }: {
+  onClick: () => void; color: string; icon: React.ReactNode;
+  label: string; disabled?: boolean; title?: string;
+}) => (
+  <button onClick={onClick} disabled={disabled} title={title}
+    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-bold tracking-wide transition-all active:scale-95 disabled:opacity-50 ${colorMap[color]}`}>
+    {icon}<span>{label}</span>
+  </button>
+);
+
 // Çmim me vizë — pa transform (html2canvas nuk i renderron transform saktë)
 const StrikePrice = ({ orig, curr, style }: { orig: number; curr: string; style?: React.CSSProperties }) => (
   <span style={{ position: 'relative', display: 'inline-block', color: '#94a3b8', marginRight: '4px', lineHeight: 1.3, ...style }}>
@@ -393,43 +416,38 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
   return (
     <div className="fixed inset-0 bg-slate-900/95 backdrop-blur-sm z-[300] flex flex-col items-center overflow-y-auto py-10 px-4"
          onClick={onClose}>
-      <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[310] print:hidden" onClick={e => e.stopPropagation()}>
-        <div className="bg-white p-2 rounded-2xl shadow-2xl border border-slate-200 flex items-center gap-2">
+      <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[310] print:hidden" onClick={e => e.stopPropagation()}>
+        <div className="bg-white/90 backdrop-blur-md px-2 py-1.5 rounded-2xl shadow-xl shadow-slate-200/80 border border-slate-100 flex items-center gap-1">
           {editMode ? (
             <>
-              <button onClick={handleSaveDraft} className="bg-slate-900 text-white px-5 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest flex items-center gap-2 hover:bg-slate-700 transition-all active:scale-95"><Save size={16}/> Ruaj</button>
-              <button onClick={cancelEdit} className="bg-amber-50 border border-amber-300 text-amber-700 px-5 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest flex items-center gap-2 hover:bg-amber-100 transition-all"><RotateCcw size={14}/> Anulo</button>
+              <ToolBtn onClick={handleSaveDraft} color="dark" icon={<Save size={14}/>} label="Ruaj"/>
+              <ToolBtn onClick={cancelEdit} color="amber" icon={<RotateCcw size={13}/>} label="Anulo"/>
             </>
           ) : (
             <>
-              <button onClick={exportPNG}  className="bg-emerald-600 text-white px-5 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest flex items-center gap-2 hover:bg-emerald-700 transition-all">{isPngExporting ? <Loader2 size={16} className="animate-spin"/> : <ImageIcon size={16}/>} PNG</button>
-              <button onClick={exportPDF}  className="bg-[#D81B60] text-white px-5 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest flex items-center gap-2 hover:bg-[#AD1457] transition-all">{isPdfExporting ? <Loader2 size={16} className="animate-spin"/> : <FileCheck size={16}/>} PDF</button>
-              <button onClick={copyToClipboard} disabled={isCopying} title="Kopjo foton — paste direkt në WhatsApp (Ctrl+V)"
-                className={`px-5 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest flex items-center gap-2 transition-all disabled:opacity-60 ${copyDone ? 'bg-indigo-600 text-white' : 'bg-slate-700 text-white hover:bg-slate-600'}`}>
-                {isCopying ? <Loader2 size={16} className="animate-spin"/> : copyDone ? <Check size={16}/> : <Copy size={16}/>}
-                {copyDone ? 'Kopjuar!' : 'Kopjo'}
-              </button>
-              <button onClick={sendWhatsApp} disabled={isSharing} className="bg-[#25D366] text-white px-5 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest flex items-center gap-2 hover:bg-[#1da851] transition-all disabled:opacity-60">
-                {isSharing ? <Loader2 size={16} className="animate-spin"/> : <Send size={16}/>} WhatsApp
-              </button>
-              <button onClick={() => handlePrint('A4')}   className="bg-slate-900 text-white px-5 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest flex items-center gap-2 hover:bg-black transition-all"><Printer size={16}/> A4</button>
-              <button onClick={() => handlePrint('80mm')} className="bg-slate-100 text-slate-800 px-5 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest flex items-center gap-2 hover:bg-slate-200 transition-all"><Printer size={16}/> 80MM</button>
-              <div className="w-px h-6 bg-slate-200 mx-1"></div>
-              <button onClick={() => onEdit(invoice)} className="bg-amber-500 text-white px-5 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest flex items-center gap-2 hover:bg-amber-600 transition-all"><Pencil size={14}/> Edito</button>
+              <ToolBtn onClick={exportPNG} color="emerald" icon={isPngExporting ? <Loader2 size={14} className="animate-spin"/> : <ImageIcon size={14}/>} label="PNG"/>
+              <ToolBtn onClick={exportPDF} color="rose" icon={isPdfExporting ? <Loader2 size={14} className="animate-spin"/> : <FileCheck size={14}/>} label="PDF"/>
+              <ToolBtn onClick={copyToClipboard} disabled={isCopying} color={copyDone ? 'indigo' : 'slate'} icon={isCopying ? <Loader2 size={14} className="animate-spin"/> : copyDone ? <Check size={14}/> : <Copy size={14}/>} label={copyDone ? '✓ Kopjuar' : 'Kopjo'} title="Kopjo foton — paste në WhatsApp me Ctrl+V"/>
+              <ToolBtn onClick={sendWhatsApp} disabled={isSharing} color="green" icon={isSharing ? <Loader2 size={14} className="animate-spin"/> : <Send size={14}/>} label="WhatsApp"/>
+              <Sep/>
+              <ToolBtn onClick={() => handlePrint('A4')} color="dark" icon={<Printer size={14}/>} label="A4"/>
+              <ToolBtn onClick={() => handlePrint('80mm')} color="ghost" icon={<Printer size={14}/>} label="80mm"/>
+              <Sep/>
+              <ToolBtn onClick={() => onEdit(invoice)} color="amber" icon={<Pencil size={13}/>} label="Edito"/>
             </>
           )}
           {(onPrev || onNext) && !editMode && (
             <>
-              <div className="w-px h-6 bg-slate-200 mx-1"></div>
-              <button onClick={onPrev} disabled={!onPrev} className="p-2.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all disabled:opacity-30"><ChevronLeft size={20}/></button>
+              <Sep/>
+              <button onClick={onPrev} disabled={!onPrev} className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-all disabled:opacity-25"><ChevronLeft size={17}/></button>
               {totalCount != null && currentIndex != null && (
-                <span className="text-[10px] font-black text-slate-400 px-1">{currentIndex + 1}/{totalCount}</span>
+                <span className="text-[10px] font-semibold text-slate-400 tabular-nums px-0.5">{currentIndex + 1}/{totalCount}</span>
               )}
-              <button onClick={onNext} disabled={!onNext} className="p-2.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all disabled:opacity-30"><ChevronRight size={20}/></button>
+              <button onClick={onNext} disabled={!onNext} className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-all disabled:opacity-25"><ChevronRight size={17}/></button>
             </>
           )}
-          <div className="w-px h-6 bg-slate-200 mx-1"></div>
-          <button onClick={onClose} className="p-2.5 text-slate-400 hover:text-slate-900 rounded-xl transition-all"><X size={24} /></button>
+          <Sep/>
+          <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-all"><X size={18}/></button>
         </div>
       </div>
 
