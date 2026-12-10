@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import html2canvas from 'html2canvas';
 import html2pdf from 'html2pdf.js';
 import { Invoice, Client, BusinessConfig } from '../types';
-import { X, Printer, FileCheck, Loader2, Star, Image as ImageIcon, Instagram, MapPin, Coins, Send, Pencil, Save, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { X, Printer, FileCheck, Loader2, Star, Image as ImageIcon, Instagram, MapPin, Coins, Send, Pencil, Save, RotateCcw, ChevronLeft, ChevronRight, Copy, Check } from 'lucide-react';
 
 interface Props {
   invoice: Invoice;
@@ -47,6 +47,8 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
   const [isPngExporting,  setIsPngExporting]  = useState(false);
   const [isPdfExporting,  setIsPdfExporting]  = useState(false);
   const [isSharing,       setIsSharing]       = useState(false);
+  const [isCopying,       setIsCopying]       = useState(false);
+  const [copyDone,        setCopyDone]        = useState(false);
   const [editMode,        setEditMode]        = useState(false);
   const [waModal,         setWaModal]         = useState<{ message: string } | null>(null);
   const [draft,           setDraft]           = useState<Invoice>(invoice);
@@ -209,6 +211,22 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
   };
 
   // ── WhatsApp share ────────────────────────────────────────────────────────
+  const copyToClipboard = async () => {
+    if (isCopying) return;
+    setIsCopying(true);
+    try {
+      const blob = await captureInvoiceBlob();
+      if (!blob) return;
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      setCopyDone(true);
+      setTimeout(() => setCopyDone(false), 2500);
+    } catch (e: any) {
+      console.error(e);
+    } finally {
+      setIsCopying(false);
+    }
+  };
+
   const buildWaMessage = () => {
     const balDue = (inv.subtotal + (inv.previousBalance || 0)) - (inv.amountPaid || 0) - (inv.pointsValue || 0);
     const curr = inv.currency === 'EUR' ? '€' : 'L';
@@ -383,6 +401,11 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
             <>
               <button onClick={exportPNG}  className="bg-emerald-600 text-white px-5 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest flex items-center gap-2 hover:bg-emerald-700 transition-all">{isPngExporting ? <Loader2 size={16} className="animate-spin"/> : <ImageIcon size={16}/>} PNG</button>
               <button onClick={exportPDF}  className="bg-[#D81B60] text-white px-5 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest flex items-center gap-2 hover:bg-[#AD1457] transition-all">{isPdfExporting ? <Loader2 size={16} className="animate-spin"/> : <FileCheck size={16}/>} PDF</button>
+              <button onClick={copyToClipboard} disabled={isCopying} title="Kopjo foton — paste direkt në WhatsApp (Ctrl+V)"
+                className={`px-5 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest flex items-center gap-2 transition-all disabled:opacity-60 ${copyDone ? 'bg-indigo-600 text-white' : 'bg-slate-700 text-white hover:bg-slate-600'}`}>
+                {isCopying ? <Loader2 size={16} className="animate-spin"/> : copyDone ? <Check size={16}/> : <Copy size={16}/>}
+                {copyDone ? 'Kopjuar!' : 'Kopjo'}
+              </button>
               <button onClick={sendWhatsApp} disabled={isSharing} className="bg-[#25D366] text-white px-5 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest flex items-center gap-2 hover:bg-[#1da851] transition-all disabled:opacity-60">
                 {isSharing ? <Loader2 size={16} className="animate-spin"/> : <Send size={16}/>} WhatsApp
               </button>
