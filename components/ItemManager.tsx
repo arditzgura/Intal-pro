@@ -202,7 +202,7 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
         return acc + qty;
       }, 0);
 
-      stockBalances[item.id] = totalIn - totalOut;
+      stockBalances[item.id] = item.stock != null ? item.stock : totalIn - totalOut;
 
       const qtySold = filteredInvoices.reduce((acc, inv) => {
         let qty = 0;
