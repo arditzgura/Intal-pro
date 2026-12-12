@@ -395,7 +395,7 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Gjendja (Stock)</p>
                     {!editingStock && (
-                      <button onClick={() => { setStockValue(item.stock != null ? String(item.stock) : String(computedStock)); setEditingStock(true); }} className="text-slate-300 hover:text-amber-500 transition-colors opacity-0 group-hover:opacity-100"><Pencil size={13}/></button>
+                      <button onClick={() => { setStockValue(item.stock != null ? String(item.stock) : String(computedStock)); setEditingStock(true); }} className="text-slate-400 hover:text-amber-500 transition-colors p-1 rounded-lg hover:bg-amber-50"><Pencil size={13}/></button>
                     )}
                   </div>
                   {editingStock ? (
