@@ -34,6 +34,7 @@ export interface Item {
   price: number;
   purchasePrice?: number; // Kostoja e blerjes
   preferentialPrices?: PreferentialPrice[];
+  stock?: number; // Gjendja e inventarit (manual)
 }
 
 export interface Payment {
