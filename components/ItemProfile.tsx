@@ -43,7 +43,7 @@ const StockCard: React.FC<{ item: Item; computedStock: number; onUpdateItem: (u:
 
   return (
     <div className="bg-white p-8 rounded-[40px] border border-slate-100 shadow-sm relative overflow-hidden">
-      <div className="absolute -right-4 -top-4 opacity-5"><Package size={80}/></div>
+      <div className="absolute -right-4 -top-4 opacity-5 pointer-events-none"><Package size={80}/></div>
       <div className="flex items-center justify-between mb-2">
         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Gjendja (Stock)</p>
         {!editing && (
