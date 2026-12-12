@@ -659,6 +659,20 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
                    </div>
                 </div>
                 <div className="shrink-0 bg-white border-2 border-slate-900 rounded-[20px] overflow-hidden" style={{minWidth:'220px'}}>
+                  {/* PAKICE me pagesë të pjesshme: shfaq vetëm Shuma + PAGUAR bold */}
+                  {isRetailClient && (inv.amountPaid || 0) > 0 && balanceDue > 0 ? (
+                    <div className="p-3 space-y-1.5">
+                      <div className="flex justify-between items-center text-slate-400 text-[11px] font-black uppercase tracking-widest">
+                        <span>{lNen}:</span>
+                        <span className="text-slate-900 text-[13px]">{inv.subtotal.toLocaleString()} {getCurrency('short')}</span>
+                      </div>
+                      <div className="flex justify-between items-center border-t border-slate-900 pt-2 mt-1">
+                        <span className="text-[13px] font-black uppercase tracking-widest text-slate-900">PAGUAR:</span>
+                        <span className="text-[15px] font-black text-slate-900">{(inv.amountPaid || 0).toLocaleString()} {getCurrency('short')}</span>
+                      </div>
+                    </div>
+                  ) : (
+                   <>
                    <div className="p-3 space-y-1.5">
                       <div className="flex justify-between items-center text-slate-400 text-[11px] font-black uppercase tracking-widest"><span>{lNen}:</span><span className="text-slate-900 text-[13px]">{inv.subtotal.toLocaleString()} {getCurrency('short')}</span></div>
                       {(inv.previousBalance !== 0 || editMode) && (
@@ -698,6 +712,8 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
                         {Math.abs(displayedBalance).toLocaleString()} {inv.currency === 'EUR' ? 'EURO' : 'LEKË'}
                       </span>
                    </div>
+                   </>
+                  )}
                 </div>
               </div>
               <div className="text-center pt-3 border-t border-slate-100">
