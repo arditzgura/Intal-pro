@@ -41,6 +41,22 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
   const [editingStock, setEditingStock] = useState(false);
   const [stockValue, setStockValue] = useState<string>(item.stock != null ? String(item.stock) : '');
 
+  // Llogarit stock nga flethyrjet - shitjet (si në ItemManager)
+  const computedStock = useMemo(() => {
+    const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const nameLower = norm(item.name.trim());
+    const totalIn = stockEntries.reduce((acc, entry) => {
+      const found = entry.items.find(it => it.itemId === item.id || norm(it.name.trim()) === nameLower);
+      return acc + (found ? Number(found.quantity) : 0);
+    }, 0);
+    const totalOut = invoices.filter(i => i.status !== 'Anuluar').reduce((acc, inv) => {
+      let qty = 0;
+      inv.items.forEach(it => { if (it.itemId === item.id || norm(it.name.trim()) === nameLower) qty += Number(it.quantity); });
+      return acc + qty;
+    }, 0);
+    return totalIn - totalOut;
+  }, [item, stockEntries, invoices]);
+
   const availableYears = useMemo(() => {
     const years = new Set<string>();
     years.add(new Date().getFullYear().toString());
@@ -241,34 +257,6 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
             <div>
               <h2 className="text-2xl font-black text-slate-800 tracking-tighter uppercase">{item.name}</h2>
               <p className="text-[10px] font-black text-slate-400 mt-1 uppercase flex items-center gap-3"><Tag size={12}/> {item.unit} <DollarSign size={12}/> STANDARD: {item.price.toLocaleString()} L</p>
-              {/* Gjendja e stokut */}
-              <div className="flex items-center gap-2 mt-2">
-                <Package size={12} className="text-slate-400"/>
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Gjendja:</span>
-                {editingStock ? (
-                  <>
-                    <input
-                      autoFocus
-                      type="number"
-                      value={stockValue}
-                      onChange={e => setStockValue(e.target.value)}
-                      onKeyDown={e => { if (e.key === 'Enter') saveStock(); if (e.key === 'Escape') setEditingStock(false); }}
-                      className="w-20 border border-indigo-300 rounded-lg px-2 py-0.5 text-xs font-black outline-none focus:ring-2 focus:ring-indigo-400 text-center"
-                      placeholder="0"
-                    />
-                    <span className="text-[10px] font-bold text-slate-400">{item.unit}</span>
-                    <button onClick={saveStock} className="bg-emerald-500 text-white p-1 rounded-lg hover:bg-emerald-600 transition-all"><Check size={12}/></button>
-                    <button onClick={() => setEditingStock(false)} className="bg-slate-200 text-slate-500 p-1 rounded-lg hover:bg-slate-300 transition-all"><X size={12}/></button>
-                  </>
-                ) : (
-                  <>
-                    <span className={`text-[11px] font-black ${item.stock != null ? 'text-slate-800' : 'text-slate-300'}`}>
-                      {item.stock != null ? `${item.stock.toLocaleString()} ${item.unit}` : '—'}
-                    </span>
-                    <button onClick={() => { setStockValue(item.stock != null ? String(item.stock) : ''); setEditingStock(true); }} className="text-slate-300 hover:text-amber-500 transition-colors"><Pencil size={12}/></button>
-                  </>
-                )}
-              </div>
             </div>
           </div>
 
@@ -401,14 +389,39 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
              </div>
              
              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-               {/* Gjendja (stock) */}
+               {/* Gjendja (stock) — e llogaritur + edit manual */}
                <div className="bg-white p-8 rounded-[40px] border border-slate-100 shadow-sm group hover:shadow-xl transition-all relative overflow-hidden">
                   <div className="absolute -right-4 -top-4 opacity-5 group-hover:scale-110 transition-transform"><Package size={80}/></div>
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Gjendja (Stock)</p>
-                  {item.stock != null
-                    ? <p className="text-4xl font-black text-slate-900 tracking-tighter">{item.stock.toLocaleString()} <span className="text-sm font-bold opacity-30">{item.unit.toUpperCase()}</span></p>
-                    : <p className="text-2xl font-black text-slate-300 tracking-tighter">—</p>
-                  }
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Gjendja (Stock)</p>
+                    {!editingStock && (
+                      <button onClick={() => { setStockValue(item.stock != null ? String(item.stock) : String(computedStock)); setEditingStock(true); }} className="text-slate-300 hover:text-amber-500 transition-colors opacity-0 group-hover:opacity-100"><Pencil size={13}/></button>
+                    )}
+                  </div>
+                  {editingStock ? (
+                    <div className="flex items-center gap-2 mt-2">
+                      <input autoFocus type="number" value={stockValue}
+                        onChange={e => setStockValue(e.target.value)}
+                        onKeyDown={e => { if (e.key === 'Enter') saveStock(); if (e.key === 'Escape') setEditingStock(false); }}
+                        className="w-24 border border-indigo-300 rounded-lg px-2 py-1 text-lg font-black outline-none focus:ring-2 focus:ring-indigo-400 text-center"
+                      />
+                      <button onClick={saveStock} className="bg-emerald-500 text-white p-1.5 rounded-lg hover:bg-emerald-600 transition-all"><Check size={14}/></button>
+                      <button onClick={() => setEditingStock(false)} className="bg-slate-200 text-slate-500 p-1.5 rounded-lg hover:bg-slate-300 transition-all"><X size={14}/></button>
+                    </div>
+                  ) : (
+                    <>
+                      {(() => {
+                        const val = item.stock != null ? item.stock : computedStock;
+                        const isNeg = val < 0;
+                        return (
+                          <p className={`text-4xl font-black tracking-tighter ${isNeg ? 'text-rose-500' : 'text-slate-900'}`}>
+                            {val.toLocaleString()} <span className="text-sm font-bold opacity-30">{item.unit.toUpperCase()}</span>
+                          </p>
+                        );
+                      })()}
+                      {item.stock != null && <p className="text-[9px] font-bold text-amber-500 uppercase mt-1">★ Manual</p>}
+                    </>
+                  )}
                </div>
                <div className="bg-white p-8 rounded-[40px] border border-slate-100 shadow-sm group hover:shadow-xl transition-all relative overflow-hidden">
                   <div className="absolute -right-4 -top-4 opacity-5 group-hover:scale-110 transition-transform"><ShoppingCart size={80}/></div>
