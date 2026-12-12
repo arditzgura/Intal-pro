@@ -663,7 +663,7 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
                   {isRetailClient && (inv.amountPaid || 0) > 0 && balanceDue > 0 ? (
                     <div className="p-3 space-y-1.5">
                       <div className="flex justify-between items-center text-slate-400 text-[11px] font-black uppercase tracking-widest">
-                        <span>{lNen}:</span>
+                        <span>SHUMA:</span>
                         <span className="text-slate-900 text-[13px]">{inv.subtotal.toLocaleString()} {getCurrency('short')}</span>
                       </div>
                       <div className="flex justify-between items-center border-t border-slate-900 pt-2 mt-1">
