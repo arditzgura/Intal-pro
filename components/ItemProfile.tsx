@@ -29,6 +29,52 @@ interface EditStockRow {
   sellingPrice: string;
 }
 
+// Komponent i veçantë me state të izoluar për edit stock
+const StockCard: React.FC<{ item: Item; computedStock: number; onUpdateItem: (u: Item) => void }> = ({ item, computedStock, onUpdateItem }) => {
+  const [editing, setEditing] = React.useState(false);
+  const [val, setVal] = React.useState('');
+
+  const startEdit = () => { setVal(item.stock != null ? String(item.stock) : String(computedStock)); setEditing(true); };
+  const save = () => { const n = val.trim() === '' ? undefined : Number(val); onUpdateItem({ ...item, stock: n }); setEditing(false); };
+  const cancel = () => setEditing(false);
+
+  const displayVal = item.stock != null ? item.stock : computedStock;
+  const isNeg = displayVal < 0;
+
+  return (
+    <div className="bg-white p-8 rounded-[40px] border border-slate-100 shadow-sm relative overflow-hidden">
+      <div className="absolute -right-4 -top-4 opacity-5"><Package size={80}/></div>
+      <div className="flex items-center justify-between mb-2">
+        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Gjendja (Stock)</p>
+        {!editing && (
+          <button type="button" onClick={startEdit} className="text-slate-400 hover:text-amber-500 p-1.5 rounded-lg border border-slate-200 hover:border-amber-300 hover:bg-amber-50 transition-all">
+            <Pencil size={13}/>
+          </button>
+        )}
+      </div>
+      {editing ? (
+        <div className="flex flex-col gap-3 mt-3">
+          <input autoFocus type="number" value={val} onChange={e => setVal(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') cancel(); }}
+            className="w-full border-2 border-indigo-400 rounded-xl px-3 py-2 text-2xl font-black outline-none focus:ring-2 focus:ring-indigo-300 text-center" placeholder="0"
+          />
+          <div className="flex gap-2">
+            <button type="button" onClick={save} className="flex-1 bg-emerald-500 text-white py-2 rounded-xl text-[10px] font-black uppercase hover:bg-emerald-600 flex items-center justify-center gap-1"><Check size={13}/> Ruaj</button>
+            <button type="button" onClick={cancel} className="flex-1 bg-slate-200 text-slate-600 py-2 rounded-xl text-[10px] font-black uppercase hover:bg-slate-300 flex items-center justify-center gap-1"><X size={13}/> Anulo</button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <p className={`text-4xl font-black tracking-tighter mt-2 ${isNeg ? 'text-rose-500' : 'text-slate-900'}`}>
+            {displayVal.toLocaleString()} <span className="text-sm font-bold opacity-30">{item.unit.toUpperCase()}</span>
+          </p>
+          {item.stock != null && <p className="text-[9px] font-bold text-amber-500 uppercase mt-1">★ Manual</p>}
+        </>
+      )}
+    </div>
+  );
+};
+
 const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, onUpdateItem, onUpdateStockEntry, onClose }) => {
   const [filterMode, setFilterMode] = useState<'all' | 'today' | 'day' | 'month' | 'year'>('year');
   const [selectedDay, setSelectedDay] = useState(new Date().toLocaleDateString('en-CA'));
@@ -389,49 +435,7 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
              </div>
              
              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-               {/* Gjendja (stock) — e llogaritur + edit manual */}
-               <div className="bg-white p-8 rounded-[40px] border border-slate-100 shadow-sm group hover:shadow-xl transition-all relative overflow-hidden">
-                  <div className="absolute -right-4 -top-4 opacity-5 group-hover:scale-110 transition-transform"><Package size={80}/></div>
-                  <div className="flex items-center justify-between mb-2">
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Gjendja (Stock)</p>
-                    {!editingStock && (
-                      <button
-                        onClick={e => { e.stopPropagation(); setStockValue(item.stock != null ? String(item.stock) : String(computedStock)); setEditingStock(true); }}
-                        className="text-slate-400 hover:text-amber-500 transition-colors p-1.5 rounded-lg hover:bg-amber-50 border border-slate-200 hover:border-amber-200"
-                      ><Pencil size={13}/></button>
-                    )}
-                  </div>
-                  {editingStock ? (
-                    <div className="flex flex-col gap-3 mt-3">
-                      <input
-                        autoFocus
-                        type="number"
-                        value={stockValue}
-                        onChange={e => setStockValue(e.target.value)}
-                        onKeyDown={e => { if (e.key === 'Enter') saveStock(); if (e.key === 'Escape') setEditingStock(false); }}
-                        className="w-full border-2 border-indigo-400 rounded-xl px-3 py-2 text-2xl font-black outline-none focus:ring-2 focus:ring-indigo-300 text-center"
-                        placeholder="0"
-                      />
-                      <div className="flex gap-2">
-                        <button onClick={e => { e.stopPropagation(); saveStock(); }} className="flex-1 bg-emerald-500 text-white py-2 rounded-xl text-[10px] font-black uppercase hover:bg-emerald-600 transition-all flex items-center justify-center gap-1"><Check size={13}/> Ruaj</button>
-                        <button onClick={e => { e.stopPropagation(); setEditingStock(false); }} className="flex-1 bg-slate-200 text-slate-600 py-2 rounded-xl text-[10px] font-black uppercase hover:bg-slate-300 transition-all flex items-center justify-center gap-1"><X size={13}/> Anulo</button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      {(() => {
-                        const val = item.stock != null ? item.stock : computedStock;
-                        const isNeg = val < 0;
-                        return (
-                          <p className={`text-4xl font-black tracking-tighter mt-2 ${isNeg ? 'text-rose-500' : 'text-slate-900'}`}>
-                            {val.toLocaleString()} <span className="text-sm font-bold opacity-30">{item.unit.toUpperCase()}</span>
-                          </p>
-                        );
-                      })()}
-                      {item.stock != null && <p className="text-[9px] font-bold text-amber-500 uppercase mt-1">★ Manual</p>}
-                    </>
-                  )}
-               </div>
+               <StockCard item={item} computedStock={computedStock} onUpdateItem={onUpdateItem}/>
                <div className="bg-white p-8 rounded-[40px] border border-slate-100 shadow-sm group hover:shadow-xl transition-all relative overflow-hidden">
                   <div className="absolute -right-4 -top-4 opacity-5 group-hover:scale-110 transition-transform"><ShoppingCart size={80}/></div>
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Vëllimi i Shitjeve (Periudha)</p>
