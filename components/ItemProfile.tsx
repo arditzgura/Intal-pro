@@ -400,7 +400,16 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
                 <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-800">Analiza e Performancës: {getPeriodLabel()}</h3>
              </div>
              
-             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+               {/* Gjendja (stock) */}
+               <div className="bg-white p-8 rounded-[40px] border border-slate-100 shadow-sm group hover:shadow-xl transition-all relative overflow-hidden">
+                  <div className="absolute -right-4 -top-4 opacity-5 group-hover:scale-110 transition-transform"><Package size={80}/></div>
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Gjendja (Stock)</p>
+                  {item.stock != null
+                    ? <p className="text-4xl font-black text-slate-900 tracking-tighter">{item.stock.toLocaleString()} <span className="text-sm font-bold opacity-30">{item.unit.toUpperCase()}</span></p>
+                    : <p className="text-2xl font-black text-slate-300 tracking-tighter">—</p>
+                  }
+               </div>
                <div className="bg-white p-8 rounded-[40px] border border-slate-100 shadow-sm group hover:shadow-xl transition-all relative overflow-hidden">
                   <div className="absolute -right-4 -top-4 opacity-5 group-hover:scale-110 transition-transform"><ShoppingCart size={80}/></div>
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Vëllimi i Shitjeve (Periudha)</p>
