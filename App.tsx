@@ -107,15 +107,21 @@ const App: React.FC = () => {
     let cash  = local.getAll<CashEntry>(userId, 'cash_entries');
     let cfg   = local.getConfig(userId);
 
-    // Ngarko nga Supabase dhe merge (Supabase ka prioritet nëse ka të dhëna)
-    const cloud = await loadFromSupabase();
-    if (cloud) {
-      if ((cloud.clients?.length ?? 0) > 0) { cls = cloud.clients!; local.setAllSilent(userId, 'clients', cls); }
-      if ((cloud.items?.length ?? 0) > 0) { itms = cloud.items!; local.setAllSilent(userId, 'items', itms); }
-      if ((cloud.invoices?.length ?? 0) > 0) { invs = cloud.invoices!; local.setAllSilent(userId, 'invoices', invs); }
-      if ((cloud.stockEntries?.length ?? 0) > 0) { stock = cloud.stockEntries!; local.setAllSilent(userId, 'stock_entries', stock); }
-      if ((cloud.cashEntries?.length ?? 0) > 0) { cash = cloud.cashEntries!; local.setAllSilent(userId, 'cash_entries', cash); }
-      if (cloud.business) { cfg = cloud.business; }
+    // Ngarko nga Supabase: merr cloud vetëm nëse local është bosh
+    const localIsEmpty = invs.length === 0 && cls.length === 0 && itms.length === 0;
+    if (localIsEmpty) {
+      const cloud = await loadFromSupabase();
+      if (cloud) {
+        if ((cloud.clients?.length ?? 0) > 0) { cls = cloud.clients!; local.setAllSilent(userId, 'clients', cls); }
+        if ((cloud.items?.length ?? 0) > 0) { itms = cloud.items!; local.setAllSilent(userId, 'items', itms); }
+        if ((cloud.invoices?.length ?? 0) > 0) { invs = cloud.invoices!; local.setAllSilent(userId, 'invoices', invs); }
+        if ((cloud.stockEntries?.length ?? 0) > 0) { stock = cloud.stockEntries!; local.setAllSilent(userId, 'stock_entries', stock); }
+        if ((cloud.cashEntries?.length ?? 0) > 0) { cash = cloud.cashEntries!; local.setAllSilent(userId, 'cash_entries', cash); }
+        if (cloud.business) { cfg = cloud.business; }
+      }
+    } else {
+      // Local ka të dhëna — sync ato drejt Supabase
+      syncAll({ clients: cls, items: itms, invoices: invs, stockEntries: stock, cashEntries: cash, business: cfg ?? DEFAULT_CONFIG });
     }
 
     setClients(cls);
@@ -126,11 +132,6 @@ const App: React.FC = () => {
     if (cfg) setConfig({ ...DEFAULT_CONFIG, ...cfg });
     setDataReady(true);
     if (invs.length > 0 || cls.length > 0 || itms.length > 0) touchNow();
-
-    // Sync lokal → Supabase në background (nëse cloud ishte bosh)
-    if (!cloud || (cloud.invoices?.length ?? 0) === 0) {
-      syncAll({ clients: cls, items: itms, invoices: invs, stockEntries: stock, cashEntries: cash, business: cfg ?? DEFAULT_CONFIG });
-    }
   }, []);
 
   // ─── Supabase background sync ────────────────────────────────────────────
