@@ -93,10 +93,14 @@ const INSTAGRAM_SVG =
  * @param {Object=} options.company   Mbishkruan DEFAULT_COMPANY (logoUrl, address, phone, web, instagram...)
  * @param {boolean|string=} options.watermark  true = reja e parazgjedhur, false = pa watermark,
  *                                             string = markup SVG/IMG i yti
+ * @param {number=}  options.itemFontSize  Madhësia e fontit për rreshtat e artikujve (px)
+ * @param {string=}  options.itemFont      Familja e fontit për rreshtat e artikujve
  * @returns {string}
  */
 export function renderInvoiceV2(inv, options = {}) {
   const company = { ...DEFAULT_COMPANY, ...(options.company || {}) };
+  const itemFs = options.itemFontSize ? `${options.itemFontSize}px` : null;
+  const itemFf = options.itemFont || null;
   const cur = CURRENCIES[inv.currency] || CURRENCIES.LEK;
   const items = Array.isArray(inv.items) ? inv.items : [];
 
@@ -115,14 +119,15 @@ export function renderInvoiceV2(inv, options = {}) {
     typeof options.watermark === "string" ? options.watermark :
     WATERMARK_SVG;
 
+  const itemStyle = (itemFs || itemFf) ? ` style="${itemFs ? `font-size:${itemFs};` : ""}${itemFf ? `font-family:${itemFf};` : ""}"` : "";
   const rows = items.map((it, i) => `
-        <tr>
+        <tr${itemStyle}>
           <td class="c-nr">${pad2(i + 1)}</td>
           <td class="c-code">${it.code !== undefined && it.code !== "" ? `<span class="iv2-code">${esc(it.code)}</span>` : ""}</td>
-          <td class="c-name">${esc(it.name)}</td>
-          <td class="c-qty">${fmt(it.qty)}</td>
-          <td class="c-price">${fmt(it.price)}</td>
-          <td class="c-total">${fmt(lineTotal(it))} ${cur.short}</td>
+          <td class="c-name"${itemStyle}>${esc(it.name)}</td>
+          <td class="c-qty"${itemStyle}>${fmt(it.qty)}</td>
+          <td class="c-price"${itemStyle}>${fmt(it.price)}</td>
+          <td class="c-total"${itemStyle}>${fmt(lineTotal(it))} ${cur.short}</td>
         </tr>`).join("");
 
   const dueText = `${fmt(Math.max(due, 0))} ${cur.long}`;

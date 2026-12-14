@@ -404,8 +404,8 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
       date: inv.date,
       client: { name: inv.clientName, city: inv.clientCity || client?.city },
       loyaltyPoints: client?.points != null ? client.points : undefined,
-      items: inv.items.map((it, i) => ({
-        code: (it as any).code ?? i + 1,
+      items: inv.items.map(it => ({
+        code: (it as any).code ?? '',
         name: it.name,
         qty: it.quantity,
         price: it.price,
@@ -479,7 +479,12 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
 
           {/* Template Intal v2 */}
           {isV2 && (
-            <div className="iv2-root" dangerouslySetInnerHTML={{ __html: renderInvoiceV2(buildV2Invoice(), { company: { logoUrl: intalLogoWhite }, watermark: business.watermarkUrl ? undefined : false }) }} />
+            <div className="iv2-root" dangerouslySetInnerHTML={{ __html: renderInvoiceV2(buildV2Invoice(), {
+              company: { logoUrl: intalLogoWhite },
+              watermark: business.watermarkUrl ? undefined : false,
+              itemFontSize: business.itemFontSize || 12,
+              itemFont: business.itemFont || undefined,
+            }) }} />
           )}
 
           {/* Template klasik (1-5) */}
