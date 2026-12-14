@@ -87,6 +87,9 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
   // State për form-in e editimit të profilit
   const [profEdit, setProfEdit] = useState({ name: item.name, unit: item.unit, price: String(item.price), purchasePrice: String(item.purchasePrice ?? ''), code: item.code ?? '' });
   const [profSaved, setProfSaved] = useState(false);
+  const [newPrefClientId, setNewPrefClientId] = useState('');
+  const [newPrefPrice, setNewPrefPrice] = useState('');
+  const [prefSearch, setPrefSearch] = useState('');
   const [editRow, setEditRow] = useState<EditStockRow | null>(null);
   const [editingStock, setEditingStock] = useState(false);
   const [stockValue, setStockValue] = useState<string>(item.stock != null ? String(item.stock) : '');
@@ -417,12 +420,67 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
                 </div>
 
                 {/* Çmimet preferenciale — kolumna e djathtë */}
-                <div className="w-72 shrink-0 bg-white rounded-[32px] border border-slate-100 shadow-sm p-6">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Çmime preferenciale</p>
+                <div className="w-80 shrink-0 bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 space-y-4">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Çmime preferenciale</p>
+
+                  {/* Forma e shtimit */}
+                  {(() => {
+                    const existingIds = (item.preferentialPrices || []).map(p => p.clientId);
+                    const filtered = clients.filter(c =>
+                      !existingIds.includes(c.id) &&
+                      c.name.toLowerCase().includes(prefSearch.toLowerCase())
+                    );
+                    const addPref = () => {
+                      if (!newPrefClientId || newPrefPrice === '') return;
+                      const updated = { ...item, preferentialPrices: [...(item.preferentialPrices || []), { clientId: newPrefClientId, price: Number(newPrefPrice) }] };
+                      onUpdateItem(updated);
+                      setNewPrefClientId('');
+                      setNewPrefPrice('');
+                      setPrefSearch('');
+                    };
+                    return (
+                      <div className="space-y-2 border border-slate-100 rounded-2xl p-3 bg-slate-50">
+                        <div className="relative">
+                          <Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
+                          <input
+                            value={prefSearch}
+                            onChange={e => { setPrefSearch(e.target.value); setNewPrefClientId(''); }}
+                            placeholder="Kërko klient..."
+                            className="w-full pl-8 pr-3 py-2 text-xs font-bold border border-slate-200 rounded-xl outline-none focus:border-indigo-400 bg-white"
+                          />
+                        </div>
+                        {prefSearch && filtered.length > 0 && (
+                          <div className="max-h-36 overflow-y-auto space-y-1 custom-scrollbar">
+                            {filtered.map(c => (
+                              <button key={c.id} onClick={() => { setNewPrefClientId(c.id); setPrefSearch(c.name); }}
+                                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-black uppercase transition-all ${newPrefClientId === c.id ? 'bg-indigo-600 text-white' : 'hover:bg-indigo-50 text-slate-700'}`}>
+                                {c.name}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        <div className="flex gap-2">
+                          <input
+                            type="number"
+                            value={newPrefPrice}
+                            onChange={e => setNewPrefPrice(e.target.value)}
+                            placeholder="Çmimi L"
+                            className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-xs font-black text-emerald-600 outline-none focus:border-indigo-400 bg-white"
+                          />
+                          <button onClick={addPref} disabled={!newPrefClientId || newPrefPrice === ''}
+                            className="bg-slate-900 text-white rounded-xl px-3 py-2 disabled:opacity-30 hover:bg-indigo-600 transition-colors">
+                            <Plus size={14}/>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Lista */}
                   {(item.preferentialPrices || []).length === 0 ? (
                     <p className="text-xs text-slate-300 font-bold">Nuk ka çmime të vendosura.</p>
                   ) : (
-                    <div className="space-y-2 max-h-[480px] overflow-y-auto custom-scrollbar pr-1">
+                    <div className="space-y-2 max-h-[380px] overflow-y-auto custom-scrollbar pr-1">
                       {(item.preferentialPrices || []).map(pp => {
                         const cl = clients.find(c => c.id === pp.clientId);
                         return (
