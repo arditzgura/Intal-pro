@@ -184,8 +184,8 @@ export function renderInvoiceV2(inv, options = {}) {
     <div class="iv2-totals-wrap">
       <div class="iv2-totals">
         <div class="iv2-trow sum"><span class="k">SHUMA</span><span class="v">${fmt(subtotal)} ${cur.short}</span></div>
-        <div class="iv2-trow balance"><span class="k">GJENDJA</span><span class="v">${fmt(previousBalance)} ${cur.short}</span></div>
-        <div class="iv2-trow paid"><span class="k">PAGUAR</span><span class="v">${fmt(paid)} ${cur.short}</span></div>
+        ${previousBalance > 0 ? `<div class="iv2-trow balance"><span class="k">GJENDJA</span><span class="v">${fmt(previousBalance)} ${cur.short}</span></div>` : ""}
+        ${paid > 0 ? `<div class="iv2-trow paid"><span class="k">PAGUAR</span><span class="v">${fmt(paid)} ${cur.short}</span></div>` : ""}
         <div class="iv2-totals-rule"></div>
         <div class="iv2-due-bar">
           <span class="iv2-due-label">DETYRIMI</span>
