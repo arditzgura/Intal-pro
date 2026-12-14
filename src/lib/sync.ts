@@ -1,0 +1,117 @@
+import { supabase } from './supabase';
+import { Client, Item, Invoice, StockEntry, CashEntry, BusinessConfig } from '../../types';
+
+// User ID bazuar në device - për multi-user mund të zëvendësohet me auth
+function getUserId(): string {
+  let uid = localStorage.getItem('intal_uid');
+  if (!uid) {
+    uid = crypto.randomUUID();
+    localStorage.setItem('intal_uid', uid);
+  }
+  return uid;
+}
+
+export const uid = getUserId();
+
+type TableName = 'clients' | 'items' | 'invoices' | 'stock_entries' | 'cash_entries' | 'business_config';
+
+// Ngarko të gjitha të dhënat nga Supabase
+export async function loadFromSupabase(): Promise<{
+  clients?: Client[];
+  items?: Item[];
+  invoices?: Invoice[];
+  stockEntries?: StockEntry[];
+  cashEntries?: CashEntry[];
+  business?: BusinessConfig;
+} | null> {
+  try {
+    const [clients, items, invoices, stockEntries, cashEntries, businessRows] = await Promise.all([
+      supabase.from('clients').select('*').eq('user_id', uid),
+      supabase.from('items').select('*').eq('user_id', uid),
+      supabase.from('invoices').select('*').eq('user_id', uid),
+      supabase.from('stock_entries').select('*').eq('user_id', uid),
+      supabase.from('cash_entries').select('*').eq('user_id', uid),
+      supabase.from('business_config').select('*').eq('user_id', uid).limit(1),
+    ]);
+
+    if (clients.error || items.error || invoices.error) {
+      console.error('Supabase load error', clients.error || items.error || invoices.error);
+      return null;
+    }
+
+    return {
+      clients: clients.data?.map(r => r.data as Client) ?? [],
+      items: items.data?.map(r => r.data as Item) ?? [],
+      invoices: invoices.data?.map(r => r.data as Invoice) ?? [],
+      stockEntries: stockEntries.data?.map(r => r.data as StockEntry) ?? [],
+      cashEntries: cashEntries.data?.map(r => r.data as CashEntry) ?? [],
+      business: businessRows.data?.[0]?.data as BusinessConfig | undefined,
+    };
+  } catch (e) {
+    console.error('Supabase unreachable', e);
+    return null;
+  }
+}
+
+// Ruaj një koleksion të tërë në Supabase (upsert)
+async function upsertCollection<T extends { id: string }>(
+  table: TableName,
+  items: T[]
+): Promise<void> {
+  if (items.length === 0) return;
+  const rows = items.map(item => ({ id: item.id, user_id: uid, data: item }));
+  const { error } = await supabase.from(table).upsert(rows, { onConflict: 'id,user_id' });
+  if (error) console.error(`Supabase upsert ${table}`, error);
+}
+
+// Fshi një rekord nga Supabase
+async function deleteRecord(table: TableName, id: string): Promise<void> {
+  const { error } = await supabase.from(table).delete().eq('id', id).eq('user_id', uid);
+  if (error) console.error(`Supabase delete ${table}`, error);
+}
+
+// Sync i plotë - dërgon të gjitha të dhënat
+export async function syncAll(data: {
+  clients: Client[];
+  items: Item[];
+  invoices: Invoice[];
+  stockEntries: StockEntry[];
+  cashEntries: CashEntry[];
+  business: BusinessConfig;
+}): Promise<void> {
+  try {
+    await Promise.all([
+      upsertCollection('clients', data.clients),
+      upsertCollection('items', data.items),
+      upsertCollection('invoices', data.invoices),
+      upsertCollection('stock_entries', data.stockEntries),
+      upsertCollection('cash_entries', data.cashEntries),
+    ]);
+    // Business config si rresht i vetëm
+    await supabase.from('business_config').upsert(
+      [{ id: uid, user_id: uid, data: data.business }],
+      { onConflict: 'id' }
+    );
+    console.log('✓ Sync me Supabase u krye');
+  } catch (e) {
+    console.error('Sync failed', e);
+  }
+}
+
+// Sync i shpejtë - vetëm një rekord
+export async function syncOne<T extends { id: string }>(table: TableName, item: T): Promise<void> {
+  try {
+    await supabase.from(table).upsert(
+      [{ id: item.id, user_id: uid, data: item }],
+      { onConflict: 'id,user_id' }
+    );
+  } catch (e) {
+    console.error(`Sync one ${table} failed`, e);
+  }
+}
+
+export async function deleteOne(table: TableName, id: string): Promise<void> {
+  await deleteRecord(table, id);
+}
+
+export { upsertCollection };

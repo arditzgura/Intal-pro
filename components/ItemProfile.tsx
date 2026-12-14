@@ -348,7 +348,7 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-10 space-y-10 custom-scrollbar">
+        <div className="flex-1 overflow-y-auto px-9 py-10 space-y-10 custom-scrollbar">
 
           {/* TAB: PROFILI */}
           {activeTab === 'profil' && (() => {
@@ -372,7 +372,7 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
 
             return (
               <div className="flex gap-6 items-start">
-                <div className="flex-1 space-y-6 min-w-0">
+                <div className="flex-1 space-y-6 min-w-0 mr-[10px]">
                 {/* Info bazë */}
                 <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-8 space-y-5">
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Të dhënat e artikullit</p>

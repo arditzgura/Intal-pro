@@ -28,6 +28,7 @@ import { local, touchNow, preloadUserData, electronLoadAll } from './utils/local
 import { fsApiSupported, loadSavedFileHandle, pickSaveFile, clearFileHandle, hasFileHandle, writeToFile } from './utils/fileSync';
 import { cloudLogout, cloudOnAuthChange } from './utils/cloudSync';
 import { getLocalSession, clearLocalSession, setLocalSession, GUEST_USER } from './components/AuthScreen';
+import { loadFromSupabase, syncAll, syncOne, deleteOne } from './src/lib/sync';
 
 import Dashboard       from './components/Dashboard';
 import ClientManager   from './components/ClientManager';
@@ -106,6 +107,17 @@ const App: React.FC = () => {
     let cash  = local.getAll<CashEntry>(userId, 'cash_entries');
     let cfg   = local.getConfig(userId);
 
+    // Ngarko nga Supabase dhe merge (Supabase ka prioritet nëse ka të dhëna)
+    const cloud = await loadFromSupabase();
+    if (cloud) {
+      if ((cloud.clients?.length ?? 0) > 0) { cls = cloud.clients!; local.setAllSilent(userId, 'clients', cls); }
+      if ((cloud.items?.length ?? 0) > 0) { itms = cloud.items!; local.setAllSilent(userId, 'items', itms); }
+      if ((cloud.invoices?.length ?? 0) > 0) { invs = cloud.invoices!; local.setAllSilent(userId, 'invoices', invs); }
+      if ((cloud.stockEntries?.length ?? 0) > 0) { stock = cloud.stockEntries!; local.setAllSilent(userId, 'stock_entries', stock); }
+      if ((cloud.cashEntries?.length ?? 0) > 0) { cash = cloud.cashEntries!; local.setAllSilent(userId, 'cash_entries', cash); }
+      if (cloud.business) { cfg = cloud.business; }
+    }
+
     setClients(cls);
     setItems(itms);
     setInvoices(invs);
@@ -114,7 +126,23 @@ const App: React.FC = () => {
     if (cfg) setConfig({ ...DEFAULT_CONFIG, ...cfg });
     setDataReady(true);
     if (invs.length > 0 || cls.length > 0 || itms.length > 0) touchNow();
+
+    // Sync lokal → Supabase në background (nëse cloud ishte bosh)
+    if (!cloud || (cloud.invoices?.length ?? 0) === 0) {
+      syncAll({ clients: cls, items: itms, invoices: invs, stockEntries: stock, cashEntries: cash, business: cfg ?? DEFAULT_CONFIG });
+    }
   }, []);
+
+  // ─── Supabase background sync ────────────────────────────────────────────
+  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!dataReady || !session) return;
+    if (syncTimer.current) clearTimeout(syncTimer.current);
+    syncTimer.current = setTimeout(() => {
+      syncAll({ clients, items, invoices, stockEntries, cashEntries, business: config });
+    }, 2000); // debounce 2 sekonda pas çdo ndryshimi
+    return () => { if (syncTimer.current) clearTimeout(syncTimer.current); };
+  }, [clients, items, invoices, stockEntries, cashEntries, config, dataReady, session]); // eslint-disable-line
 
   // ─── Auth: ngarko sesionin ────────────────────────────────────────────────
   useEffect(() => {
