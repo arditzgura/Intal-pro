@@ -80,6 +80,7 @@ const App: React.FC = () => {
   const [editStockEntry,        setEditStockEntry]        = useState<StockEntry | null>(null);
   const [selectedProfileClient, setSelectedProfileClient] = useState<Client | null>(null);
   const [selectedProfileItem,   setSelectedProfileItem]   = useState<Item | null>(null);
+  const [profileItemInitialTab, setProfileItemInitialTab] = useState<'shitje'|'hyrje'|'profil'>('shitje');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [saveIndicator, setSaveIndicator] = useState<'saving'|'saved'|'idle'>('idle');
   const saveIndicatorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -995,7 +996,7 @@ const App: React.FC = () => {
   if (c) setSelectedProfileClient(c);
 }}/>}
             {currentView==='clients'       && <ClientManager clients={clients} items={items} invoices={invoices} onAdd={c=>{const upd=[...clients,c];setClients(upd);local.setAll(uid, 'clients', upd);}} onUpdate={u=>{const upd=clients.map(c=>c.id===u.id?u:c);setClients(upd);local.setAll(uid, 'clients', upd);}} onDelete={id=>{const upd=clients.filter(c=>c.id!==id);setClients(upd);local.setAll(uid, 'clients', upd);}} onUpdateItems={ni=>{setItems(ni);local.setAll(uid, 'items', ni);}} onPreviewInvoice={setPreviewInvoice} onOpenProfile={setSelectedProfileClient} onMerge={handleMergeClients}/>}
-            {currentView==='items'         && <ItemManager items={items} clients={clients} invoices={invoices} stockEntries={stockEntries} onAdd={i=>{const upd=[...items,i];setItems(upd);local.setAll(uid, 'items', upd);}} onUpdate={u=>{const upd=items.map(i=>i.id===u.id?u:i);setItems(upd);local.setAll(uid, 'items', upd);}} onDelete={id=>{const upd=items.filter(i=>i.id!==id);setItems(upd);local.setAll(uid, 'items', upd);}} onOpenProfile={setSelectedProfileItem}/>}
+            {currentView==='items'         && <ItemManager items={items} clients={clients} invoices={invoices} stockEntries={stockEntries} onAdd={i=>{const upd=[...items,i];setItems(upd);local.setAll(uid, 'items', upd);}} onUpdate={u=>{const upd=items.map(i=>i.id===u.id?u:i);setItems(upd);local.setAll(uid, 'items', upd);}} onDelete={id=>{const upd=items.filter(i=>i.id!==id);setItems(upd);local.setAll(uid, 'items', upd);}} onOpenProfile={i=>{setProfileItemInitialTab('shitje');setSelectedProfileItem(i);}} onOpenProfileEdit={i=>{setProfileItemInitialTab('profil');setSelectedProfileItem(i);}}/>}
             {currentView==='arka'          && <Arka invoices={invoices} cashEntries={cashEntries} stockEntries={stockEntries} onAdd={e=>{const upd=[e,...cashEntries];setCashEntries(upd);local.setAll(uid,'cash_entries',upd);}} onUpdate={e=>{const upd=cashEntries.map(c=>c.id===e.id?e:c);setCashEntries(upd);local.setAll(uid,'cash_entries',upd);}} onDelete={id=>{const upd=cashEntries.filter(e=>e.id!==id);setCashEntries(upd);local.setAll(uid,'cash_entries',upd);}}/>}
             {currentView==='admin'         && isAdmin && <AdminPanel />}
             {currentView==='settings'      && (
@@ -1162,7 +1163,7 @@ const App: React.FC = () => {
         });
         return <ClientProfile client={pc} invoices={profileInvoices} items={items} onUpdateItems={ni=>{setItems(ni);local.setAll(uid, 'items', ni);}} onUpdateClient={u=>{const upd=clients.map(c=>c.id===u.id?u:c);setClients(upd);local.setAll(uid, 'clients', upd);}} onClose={()=>setSelectedProfileClient(null)} onViewInvoice={inv=>{const sorted=[...profileInvoices].sort((a,b)=>b.date.localeCompare(a.date));setPreviewInvoiceList(sorted);setPreviewInvoice(inv);}} onNewInvoice={handleNewInvoiceForClient}/>;
       })()}
-      {selectedProfileItem && <ItemProfile item={selectedProfileItem} invoices={invoices} stockEntries={stockEntries} clients={clients} onUpdateItem={u=>{const upd=items.map(i=>i.id===u.id?u:i);setItems(upd);local.setAll(uid, 'items', upd);}} onUpdateStockEntry={u=>{const upd=stockEntries.map(e=>e.id===u.id?u:e);setStockEntries(upd);local.setAll(uid,'stock_entries',upd);}} onClose={()=>setSelectedProfileItem(null)}/>}
+      {selectedProfileItem && <ItemProfile item={selectedProfileItem} invoices={invoices} stockEntries={stockEntries} clients={clients} initialTab={profileItemInitialTab} onUpdateItem={u=>{const upd=items.map(i=>i.id===u.id?u:i);setItems(upd);local.setAll(uid, 'items', upd);}} onUpdateStockEntry={u=>{const upd=stockEntries.map(e=>e.id===u.id?u:e);setStockEntries(upd);local.setAll(uid,'stock_entries',upd);}} onClose={()=>setSelectedProfileItem(null)}/>}
     </div>
   );
 };

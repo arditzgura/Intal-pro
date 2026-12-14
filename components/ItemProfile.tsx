@@ -12,6 +12,7 @@ interface Props {
   onUpdateItem: (updatedItem: Item) => void;
   onUpdateStockEntry?: (updatedEntry: StockEntry) => void;
   onClose: () => void;
+  initialTab?: 'shitje' | 'hyrje' | 'profil';
 }
 
 const formatDateDisplay = (dateStr: string) => {
@@ -75,14 +76,17 @@ const StockCard: React.FC<{ item: Item; computedStock: number; onUpdateItem: (u:
   );
 };
 
-const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, onUpdateItem, onUpdateStockEntry, onClose }) => {
+const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, onUpdateItem, onUpdateStockEntry, onClose, initialTab }) => {
   const [filterMode, setFilterMode] = useState<'all' | 'today' | 'day' | 'month' | 'year'>('year');
   const [selectedDay, setSelectedDay] = useState(new Date().toLocaleDateString('en-CA'));
   const [selectedMonth, setSelectedMonth] = useState(new Date().toLocaleDateString('en-CA').slice(0, 7));
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
   const [sortBy, setSortBy] = useState<'qty' | 'value' | 'profit' | 'salesCount' | 'price'>('qty');
   const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc');
-  const [activeTab, setActiveTab] = useState<'shitje' | 'hyrje'>('shitje');
+  const [activeTab, setActiveTab] = useState<'shitje' | 'hyrje' | 'profil'>(initialTab ?? 'shitje');
+  // State për form-in e editimit të profilit
+  const [profEdit, setProfEdit] = useState({ name: item.name, unit: item.unit, price: String(item.price), purchasePrice: String(item.purchasePrice ?? ''), code: item.code ?? '' });
+  const [profSaved, setProfSaved] = useState(false);
   const [editRow, setEditRow] = useState<EditStockRow | null>(null);
   const [editingStock, setEditingStock] = useState(false);
   const [stockValue, setStockValue] = useState<string>(item.stock != null ? String(item.stock) : '');
@@ -307,6 +311,7 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
           </div>
 
           <div className="flex bg-slate-100 p-1.5 rounded-2xl border border-slate-200 shadow-sm">
+            <button onClick={() => setActiveTab('profil')} className={`px-5 py-2 rounded-xl text-[9px] font-black uppercase whitespace-nowrap transition-all ${activeTab === 'profil' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>Profili</button>
             <button onClick={() => setActiveTab('shitje')} className={`px-5 py-2 rounded-xl text-[9px] font-black uppercase whitespace-nowrap transition-all ${activeTab === 'shitje' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>Shitjet</button>
             <button onClick={() => setActiveTab('hyrje')} className={`px-5 py-2 rounded-xl text-[9px] font-black uppercase whitespace-nowrap transition-all ${activeTab === 'hyrje' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>Hyrjet ({itemStockEntries.length})</button>
           </div>
@@ -341,6 +346,98 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
         </div>
 
         <div className="flex-1 overflow-y-auto p-10 space-y-10 custom-scrollbar">
+
+          {/* TAB: PROFILI */}
+          {activeTab === 'profil' && (() => {
+            const saveProfile = () => {
+              const updated: Item = {
+                ...item,
+                name: profEdit.name.trim() || item.name,
+                unit: profEdit.unit.trim() || item.unit,
+                price: Number(profEdit.price) || item.price,
+                purchasePrice: profEdit.purchasePrice !== '' ? Number(profEdit.purchasePrice) : undefined,
+                code: profEdit.code.trim() || undefined,
+              };
+              onUpdateItem(updated);
+              setProfSaved(true);
+              setTimeout(() => setProfSaved(false), 2000);
+            };
+
+            const removePref = (clientId: string) => {
+              onUpdateItem({ ...item, preferentialPrices: (item.preferentialPrices || []).filter(p => p.clientId !== clientId) });
+            };
+
+            return (
+              <div className="space-y-6 max-w-2xl">
+                {/* Info bazë */}
+                <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-8 space-y-5">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Të dhënat e artikullit</p>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Emri i artikullit</label>
+                    <input value={profEdit.name} onChange={e => setProfEdit(p => ({...p, name: e.target.value}))}
+                      className="w-full border border-slate-200 rounded-xl px-4 py-3 font-black text-slate-900 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Njësia</label>
+                      <input value={profEdit.unit} onChange={e => setProfEdit(p => ({...p, unit: e.target.value}))}
+                        className="w-full border border-slate-200 rounded-xl px-4 py-3 font-black text-slate-900 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Kodi i artikullit</label>
+                      <input value={profEdit.code} onChange={e => setProfEdit(p => ({...p, code: e.target.value}))}
+                        placeholder="p.sh. 320"
+                        className="w-full border border-slate-200 rounded-xl px-4 py-3 font-black text-slate-900 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Çmimi i shitjes (Lek)</label>
+                      <input type="number" value={profEdit.price} onChange={e => setProfEdit(p => ({...p, price: e.target.value}))}
+                        className="w-full border border-slate-200 rounded-xl px-4 py-3 font-black text-emerald-600 text-lg outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Kosto blerje (Lek)</label>
+                      <input type="number" value={profEdit.purchasePrice} onChange={e => setProfEdit(p => ({...p, purchasePrice: e.target.value}))}
+                        placeholder="0"
+                        className="w-full border border-slate-200 rounded-xl px-4 py-3 font-black text-indigo-600 text-lg outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
+                    </div>
+                  </div>
+
+                  <button onClick={saveProfile}
+                    className={`w-full py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${profSaved ? 'bg-emerald-500 text-white' : 'bg-slate-900 text-white hover:bg-slate-700'}`}>
+                    {profSaved ? '✓ U ruajt' : 'Ruaj ndryshimet'}
+                  </button>
+                </div>
+
+                {/* Çmimet preferenciale */}
+                <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-8">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-5">Çmime preferenciale për klientë</p>
+                  {(item.preferentialPrices || []).length === 0 ? (
+                    <p className="text-xs text-slate-300 font-bold">Nuk ka çmime preferenciale të vendosura.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {(item.preferentialPrices || []).map(pp => {
+                        const cl = clients.find(c => c.id === pp.clientId);
+                        return (
+                          <div key={pp.clientId} className="flex items-center justify-between bg-slate-50 rounded-2xl px-5 py-3 border border-slate-100">
+                            <div>
+                              <p className="text-xs font-black text-slate-800 uppercase">{cl?.name ?? pp.clientId}</p>
+                              <p className="text-[10px] font-bold text-indigo-600">Special: {pp.price.toLocaleString()} L</p>
+                            </div>
+                            <button onClick={() => removePref(pp.clientId)} className="text-slate-300 hover:text-rose-500 transition-colors p-1.5 rounded-lg hover:bg-rose-50"><Trash2 size={14}/></button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* TAB: HYRJET */}
           {activeTab === 'hyrje' && (

@@ -32,9 +32,10 @@ export interface Item {
   name: string;
   unit: string;
   price: number;
-  purchasePrice?: number; // Kostoja e blerjes
+  purchasePrice?: number;
   preferentialPrices?: PreferentialPrice[];
-  stock?: number; // Gjendja e inventarit (manual)
+  stock?: number;
+  code?: string; // Kodi i artikullit (shfaqet në kolonën KODI të faturës)
 }
 
 export interface Payment {
@@ -47,10 +48,11 @@ export interface Payment {
 export interface InvoiceItem {
   itemId: string;
   name: string;
+  code?: string; // Kodi i artikullit
   description?: string;
   quantity: number;
   price: number;
-  originalPrice?: number; // Çmimi origjinal para zbritjes preferenciale
+  originalPrice?: number;
   total: number;
 }
 

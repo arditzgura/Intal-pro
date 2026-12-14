@@ -15,6 +15,7 @@ interface Props {
   onUpdate: (i: Item) => void;
   onDelete: (id: string) => void;
   onOpenProfile: (i: Item) => void;
+  onOpenProfileEdit?: (i: Item) => void;
 }
 
 type SortOption = 
@@ -29,7 +30,7 @@ type SortOption =
   | 'profit_desc'
   | 'profit_asc';
 
-const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, onAdd, onUpdate, onDelete, onOpenProfile }) => {
+const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, onAdd, onUpdate, onDelete, onOpenProfile, onOpenProfileEdit }) => {
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -518,7 +519,7 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-3">
-                        <button onClick={() => handleEdit(item)} className="p-2.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-all"><Edit2 size={20}/></button>
+                        <button onClick={() => (onOpenProfileEdit ?? onOpenProfile)(item)} title="Edito profilin" className="p-2.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-all"><Edit2 size={20}/></button>
                         <button onClick={() => setConfirmId(item.id)} className="p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all"><Trash2 size={20}/></button>
                       </div>
                     </td>

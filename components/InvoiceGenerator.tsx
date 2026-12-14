@@ -321,7 +321,7 @@ const InvoiceGenerator: React.FC<Props> = ({ clients, items, invoices, onSubmit,
       if (pref && pref.price !== item.price) price = pref.price;
     }
     // originalPrice nuk vendoset automatikisht — përdoruesi e aktivizon vetë me dot
-    updateItem(idx, { itemId: item.id, name: item.name, price, originalPrice: undefined });
+    updateItem(idx, { itemId: item.id, name: item.name, price, originalPrice: undefined, code: item.code || undefined });
     setActiveItemSearchIdx(null);
     setTimeout(() => {
         qtyInputRefs.current[idx]?.focus();
