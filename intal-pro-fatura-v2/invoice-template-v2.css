@@ -1,0 +1,199 @@
+/* ==========================================================================
+   INTAL PRO – Template fature "Intal v2"
+   Përdoret nga renderInvoiceV2(). Të gjitha klasat kanë prefiks .iv2-
+   që të mos përplasen me stilet e template-it ekzistues.
+   ========================================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Schibsted+Grotesk:wght@700;800&family=IBM+Plex+Mono:wght@500;600&display=swap");
+
+.iv2-page {
+  /* Ngjyrat e markës */
+  --iv2-red: #CB2030;
+  --iv2-red-deep: #8F1521;
+  --iv2-ink: #1C1A1A;
+  --iv2-graphite: #6E6764;
+  --iv2-line: #D9D2CA;
+  --iv2-line-soft: #ECE7E0;
+  --iv2-cotton: #FAF8F5;
+  --iv2-amber: #B4530E;
+  /* E gjelbra e "PAGUAR" kur ka ende detyrim */
+  --iv2-green: #1E7A46;
+  /* Statusi "E PAGUAR" (detyrimi = 0) – emerald */
+  --iv2-paid-bg: #ECFDF5;
+  --iv2-paid-border: #D1FAE5;
+  --iv2-paid-text: #059669;
+  /* Kodi i artikullit */
+  --iv2-code-text: #1E7A46;
+  --iv2-code-bg: #E8F4EC;
+  --iv2-code-border: #BFDCC9;
+
+  --iv2-display: "Schibsted Grotesk", Arial, sans-serif;
+  --iv2-sans: "Instrument Sans", Arial, sans-serif;
+  --iv2-mono: "IBM Plex Mono", Consolas, monospace;
+
+  width: 794px;            /* A4 në 96 dpi */
+  min-height: 1123px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  background: #FFFFFF;
+  color: var(--iv2-ink);
+  font-family: var(--iv2-sans);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.iv2-page *, .iv2-page *::before, .iv2-page *::after { box-sizing: border-box; }
+
+/* Watermark – resë e zbehtë */
+.iv2-watermark {
+  position: absolute; left: 110px; top: 380px; width: 580px;
+  opacity: 0.07; pointer-events: none;
+}
+
+/* ---------- Koka ---------- */
+.iv2-header {
+  background: var(--iv2-red); color: #FFFFFF;
+  padding: 26px 40px 20px;
+  display: flex; justify-content: space-between; align-items: flex-end;
+  position: relative;
+}
+.iv2-logo { width: 150px; height: auto; display: block; }
+.iv2-title { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.iv2-title h1 {
+  margin: 0; font-family: var(--iv2-display); font-weight: 800;
+  font-size: 34px; line-height: 36px;
+}
+.iv2-meta { font-size: 9.5px; font-weight: 700; letter-spacing: 0.06em; }
+
+.iv2-strip {
+  background: var(--iv2-red-deep); color: #FFFFFF;
+  padding: 7px 40px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 10.5px; font-weight: 600; position: relative;
+}
+.iv2-strip-right { display: flex; align-items: center; gap: 14px; }
+.iv2-strip-sep { width: 1px; height: 11px; background: rgba(255,255,255,0.5); }
+
+/* ---------- Trupi ---------- */
+.iv2-body {
+  flex-grow: 1; padding: 0 40px;
+  display: flex; flex-direction: column; position: relative;
+}
+.iv2-rule { height: 1px; background: var(--iv2-line); margin-top: 26px; }
+
+.iv2-client-row {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-top: 18px;
+}
+.iv2-client { display: flex; flex-direction: column; gap: 3px; }
+.iv2-client-label { font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; color: var(--iv2-red); }
+.iv2-client-name { font-family: var(--iv2-display); font-size: 22px; font-weight: 800; letter-spacing: 0.04em; }
+.iv2-client-city { font-size: 17.5px; color: var(--iv2-graphite); }
+
+.iv2-status-col { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.iv2-due-box {
+  background: var(--iv2-red); color: #FFFFFF;
+  padding: 9px 16px; min-width: 120px;
+  display: flex; flex-direction: column; gap: 1px;
+}
+.iv2-due-box .iv2-due-label { font-size: 9px; font-weight: 700; letter-spacing: 0.12em; }
+.iv2-due-box .iv2-due-value { font-family: var(--iv2-display); font-size: 19px; font-weight: 800; }
+.iv2-points { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--iv2-amber); }
+
+/* ---------- Tabela ---------- */
+.iv2-table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 12px; }
+.iv2-table thead tr { background: var(--iv2-ink); color: #FFFFFF; }
+.iv2-table th {
+  padding: 9px 10px; font-size: 9.5px; letter-spacing: 0.12em; font-weight: 700;
+  text-align: left;
+}
+.iv2-table td { padding: 10px; line-height: 1.2; }
+.iv2-table tbody tr { border-bottom: 1px solid var(--iv2-line-soft); break-inside: avoid; }
+.iv2-table .c-nr   { width: 5.1%; padding-left: 10px; padding-right: 6px; }
+.iv2-table .c-code { width: 7.8%; padding-top: 6px; padding-bottom: 6px; }
+.iv2-table .c-name { width: 48.9%; }
+.iv2-table .c-qty  { width: 13.4%; text-align: center; }
+.iv2-table .c-price{ width: 11.8%; text-align: center; }
+.iv2-table .c-total{ width: 12.9%; text-align: right; }
+.iv2-table td.c-nr    { font-size: 10.5px; font-weight: 600; color: var(--iv2-graphite); }
+.iv2-table td.c-name  { font-weight: 700; }
+.iv2-table td.c-qty,
+.iv2-table td.c-price { font-weight: 600; }
+.iv2-table td.c-total { font-weight: 700; white-space: nowrap; }
+
+.iv2-code {
+  display: inline-block;
+  font-family: var(--iv2-mono); font-size: 11.5px; font-weight: 600;
+  letter-spacing: 0.04em; line-height: 16px;
+  color: var(--iv2-code-text); background: var(--iv2-code-bg);
+  border: 1px solid var(--iv2-code-border); border-radius: 2px;
+  padding: 1px 7px;
+}
+
+.iv2-spacer { flex-grow: 1; min-height: 24px; }
+
+/* ---------- Totalet ---------- */
+.iv2-totals-wrap { display: flex; justify-content: flex-end; margin-bottom: 28px; break-inside: avoid; }
+.iv2-totals { width: 330px; display: flex; flex-direction: column; background: #FFFFFF; }
+.iv2-trow {
+  display: flex; justify-content: space-between; align-items: center;
+  height: 30px; padding: 0 6px; line-height: 1;
+  border-bottom: 1px solid var(--iv2-line);
+}
+.iv2-trow.paid { border-bottom: 0; }
+.iv2-trow .k { font-size: 12px; letter-spacing: 0.14em; }
+.iv2-trow .v { font-size: 16px; }
+.iv2-trow.sum     .k { font-weight: 700; color: var(--iv2-graphite); }
+.iv2-trow.sum     .v { font-weight: 600; color: var(--iv2-ink); }
+.iv2-trow.balance .k,
+.iv2-trow.balance .v { font-weight: 800; color: var(--iv2-red-deep); }
+.iv2-trow.paid    .k,
+.iv2-trow.paid    .v { font-weight: 800; color: var(--iv2-green); }
+.iv2-totals-rule { height: 2px; background: var(--iv2-ink); }
+
+.iv2-due-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 16px; margin-top: 8px;
+  background: var(--iv2-red); color: #FFFFFF;
+}
+.iv2-due-bar .iv2-due-label { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; }
+.iv2-due-bar .iv2-due-value { font-family: var(--iv2-display); font-weight: 800; font-size: 22px; }
+
+/* ---------- Gjendja "E PAGUAR" (detyrimi = 0) ---------- */
+.iv2-page.is-paid .iv2-due-box {
+  background: var(--iv2-paid-bg); color: var(--iv2-paid-text);
+  border: 1px solid var(--iv2-paid-border); border-radius: 10px;
+  min-width: 140px; align-items: center; gap: 2px;
+}
+.iv2-page.is-paid .iv2-due-box .iv2-due-label { font-size: 10px; line-height: 1; }
+.iv2-page.is-paid .iv2-due-box .iv2-due-value { line-height: 1.2; }
+.iv2-page.is-paid .iv2-trow.paid .k,
+.iv2-page.is-paid .iv2-trow.paid .v { color: var(--iv2-paid-text); }
+.iv2-page.is-paid .iv2-due-bar {
+  background: var(--iv2-paid-bg); color: var(--iv2-paid-text);
+  border: 1px solid var(--iv2-paid-border); border-radius: 10px;
+  padding: 13px 16px;
+}
+
+/* ---------- Fundi ---------- */
+.iv2-footer {
+  background: var(--iv2-cotton); border-top: 1px solid var(--iv2-line-soft);
+  padding: 14px 40px;
+  display: flex; justify-content: space-between; align-items: center;
+  position: relative;
+}
+.iv2-thanks { display: flex; flex-direction: column; gap: 3px; }
+.iv2-thanks strong { font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em; }
+.iv2-thanks span { font-size: 9.5px; color: var(--iv2-graphite); }
+.iv2-social { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+
+/* ---------- Printimi ---------- */
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { margin: 0; padding: 0; background: #FFFFFF; }
+  .iv2-page { width: 210mm; min-height: 297mm; margin: 0; }
+  .iv2-table thead { display: table-header-group; } /* koka e tabelës përsëritet në çdo faqe */
+}

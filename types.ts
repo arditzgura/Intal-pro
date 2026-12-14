@@ -111,7 +111,7 @@ export interface BusinessConfig {
   logoUrl?: string;
   qrCodeUrl?: string;
   slogan?: string;
-  invoiceTemplate?: 1 | 2 | 3 | 4 | 5;
+  invoiceTemplate?: 1 | 2 | 3 | 4 | 5 | 6;
   itemFontSize?: number;
   itemFont?: string;
   watermarkUrl?: string;

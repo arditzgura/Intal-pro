@@ -31,12 +31,13 @@ const SAMPLE_INVOICE: Invoice = {
   ],
 };
 
-const TEMPLATES: { id: 1|2|3|4|5; label: string; desc: string }[] = [
+const TEMPLATES: { id: 1|2|3|4|5|6; label: string; desc: string }[] = [
   { id: 1, label: 'Standard',  desc: 'Header i errët, kolonë klasike' },
   { id: 2, label: 'Kompakt',   desc: 'Rreshta të ngushtë, shkrim i vogël' },
   { id: 3, label: 'Lista',     desc: 'Pa tabelë, artikulli bold + sasia' },
   { id: 4, label: 'Striped',   desc: 'Rreshta me ngjyra alternative' },
   { id: 5, label: 'Modern',    desc: 'Vija anësore me ngjyrë, pa kufij' },
+  { id: 6, label: 'Intal v2',  desc: 'Kokë e kuqe me logo, tabela profesionale' },
 ];
 
 const FONTS = [
@@ -702,10 +703,10 @@ const SettingsPanel: React.FC<Props> = ({ config, onUpdate, onExport, onExportDe
           </button>
         </div>
 
-        {/* 5 template cards */}
+        {/* template cards */}
         <div>
           <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-4">Zgjidhni Templatein</label>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
             {TEMPLATES.map(t => {
               const active = (config.invoiceTemplate || 1) === t.id;
               return (
@@ -768,6 +769,20 @@ const SettingsPanel: React.FC<Props> = ({ config, onUpdate, onExport, onExportDe
                         {['ARTIKULL A','ARTIKULL B','ARTIKULL C'].map((n,i)=>(
                           <div key={i} className="flex justify-between pl-1.5 py-0.5 border-l-2 border-indigo-500">
                             <span className="font-black uppercase">{n}</span><span className="text-slate-500">1,200 L</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {t.id === 6 && (
+                      <div className="text-[5.5px] leading-tight">
+                        <div className="bg-[#CB2030] text-white px-1 py-1 font-black text-[6px]">FATURË · NR. 001</div>
+                        <div className="bg-[#8F1521] text-white px-1 py-0.5 text-[4.5px]">Rr. "5 Maji" Tregu Industrial</div>
+                        <div className="bg-black text-white px-1 py-0.5 flex justify-between font-black uppercase mt-0.5">
+                          <span>ARTIKULLI</span><span>SHUMA</span>
+                        </div>
+                        {['ARTIKULL A','ARTIKULL B'].map((n,i)=>(
+                          <div key={i} className="flex justify-between px-1 py-0.5 border-b border-slate-100">
+                            <span className="font-bold">{n}</span><span>1,200 L</span>
                           </div>
                         ))}
                       </div>

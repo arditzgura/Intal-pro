@@ -3,6 +3,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { toPng, getFontEmbedCSS } from 'html-to-image';
 import html2pdf from 'html2pdf.js';
 import { Invoice, Client, BusinessConfig } from '../types';
+import { renderInvoiceV2 } from '../src/invoice-templates/intal-v2/invoice-template-v2.js';
+import '../src/invoice-templates/intal-v2/invoice-template-v2.css';
+import intalLogoWhite from '../src/invoice-templates/intal-v2/assets/intal-logo-white.png';
 import { X, Printer, FileCheck, Loader2, Star, Image as ImageIcon, Instagram, MapPin, Coins, Send, Pencil, Save, RotateCcw, ChevronLeft, ChevronRight, Copy, Check } from 'lucide-react';
 
 interface Props {
@@ -391,6 +394,30 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
   };
 
   const displayCity = inv.clientCity || client?.city || 'TIRANË';
+  const isV2 = (business.invoiceTemplate || 1) === 6;
+
+  // Mapping fatura ekzistuese → InvoiceV2
+  const buildV2Invoice = () => {
+    const balanceDue = (inv.subtotal + (inv.previousBalance || 0)) - (inv.amountPaid || 0);
+    return {
+      number: inv.invoiceNumber,
+      date: inv.date,
+      client: { name: inv.clientName, city: inv.clientCity || client?.city },
+      loyaltyPoints: (client as any)?.loyaltyPoints ?? undefined,
+      items: inv.items.map((it, i) => ({
+        code: (it as any).code ?? i + 1,
+        name: it.name,
+        qty: it.quantity,
+        price: it.price,
+        total: it.total,
+      })),
+      subtotal: inv.subtotal,
+      previousBalance: inv.previousBalance || 0,
+      paid: inv.amountPaid || 0,
+      due: balanceDue,
+      currency: inv.currency === 'EUR' ? 'EUR' : 'LEK' as any,
+    };
+  };
 
   // Label-et e editueshmë
   const lArt = business.labelArtikulli  ?? 'ARTIKULLI';
@@ -448,8 +475,15 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
 
       <div ref={scaleWrapRef} className="mt-16 print:mt-0 w-full flex justify-center">
         <div style={{ zoom: invoiceZoom }} className="print:zoom-[1]" onClick={e => e.stopPropagation()}>
-        <div id="invoice-printable" className="bg-white shadow-2xl print:shadow-none flex flex-col" style={{ width: '210mm', minHeight: '297mm', padding: '10mm 15mm', position: 'relative', boxSizing: 'border-box', overflow: 'hidden' }}>
-          
+        <div id="invoice-printable" className="bg-white shadow-2xl print:shadow-none flex flex-col" style={isV2 ? { width: '794px', minHeight: '1123px', padding: 0, position: 'relative', boxSizing: 'border-box', overflow: 'hidden' } : { width: '210mm', minHeight: '297mm', padding: '10mm 15mm', position: 'relative', boxSizing: 'border-box', overflow: 'hidden' }}>
+
+          {/* Template Intal v2 */}
+          {isV2 && (
+            <div className="iv2-root" dangerouslySetInnerHTML={{ __html: renderInvoiceV2(buildV2Invoice(), { company: { logoUrl: intalLogoWhite } }) }} />
+          )}
+
+          {/* Template klasik (1-5) */}
+          {!isV2 && <>
           {/* Watermark */}
           {business.watermarkUrl && (
             <div style={{
@@ -836,6 +870,7 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
                 FALEMINDERIT! JU MIRËPRESIM PËRSËRI!
              </div>
           </div>
+          </>}{/* /!isV2 */}
         </div>
         </div>{/* /zoom wrapper */}
       </div>
