@@ -368,7 +368,8 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
             };
 
             return (
-              <div className="space-y-6 max-w-2xl">
+              <div className="flex gap-6 items-start">
+                <div className="flex-1 space-y-6 min-w-0">
                 {/* Info bazë */}
                 <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-8 space-y-5">
                   <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Të dhënat e artikullit</p>
@@ -413,20 +414,22 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
                   </button>
                 </div>
 
-                {/* Çmimet preferenciale */}
-                <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-8">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-5">Çmime preferenciale për klientë</p>
+                </div>
+
+                {/* Çmimet preferenciale — kolumna e djathtë */}
+                <div className="w-72 shrink-0 bg-white rounded-[32px] border border-slate-100 shadow-sm p-6">
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Çmime preferenciale</p>
                   {(item.preferentialPrices || []).length === 0 ? (
-                    <p className="text-xs text-slate-300 font-bold">Nuk ka çmime preferenciale të vendosura.</p>
+                    <p className="text-xs text-slate-300 font-bold">Nuk ka çmime të vendosura.</p>
                   ) : (
-                    <div className="space-y-2">
+                    <div className="space-y-2 max-h-[480px] overflow-y-auto custom-scrollbar pr-1">
                       {(item.preferentialPrices || []).map(pp => {
                         const cl = clients.find(c => c.id === pp.clientId);
                         return (
-                          <div key={pp.clientId} className="flex items-center justify-between bg-slate-50 rounded-2xl px-5 py-3 border border-slate-100">
+                          <div key={pp.clientId} className="flex items-center justify-between bg-slate-50 rounded-2xl px-4 py-3 border border-slate-100">
                             <div>
                               <p className="text-xs font-black text-slate-800 uppercase">{cl?.name ?? pp.clientId}</p>
-                              <p className="text-[10px] font-bold text-indigo-600">Special: {pp.price.toLocaleString()} L</p>
+                              <p className="text-[10px] font-bold text-indigo-600">{pp.price.toLocaleString()} L</p>
                             </div>
                             <button onClick={() => removePref(pp.clientId)} className="text-slate-300 hover:text-rose-500 transition-colors p-1.5 rounded-lg hover:bg-rose-50"><Trash2 size={14}/></button>
                           </div>
