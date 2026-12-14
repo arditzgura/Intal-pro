@@ -1,8 +1,26 @@
 import { supabase } from './supabase';
 import { Client, Item, Invoice, StockEntry, CashEntry, BusinessConfig } from '../../types';
 
-// User ID bazuar në device - për multi-user mund të zëvendësohet me auth
+const SYNC_CODE_KEY = 'intal_sync_code';
+
+export function getSyncCode(): string {
+  return localStorage.getItem(SYNC_CODE_KEY) || '';
+}
+
+export function setSyncCode(code: string): void {
+  const clean = code.trim().toUpperCase();
+  if (clean) localStorage.setItem(SYNC_CODE_KEY, clean);
+  else localStorage.removeItem(SYNC_CODE_KEY);
+}
+
+export function hasSyncCode(): boolean {
+  return !!getSyncCode();
+}
+
+// User ID: sync code nëse është vendosur, përndryshe UUID lokal
 function getUserId(): string {
+  const code = getSyncCode();
+  if (code) return `sync_${code}`;
   let uid = localStorage.getItem('intal_uid');
   if (!uid) {
     uid = crypto.randomUUID();
@@ -11,7 +29,7 @@ function getUserId(): string {
   return uid;
 }
 
-export const uid = getUserId();
+export const uid = getUserId(); // statik për sesionin aktual — reload kërkohet pas ndërrimit të kodit
 
 type TableName = 'clients' | 'items' | 'invoices' | 'stock_entries' | 'cash_entries' | 'business_config';
 

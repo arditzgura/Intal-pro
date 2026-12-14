@@ -1,8 +1,9 @@
 
 import React, { useRef, useState, useCallback } from 'react';
 import { BusinessConfig, Invoice } from '../types';
-import { Save, Download, Upload, Info, Building2, Phone, Mail, Globe, MapPin, Tag, ImageIcon, Trash2, FileText, Play, X, Layers, Printer } from 'lucide-react';
+import { Save, Download, Upload, Info, Building2, Phone, Mail, Globe, MapPin, Tag, ImageIcon, Trash2, FileText, Play, X, Layers, Printer, Cloud, Check } from 'lucide-react';
 import { local } from '../utils/localDb';
+import { getSyncCode, setSyncCode } from '../src/lib/sync';
 
 const SAMPLE_INVOICE: Invoice = {
   id: 'sample',
@@ -344,6 +345,8 @@ const SettingsPanel: React.FC<Props> = ({ config, onUpdate, onExport, onExportDe
   const [showPreview, setShowPreview] = useState(false);
   const [importStatus, setImportStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [importError, setImportError] = useState('');
+  const [syncCodeInput, setSyncCodeInput] = useState(getSyncCode());
+  const [syncSaved, setSyncSaved] = useState(false);
 
   const handleWatermarkUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -686,6 +689,44 @@ const SettingsPanel: React.FC<Props> = ({ config, onUpdate, onExport, onExportDe
                </p>
             </div>
          </div>
+      </div>
+
+      {/* Supabase Sync Code */}
+      <div className="lg:col-span-2 bg-slate-900 p-8 rounded-2xl border border-slate-700 shadow-sm space-y-4">
+        <div className="flex items-center gap-3 mb-2">
+          <div className="bg-indigo-600/20 p-2 rounded-lg text-indigo-400"><Cloud size={22}/></div>
+          <div>
+            <h3 className="font-black text-white text-base">Sync Cloud — Pajisje të shumta</h3>
+            <p className="text-[11px] text-slate-400 font-medium">Të njëjtat të dhëna në të gjitha pajisjet me të njëjtin kod</p>
+          </div>
+        </div>
+        <div className="flex gap-3 items-end">
+          <div className="flex-1 space-y-1.5">
+            <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Kodi i sinkronizimit</label>
+            <input
+              value={syncCodeInput}
+              onChange={e => setSyncCodeInput(e.target.value.toUpperCase())}
+              placeholder="p.sh. INTAL2024"
+              className="w-full border border-slate-600 bg-slate-800 rounded-xl px-4 py-3 font-black text-white text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 placeholder:text-slate-600 tracking-widest"
+            />
+          </div>
+          <button
+            onClick={() => {
+              setSyncCode(syncCodeInput);
+              setSyncSaved(true);
+              setTimeout(() => { setSyncSaved(false); window.location.reload(); }, 1200);
+            }}
+            className={`px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center gap-2 ${syncSaved ? 'bg-emerald-500 text-white' : 'bg-indigo-600 text-white hover:bg-indigo-500'}`}
+          >
+            {syncSaved ? <><Check size={14}/> U ruajt</> : 'Apliko'}
+          </button>
+        </div>
+        {getSyncCode() && (
+          <p className="text-[11px] text-emerald-400 font-bold">✓ Aktiv: <span className="tracking-widest">{getSyncCode()}</span> — të dhënat sinkronizohen me cloud</p>
+        )}
+        {!getSyncCode() && (
+          <p className="text-[11px] text-slate-500 font-medium">Nuk ka kod — të dhënat ruhen vetëm lokalisht. Vendos të njëjtin kod në të gjitha pajisjet.</p>
+        )}
       </div>
 
       {/* Template Picker - full width */}
