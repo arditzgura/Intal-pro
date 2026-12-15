@@ -33,7 +33,8 @@ export default defineConfig(({ mode }) => {
             skipWaiting: true,
             clientsClaim: true,
             maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // 4 MiB
-            globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+            globPatterns: ['**/*.{js,css,ico,png,svg,woff2}'],
+            navigateFallback: null,
             runtimeCaching: [
               {
                 urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
