@@ -1033,6 +1033,9 @@ const App: React.FC = () => {
                 onQRSync={() => setShowQRSync(true)}
                 onExport={() => doBackup(false)}
                 onExportDemo={doDemoBackup}
+                onForceSyncToCloud={async () => {
+                  await syncAll({ clients, items, invoices, stockEntries, cashEntries, business: config });
+                }}
                 onRestoreAutoBackup={() => {
                   try {
                     const raw = local.getAutoBackup();
@@ -1082,6 +1085,9 @@ const App: React.FC = () => {
                     setStockEntries(se);  local.setAll(uid, 'stock_entries', se);
                     setCashEntries(ca);   local.setAll(uid, 'cash_entries', ca);
                     if (cf) { setConfig(cf); local.setConfig(uid, cf); }
+
+                    // 2. Sync në Supabase menjëherë pas import
+                    syncAll({ clients: cl, items: it, invoices: inv, stockEntries: se, cashEntries: ca, business: cf ?? config });
 
                     alert(`✅ Import u krye:\n📄 Faturat: ${inv.length} | 👥 Klientët: ${cl.length} | 📦 Artikujt: ${it.length} | 🏭 Fletëhyrjet: ${se.length}`);
                     handleNavigate('dashboard');

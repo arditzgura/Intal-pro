@@ -56,6 +56,7 @@ interface Props {
   onImport: (file: File) => Promise<boolean>;
   onRestoreAutoBackup: () => boolean;
   onQRSync: () => void;
+  onForceSyncToCloud: () => Promise<void>;
 }
 
 const LiveInvoicePaper: React.FC<{ invoice: Invoice; business: BusinessConfig; onUpdate?: (c: BusinessConfig) => void }> = ({ invoice, business, onUpdate }) => {
@@ -642,6 +643,20 @@ const SettingsPanel: React.FC<Props> = ({ config, onUpdate, onExport, onExportDe
                   <div className="text-center">
                     <span className="block font-bold text-rose-300">Pastro Cache</span>
                     <span className="text-[10px] text-slate-500 uppercase font-bold tracking-widest">Fshi SW + cache</span>
+                  </div>
+               </button>
+
+               <button
+                 onClick={async () => {
+                   await onForceSyncToCloud();
+                   alert('✅ Të dhënat u dërguan në cloud!');
+                 }}
+                 className="flex flex-col items-center gap-3 p-6 bg-emerald-900/30 rounded-2xl border border-emerald-700/40 hover:bg-emerald-900/50 transition-all group"
+               >
+                  <span className="text-emerald-400 text-2xl group-hover:scale-110 transition-transform">☁️</span>
+                  <div className="text-center">
+                    <span className="block font-bold text-emerald-300">Dërgo në Cloud</span>
+                    <span className="text-[10px] text-slate-500 uppercase font-bold tracking-widest">Sync lokal → cloud</span>
                   </div>
                </button>
 
