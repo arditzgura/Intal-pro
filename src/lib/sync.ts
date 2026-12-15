@@ -17,19 +17,23 @@ export function hasSyncCode(): boolean {
   return !!getSyncCode();
 }
 
-// User ID: sync code nëse është vendosur, përndryshe UUID lokal
-function getUserId(): string {
-  const code = getSyncCode();
-  if (code) return `sync_${code}`;
+// User ID: Supabase Auth user ID (merret dinamikisht)
+export async function getEffectiveUid(): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  if (data.session?.user?.id) return data.session.user.id;
+  // Fallback: sesion lokal i vjetër
+  try {
+    const s = JSON.parse(localStorage.getItem('intal_session_v2') || 'null');
+    if (s?.id) return s.id;
+  } catch {}
+  // Ultima ratio: UUID lokal
   let uid = localStorage.getItem('intal_uid');
-  if (!uid) {
-    uid = crypto.randomUUID();
-    localStorage.setItem('intal_uid', uid);
-  }
+  if (!uid) { uid = crypto.randomUUID(); localStorage.setItem('intal_uid', uid); }
   return uid;
 }
 
-export const uid = getUserId(); // statik për sesionin aktual — reload kërkohet pas ndërrimit të kodit
+// Statik për backward compat — përdor getEffectiveUid() në vend
+export const uid = localStorage.getItem('intal_uid') || 'unknown';
 
 type TableName = 'clients' | 'items' | 'invoices' | 'stock_entries' | 'cash_entries' | 'business_config';
 
@@ -43,13 +47,15 @@ export async function loadFromSupabase(): Promise<{
   business?: BusinessConfig;
 } | null> {
   try {
+    const currentUid = await getEffectiveUid();
+    if (!currentUid || currentUid === 'unknown') return null;
     const [clients, items, invoices, stockEntries, cashEntries, businessRows] = await Promise.all([
-      supabase.from('clients').select('*').eq('user_id', uid),
-      supabase.from('items').select('*').eq('user_id', uid),
-      supabase.from('invoices').select('*').eq('user_id', uid),
-      supabase.from('stock_entries').select('*').eq('user_id', uid),
-      supabase.from('cash_entries').select('*').eq('user_id', uid),
-      supabase.from('business_config').select('*').eq('user_id', uid).limit(1),
+      supabase.from('clients').select('*').eq('user_id', currentUid),
+      supabase.from('items').select('*').eq('user_id', currentUid),
+      supabase.from('invoices').select('*').eq('user_id', currentUid),
+      supabase.from('stock_entries').select('*').eq('user_id', currentUid),
+      supabase.from('cash_entries').select('*').eq('user_id', currentUid),
+      supabase.from('business_config').select('*').eq('user_id', currentUid).limit(1),
     ]);
 
     if (clients.error || items.error || invoices.error) {
@@ -74,17 +80,19 @@ export async function loadFromSupabase(): Promise<{
 // Ruaj një koleksion të tërë në Supabase (upsert)
 async function upsertCollection<T extends { id: string }>(
   table: TableName,
-  items: T[]
+  items: T[],
+  currentUid: string
 ): Promise<void> {
   if (items.length === 0) return;
-  const rows = items.map(item => ({ id: item.id, user_id: uid, data: item }));
+  const rows = items.map(item => ({ id: item.id, user_id: currentUid, data: item }));
   const { error } = await supabase.from(table).upsert(rows, { onConflict: 'id,user_id' });
   if (error) console.error(`Supabase upsert ${table}`, error);
 }
 
 // Fshi një rekord nga Supabase
 async function deleteRecord(table: TableName, id: string): Promise<void> {
-  const { error } = await supabase.from(table).delete().eq('id', id).eq('user_id', uid);
+  const currentUid = await getEffectiveUid();
+  const { error } = await supabase.from(table).delete().eq('id', id).eq('user_id', currentUid);
   if (error) console.error(`Supabase delete ${table}`, error);
 }
 
@@ -98,16 +106,18 @@ export async function syncAll(data: {
   business: BusinessConfig;
 }): Promise<void> {
   try {
+    const currentUid = await getEffectiveUid();
+    if (!currentUid || currentUid === 'unknown') return;
     await Promise.all([
-      upsertCollection('clients', data.clients),
-      upsertCollection('items', data.items),
-      upsertCollection('invoices', data.invoices),
-      upsertCollection('stock_entries', data.stockEntries),
-      upsertCollection('cash_entries', data.cashEntries),
+      upsertCollection('clients', data.clients, currentUid),
+      upsertCollection('items', data.items, currentUid),
+      upsertCollection('invoices', data.invoices, currentUid),
+      upsertCollection('stock_entries', data.stockEntries, currentUid),
+      upsertCollection('cash_entries', data.cashEntries, currentUid),
     ]);
     // Business config si rresht i vetëm
     await supabase.from('business_config').upsert(
-      [{ id: uid, user_id: uid, data: data.business }],
+      [{ id: currentUid, user_id: currentUid, data: data.business }],
       { onConflict: 'id' }
     );
     console.log('✓ Sync me Supabase u krye');
@@ -119,8 +129,10 @@ export async function syncAll(data: {
 // Sync i shpejtë - vetëm një rekord
 export async function syncOne<T extends { id: string }>(table: TableName, item: T): Promise<void> {
   try {
+    const currentUid = await getEffectiveUid();
+    if (!currentUid || currentUid === 'unknown') return;
     await supabase.from(table).upsert(
-      [{ id: item.id, user_id: uid, data: item }],
+      [{ id: item.id, user_id: currentUid, data: item }],
       { onConflict: 'id,user_id' }
     );
   } catch (e) {

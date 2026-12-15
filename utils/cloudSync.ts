@@ -11,58 +11,79 @@ export const CLOUD_INIT_ERROR = '';
 export interface CloudRow { data: any[]; updatedAt: string; }
 export type CloudChannel = Unsubscribe | null;
 
-// ─── Auth lokal (pa Firebase) ─────────────────────────────────────────────────
+// ─── Auth me Supabase ─────────────────────────────────────────────────────────
+import { supabase } from '../src/lib/supabase';
 
-const USERS_KEY = 'intal_local_users_v1';
-interface LocalUserRecord { id: string; username: string; password: string; }
-
-function getLocalUsers(): LocalUserRecord[] {
-  try { return JSON.parse(localStorage.getItem(USERS_KEY) || '[]'); } catch { return []; }
-}
-function saveLocalUsers(users: LocalUserRecord[]) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
+// Email virtual nga username (Supabase kërkon email format)
+function toEmail(username: string): string {
+  return `${username.toLowerCase().trim()}@intal.app`;
 }
 
 export async function cloudRegister(username: string, password: string): Promise<{ uid: string; username: string }> {
-  const users = getLocalUsers();
-  const uname = username.toLowerCase().trim();
-  if (users.find(u => u.username.toLowerCase() === uname)) {
-    throw { code: 'auth/email-already-in-use' };
+  const email = toEmail(username);
+  const { data, error } = await supabase.auth.signUp({ email, password });
+  if (error) {
+    if (error.message?.includes('already registered') || error.message?.includes('already been registered')) {
+      throw { code: 'auth/email-already-in-use' };
+    }
+    throw { code: 'auth/unknown', message: error.message };
   }
-  const id = Date.now().toString(36) + Math.random().toString(36).slice(2);
-  const trimmed = username.trim();
-  saveLocalUsers([...users, { id, username: trimmed, password }]);
-  return { uid: id, username: trimmed };
+  const uid = data.user?.id;
+  if (!uid) throw { code: 'auth/unknown', message: 'Nuk u krijua llogaria' };
+  return { uid, username: username.trim() };
 }
 
 export async function cloudLogin(username: string, password: string): Promise<{ uid: string; username: string }> {
-  const users = getLocalUsers();
-  const uname = username.toLowerCase().trim();
-  const user = users.find(u => u.username.toLowerCase() === uname);
-  if (!user) throw { code: 'auth/user-not-found' };
-  if (user.password !== password) throw { code: 'auth/wrong-password' };
-  return { uid: user.id, username: user.username };
+  const email = toEmail(username);
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    if (error.message?.includes('Invalid login') || error.message?.includes('invalid_credentials')) {
+      throw { code: 'auth/wrong-password' };
+    }
+    if (error.message?.includes('not found') || error.message?.includes('No user')) {
+      throw { code: 'auth/user-not-found' };
+    }
+    throw { code: 'auth/unknown', message: error.message };
+  }
+  const uid = data.user?.id;
+  if (!uid) throw { code: 'auth/user-not-found' };
+  return { uid, username: username.trim() };
 }
 
 export async function cloudLogout(): Promise<void> {
-  // local-only: asgjë nuk duhet të bëjmë
+  await supabase.auth.signOut();
 }
 
 export function cloudOnAuthChange(callback: (user: { uid: string; username: string } | null) => void): () => void {
-  // Kontrollojmë sesionin lokal menjëherë dhe e kthejmë
-  setTimeout(() => {
-    try {
-      const session = JSON.parse(localStorage.getItem('intal_session_v2') || 'null');
-      if (session?.id && session?.username) {
-        callback({ uid: session.id, username: session.username });
-      } else {
-        callback(null);
-      }
-    } catch {
-      callback(null);
+  // Kontrollo sesionin ekzistues menjëherë
+  supabase.auth.getSession().then(({ data }) => {
+    if (data.session?.user) {
+      const uid = data.session.user.id;
+      const email = data.session.user.email || '';
+      const username = email.replace('@intal.app', '');
+      callback({ uid, username });
+    } else {
+      // Fallback: kontrollo sesionin lokal (për përdoruesit ekzistues)
+      try {
+        const session = JSON.parse(localStorage.getItem('intal_session_v2') || 'null');
+        if (session?.id && session?.username) callback({ uid: session.id, username: session.username });
+        else callback(null);
+      } catch { callback(null); }
     }
-  }, 0);
-  return () => {};
+  });
+
+  // Dëgjo ndryshimet e mëtejshme
+  const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    if (session?.user) {
+      const uid = session.user.id;
+      const email = session.user.email || '';
+      const username = email.replace('@intal.app', '');
+      callback({ uid, username });
+    }
+    // Nuk thirrim callback(null) këtu — logout e menaxhon App.tsx
+  });
+
+  return () => subscription.unsubscribe();
 }
 
 // ─── Data (chunks: max 400 rekorde / dokument për limitin 1MB) ───────────────
