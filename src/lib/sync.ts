@@ -38,7 +38,7 @@ export const uid = localStorage.getItem('intal_uid') || 'unknown';
 type TableName = 'clients' | 'items' | 'invoices' | 'stock_entries' | 'cash_entries' | 'business_config';
 
 // Ngarko të gjitha të dhënat nga Supabase
-export async function loadFromSupabase(): Promise<{
+export async function loadFromSupabase(forceUid?: string): Promise<{
   clients?: Client[];
   items?: Item[];
   invoices?: Invoice[];
@@ -47,7 +47,7 @@ export async function loadFromSupabase(): Promise<{
   business?: BusinessConfig;
 } | null> {
   try {
-    const currentUid = await getEffectiveUid();
+    const currentUid = forceUid || await getEffectiveUid();
     if (!currentUid || currentUid === 'unknown') return null;
     const [clients, items, invoices, stockEntries, cashEntries, businessRows] = await Promise.all([
       supabase.from('clients').select('*').eq('user_id', currentUid),
@@ -104,9 +104,9 @@ export async function syncAll(data: {
   stockEntries: StockEntry[];
   cashEntries: CashEntry[];
   business: BusinessConfig;
-}): Promise<void> {
+}, forceUid?: string): Promise<void> {
   try {
-    const currentUid = await getEffectiveUid();
+    const currentUid = forceUid || await getEffectiveUid();
     if (!currentUid || currentUid === 'unknown') return;
     await Promise.all([
       upsertCollection('clients', data.clients, currentUid),

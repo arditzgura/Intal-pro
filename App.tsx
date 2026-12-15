@@ -110,7 +110,7 @@ const App: React.FC = () => {
     // Ngarko nga Supabase: merr cloud vetëm nëse local është bosh
     const localIsEmpty = invs.length === 0 && cls.length === 0 && itms.length === 0;
     if (localIsEmpty) {
-      const cloud = await loadFromSupabase();
+      const cloud = await loadFromSupabase(userId);
       if (cloud) {
         if ((cloud.clients?.length ?? 0) > 0) { cls = cloud.clients!; local.setAllSilent(userId, 'clients', cls); }
         if ((cloud.items?.length ?? 0) > 0) { itms = cloud.items!; local.setAllSilent(userId, 'items', itms); }
@@ -121,7 +121,7 @@ const App: React.FC = () => {
       }
     } else {
       // Local ka të dhëna — sync ato drejt Supabase
-      syncAll({ clients: cls, items: itms, invoices: invs, stockEntries: stock, cashEntries: cash, business: cfg ?? DEFAULT_CONFIG });
+      syncAll({ clients: cls, items: itms, invoices: invs, stockEntries: stock, cashEntries: cash, business: cfg ?? DEFAULT_CONFIG }, userId);
     }
 
     setClients(cls);
