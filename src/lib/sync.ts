@@ -48,6 +48,7 @@ export async function loadFromSupabase(forceUid?: string): Promise<{
 } | null> {
   try {
     const currentUid = forceUid || await getEffectiveUid();
+    console.log('[Sync] loadFromSupabase uid:', currentUid);
     if (!currentUid || currentUid === 'unknown') return null;
     const [clients, items, invoices, stockEntries, cashEntries, businessRows] = await Promise.all([
       supabase.from('clients').select('*').eq('user_id', currentUid),
@@ -63,7 +64,7 @@ export async function loadFromSupabase(forceUid?: string): Promise<{
       return null;
     }
 
-    return {
+    const result = {
       clients: clients.data?.map(r => r.data as Client) ?? [],
       items: items.data?.map(r => r.data as Item) ?? [],
       invoices: invoices.data?.map(r => r.data as Invoice) ?? [],
@@ -71,6 +72,8 @@ export async function loadFromSupabase(forceUid?: string): Promise<{
       cashEntries: cashEntries.data?.map(r => r.data as CashEntry) ?? [],
       business: businessRows.data?.[0]?.data as BusinessConfig | undefined,
     };
+    console.log('[Sync] cloud result - invoices:', result.invoices.length, 'clients:', result.clients.length);
+    return result;
   } catch (e) {
     console.error('Supabase unreachable', e);
     return null;
