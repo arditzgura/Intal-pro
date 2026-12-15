@@ -107,6 +107,26 @@ const App: React.FC = () => {
     let cash  = local.getAll<CashEntry>(userId, 'cash_entries');
     let cfg   = local.getConfig(userId);
 
+    // Nëse nuk ka të dhëna nën UUID-in e ri, kërko nën çelësat e vjetër lokal
+    if (invs.length === 0 && cls.length === 0 && itms.length === 0) {
+      const oldKeys = Object.keys(localStorage)
+        .filter(k => k.startsWith('intal_') && k.endsWith('_invoices') && !k.includes(userId))
+        .map(k => k.replace('intal_', '').replace('_invoices', ''));
+      for (const oldId of oldKeys) {
+        const oldInvs = local.getAll<Invoice>(oldId, 'invoices');
+        if (oldInvs.length > 0) {
+          invs  = oldInvs;
+          cls   = local.getAll<Client>(oldId, 'clients');
+          itms  = local.getAll<Item>(oldId, 'items');
+          stock = local.getAll<StockEntry>(oldId, 'stock_entries');
+          cash  = local.getAll<CashEntry>(oldId, 'cash_entries');
+          cfg   = local.getConfig(oldId) ?? cfg;
+          console.log('[Migration] Gjeta të dhëna nën çelës të vjetër:', oldId, 'faturat:', invs.length);
+          break;
+        }
+      }
+    }
+
     // Ngarko nga Supabase: merr cloud vetëm nëse local është bosh
     const localIsEmpty = invs.length === 0 && cls.length === 0 && itms.length === 0;
     if (localIsEmpty) {
