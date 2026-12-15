@@ -11,10 +11,15 @@ export const CLOUD_INIT_ERROR = '';
 export interface CloudRow { data: any[]; updatedAt: string; }
 export type CloudChannel = Unsubscribe | null;
 
-// ─── Auth me Supabase ─────────────────────────────────────────────────────────
-import { supabase } from '../src/lib/supabase';
+// ─── Auth me Firebase ─────────────────────────────────────────────────────────
+import { auth } from './firebase';
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+} from 'firebase/auth';
 
-// Email virtual nga username (Supabase kërkon email format)
 function toEmail(username: string): string {
   const u = username.toLowerCase().trim();
   return u.includes('@') ? u : `${u}@intal.app`;
@@ -22,49 +27,27 @@ function toEmail(username: string): string {
 
 export async function cloudRegister(username: string, password: string): Promise<{ uid: string; username: string }> {
   const email = toEmail(username);
-  const { data, error } = await supabase.auth.signUp({ email, password });
-  if (error) {
-    if (error.message?.includes('already registered') || error.message?.includes('already been registered')) {
-      throw { code: 'auth/email-already-in-use' };
-    }
-    throw { code: 'auth/unknown', message: error.message };
-  }
-  const uid = data.user?.id;
-  if (!uid) throw { code: 'auth/unknown', message: 'Nuk u krijua llogaria' };
-  return { uid, username: username.trim() };
+  const cred = await createUserWithEmailAndPassword(auth, email, password);
+  return { uid: cred.user.uid, username: username.trim() };
 }
 
 export async function cloudLogin(username: string, password: string): Promise<{ uid: string; username: string }> {
   const email = toEmail(username);
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) {
-    if (error.message?.includes('Invalid login') || error.message?.includes('invalid_credentials')) {
-      throw { code: 'auth/wrong-password' };
-    }
-    if (error.message?.includes('not found') || error.message?.includes('No user')) {
-      throw { code: 'auth/user-not-found' };
-    }
-    throw { code: 'auth/unknown', message: error.message };
-  }
-  const uid = data.user?.id;
-  if (!uid) throw { code: 'auth/user-not-found' };
-  return { uid, username: username.trim() };
+  const cred = await signInWithEmailAndPassword(auth, email, password);
+  return { uid: cred.user.uid, username: username.trim() };
 }
 
 export async function cloudLogout(): Promise<void> {
-  await supabase.auth.signOut();
+  await signOut(auth);
 }
 
 export function cloudOnAuthChange(callback: (user: { uid: string; username: string } | null) => void): () => void {
-  // Kontrollo sesionin ekzistues menjëherë
-  supabase.auth.getSession().then(({ data }) => {
-    if (data.session?.user) {
-      const uid = data.session.user.id;
-      const email = data.session.user.email || '';
-      const username = email.replace('@intal.app', '');
-      callback({ uid, username });
+  return onAuthStateChanged(auth, (fbUser) => {
+    if (fbUser) {
+      const username = (fbUser.email || '').replace('@intal.app', '');
+      callback({ uid: fbUser.uid, username });
     } else {
-      // Fallback: kontrollo sesionin lokal (për përdoruesit ekzistues)
+      // Fallback: sesion lokal ekzistues
       try {
         const session = JSON.parse(localStorage.getItem('intal_session_v2') || 'null');
         if (session?.id && session?.username) callback({ uid: session.id, username: session.username });
@@ -72,19 +55,6 @@ export function cloudOnAuthChange(callback: (user: { uid: string; username: stri
       } catch { callback(null); }
     }
   });
-
-  // Dëgjo ndryshimet e mëtejshme
-  const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-    if (session?.user) {
-      const uid = session.user.id;
-      const email = session.user.email || '';
-      const username = email.replace('@intal.app', '');
-      callback({ uid, username });
-    }
-    // Nuk thirrim callback(null) këtu — logout e menaxhon App.tsx
-  });
-
-  return () => subscription.unsubscribe();
 }
 
 // ─── Data (chunks: max 400 rekorde / dokument për limitin 1MB) ───────────────
