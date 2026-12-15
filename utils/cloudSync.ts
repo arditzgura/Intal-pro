@@ -16,7 +16,8 @@ import { supabase } from '../src/lib/supabase';
 
 // Email virtual nga username (Supabase kërkon email format)
 function toEmail(username: string): string {
-  return `${username.toLowerCase().trim()}@intal.app`;
+  const u = username.toLowerCase().trim();
+  return u.includes('@') ? u : `${u}@intal.app`;
 }
 
 export async function cloudRegister(username: string, password: string): Promise<{ uid: string; username: string }> {
