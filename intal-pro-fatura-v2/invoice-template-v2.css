@@ -56,11 +56,12 @@
 /* ---------- Koka ---------- */
 .iv2-header {
   background: var(--iv2-red); color: #FFFFFF;
-  padding: 26px 40px 20px;
+  height: 93px;
+  padding: 0 40px 20px;
   display: flex; justify-content: space-between; align-items: flex-end;
   position: relative;
 }
-.iv2-logo { width: 150px; height: auto; display: block; }
+.iv2-logo { width: 150px; height: 75px; display: block; align-self: flex-start; margin-top: 8px; }
 .iv2-title { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .iv2-title h1 {
   margin: 0; font-family: var(--iv2-display); font-weight: 800;
@@ -72,7 +73,7 @@
   background: var(--iv2-red-deep); color: #FFFFFF;
   padding: 7px 40px;
   display: flex; justify-content: space-between; align-items: center;
-  font-size: 10.5px; font-weight: 600; position: relative;
+  font-size: 12.5px; font-weight: 600; position: relative;
 }
 .iv2-strip-right { display: flex; align-items: center; gap: 14px; }
 .iv2-strip-sep { width: 1px; height: 11px; background: rgba(255,255,255,0.5); }
@@ -81,6 +82,7 @@
 .iv2-body {
   flex-grow: 1; padding: 0 40px;
   display: flex; flex-direction: column; position: relative;
+  background-color: #E8E7E72E;
 }
 .iv2-rule { height: 1px; background: var(--iv2-line); margin-top: 26px; }
 
@@ -142,9 +144,11 @@
   display: flex; justify-content: space-between; align-items: center;
   height: 30px; padding: 0 6px; line-height: 1;
   border-bottom: 1px solid var(--iv2-line);
+  background-color: #FFFCFC;
 }
+.iv2-trow.sum { border-bottom: 0; }
 .iv2-trow.paid { border-bottom: 0; }
-.iv2-trow .k { font-size: 12px; letter-spacing: 0.14em; }
+.iv2-trow .k { font-size: 13px; letter-spacing: 0.14em; }
 .iv2-trow .v { font-size: 16px; }
 .iv2-trow.sum     .k { font-weight: 700; color: var(--iv2-graphite); }
 .iv2-trow.sum     .v { font-weight: 600; color: var(--iv2-ink); }
@@ -166,7 +170,7 @@
 .iv2-page.is-paid .iv2-due-box {
   background: var(--iv2-paid-bg); color: var(--iv2-paid-text);
   border: 1px solid var(--iv2-paid-border); border-radius: 10px;
-  min-width: 140px; align-items: center; gap: 2px;
+  min-width: 140px; min-height: 51px; align-items: center; gap: 2px;
 }
 .iv2-page.is-paid .iv2-due-box .iv2-due-label { font-size: 10px; line-height: 1; }
 .iv2-page.is-paid .iv2-due-box .iv2-due-value { line-height: 1.2; }

@@ -1,0 +1,102 @@
+/* ==========================================================================
+   INTAL PRO – Fatura e printerit termik 80mm ("Intal 80mm")
+   Vetëm e zezë mbi të bardhë (printer termik). Klasat me prefiks .r80-
+   ========================================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Schibsted+Grotesk:wght@700;800&display=swap");
+
+.r80 {
+  --r80-display: "Schibsted Grotesk", Arial, sans-serif;
+  --r80-sans: "Instrument Sans", Arial, sans-serif;
+  --r80-cols: minmax(0, 1fr) 34px 46px 64px; /* ARTIKULLI | SASIA | ÇMIMI | SHUMA */
+
+  width: 302px;              /* 80mm në 96 dpi */
+  box-sizing: border-box;
+  padding: 18px 16px;        /* zona e printueshme ~72mm */
+  display: flex;
+  flex-direction: column;
+  background: #FFFFFF;
+  color: #000000;
+  font-family: var(--r80-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.r80 *, .r80 *::before, .r80 *::after { box-sizing: border-box; }
+
+/* ---------- Koka ---------- */
+.r80-head { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.r80-logo { width: 92px; height: 46px; display: block; object-fit: contain; }
+.r80-company { display: flex; flex-direction: column; gap: 2px; font-size: 9.5px; line-height: 12px; }
+.r80-company .web { font-weight: 600; }
+
+.r80-rule-2 { height: 2px; background: #000000; }
+.r80-head + .r80-rule-2 { margin: 12px 0 9px; }
+
+.r80-meta { display: flex; justify-content: space-between; align-items: baseline; }
+.r80-meta > div { display: flex; align-items: baseline; gap: 5px; }
+.r80-meta .k { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; }
+.r80-meta .nr { font-family: var(--r80-display); font-size: 13px; font-weight: 800; }
+.r80-meta .date { font-size: 12px; font-weight: 600; }
+
+.r80-client { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 10px; }
+.r80-client-left { display: flex; flex-direction: column; gap: 2px; }
+.r80-client-label { font-size: 8.5px; font-weight: 700; letter-spacing: 0.16em; }
+.r80-client-name { font-size: 14px; font-weight: 700; }
+.r80-client-city { font-size: 12px; font-weight: 400; }
+.r80-points { display: flex; align-items: baseline; gap: 4px; padding-bottom: 1px; }
+.r80-points .k { font-size: 9.5px; font-weight: 700; letter-spacing: 0.16em; }
+.r80-points .v { font-family: var(--r80-display); font-size: 11px; font-weight: 800; }
+
+/* ---------- Artikujt ---------- */
+.r80-thead {
+  display: grid; grid-template-columns: var(--r80-cols); column-gap: 4px;
+  margin-top: 12px; padding: 5px 0;
+  border-top: 1px solid #000000; border-bottom: 1px solid #000000;
+  font-size: 7.5px; font-weight: 700; letter-spacing: 0.12em;
+}
+.r80-items { display: flex; flex-direction: column; padding: 2px 0; }
+.r80-row {
+  display: grid; grid-template-columns: var(--r80-cols); column-gap: 4px;
+  align-items: start;          /* numrat në nivel me rreshtin e parë të emrit */
+  padding: 5px 0;
+  border-bottom: 1px dotted #000000;
+  font-size: 10.5px; line-height: 13px;
+  break-inside: avoid;
+}
+.r80-row:last-child { border-bottom: 0; }
+.r80-row .name { font-weight: 700; overflow-wrap: anywhere; } /* emri i gjatë kalon në rreshtin e dytë */
+.r80-thead .num, .r80-row .num { text-align: right; }
+.r80-row .total { font-weight: 700; white-space: nowrap; }
+
+/* ---------- Totalet ---------- */
+.r80-totals { display: flex; flex-direction: column; gap: 4px; padding: 9px 0 8px; }
+.r80-trow { display: flex; justify-content: space-between; align-items: baseline; }
+.r80-trow .k { font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; }
+.r80-trow .v { font-size: 12px; font-weight: 600; }
+.r80-rule-1 { height: 1px; background: #000000; margin-top: 3px; }
+.r80-trow.due { padding-top: 3px; }
+.r80-trow.due .k { font-size: 12px; font-weight: 800; }
+.r80-trow.due .v { font-family: var(--r80-display); font-size: 20px; font-weight: 800; }
+
+.r80-status {
+  display: flex; justify-content: center; align-items: center; gap: 8px;
+  border: 1.5px solid #000000; padding: 7px 0; margin-top: 4px;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.22em;
+}
+.r80-status .icon { font-size: 12px; letter-spacing: 0; }
+
+/* ---------- Fundi ---------- */
+.r80-foot {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  margin-top: 14px; padding-top: 10px; border-top: 1px dashed #000000; text-align: center;
+}
+.r80-foot strong { font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; }
+.r80-foot span { font-size: 9px; }
+
+/* ---------- Printimi ---------- */
+@media print {
+  @page { size: 80mm auto; margin: 0; }
+  html, body { margin: 0; padding: 0; background: #FFFFFF; }
+  .r80 { width: 80mm; }
+}

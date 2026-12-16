@@ -1,0 +1,309 @@
+<!doctype html><html lang="sq"><head><meta charset="utf-8"><title>Fatura 80mm – Preview</title>
+<style>/* ==========================================================================
+   INTAL PRO – Fatura e printerit termik 80mm ("Intal 80mm")
+   Vetëm e zezë mbi të bardhë (printer termik). Klasat me prefiks .r80-
+   ========================================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Schibsted+Grotesk:wght@700;800&display=swap");
+
+.r80 {
+  --r80-display: "Schibsted Grotesk", Arial, sans-serif;
+  --r80-sans: "Instrument Sans", Arial, sans-serif;
+  --r80-cols: minmax(0, 1fr) 34px 46px 64px; /* ARTIKULLI | SASIA | ÇMIMI | SHUMA */
+
+  width: 302px;              /* 80mm në 96 dpi */
+  box-sizing: border-box;
+  padding: 18px 16px;        /* zona e printueshme ~72mm */
+  display: flex;
+  flex-direction: column;
+  background: #FFFFFF;
+  color: #000000;
+  font-family: var(--r80-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.r80 *, .r80 *::before, .r80 *::after { box-sizing: border-box; }
+
+/* ---------- Koka ---------- */
+.r80-head { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.r80-logo { width: 92px; height: 46px; display: block; object-fit: contain; }
+.r80-company { display: flex; flex-direction: column; gap: 2px; font-size: 9.5px; line-height: 12px; }
+.r80-company .web { font-weight: 600; }
+
+.r80-rule-2 { height: 2px; background: #000000; }
+.r80-head + .r80-rule-2 { margin: 12px 0 9px; }
+
+.r80-meta { display: flex; justify-content: space-between; align-items: baseline; }
+.r80-meta > div { display: flex; align-items: baseline; gap: 5px; }
+.r80-meta .k { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; }
+.r80-meta .nr { font-family: var(--r80-display); font-size: 13px; font-weight: 800; }
+.r80-meta .date { font-size: 12px; font-weight: 600; }
+
+.r80-client { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 10px; }
+.r80-client-left { display: flex; flex-direction: column; gap: 2px; }
+.r80-client-label { font-size: 8.5px; font-weight: 700; letter-spacing: 0.16em; }
+.r80-client-name { font-size: 14px; font-weight: 700; }
+.r80-client-city { font-size: 12px; font-weight: 400; }
+.r80-points { display: flex; align-items: baseline; gap: 4px; padding-bottom: 1px; }
+.r80-points .k { font-size: 9.5px; font-weight: 700; letter-spacing: 0.16em; }
+.r80-points .v { font-family: var(--r80-display); font-size: 11px; font-weight: 800; }
+
+/* ---------- Artikujt ---------- */
+.r80-thead {
+  display: grid; grid-template-columns: var(--r80-cols); column-gap: 4px;
+  margin-top: 12px; padding: 5px 0;
+  border-top: 1px solid #000000; border-bottom: 1px solid #000000;
+  font-size: 7.5px; font-weight: 700; letter-spacing: 0.12em;
+}
+.r80-items { display: flex; flex-direction: column; padding: 2px 0; }
+.r80-row {
+  display: grid; grid-template-columns: var(--r80-cols); column-gap: 4px;
+  align-items: start;          /* numrat në nivel me rreshtin e parë të emrit */
+  padding: 5px 0;
+  border-bottom: 1px dotted #000000;
+  font-size: 10.5px; line-height: 13px;
+  break-inside: avoid;
+}
+.r80-row:last-child { border-bottom: 0; }
+.r80-row .name { font-weight: 700; overflow-wrap: anywhere; } /* emri i gjatë kalon në rreshtin e dytë */
+.r80-thead .num, .r80-row .num { text-align: right; }
+.r80-row .total { font-weight: 700; white-space: nowrap; }
+
+/* ---------- Totalet ---------- */
+.r80-totals { display: flex; flex-direction: column; gap: 4px; padding: 9px 0 8px; }
+.r80-trow { display: flex; justify-content: space-between; align-items: baseline; }
+.r80-trow .k { font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; }
+.r80-trow .v { font-size: 12px; font-weight: 600; }
+.r80-rule-1 { height: 1px; background: #000000; margin-top: 3px; }
+.r80-trow.due { padding-top: 3px; }
+.r80-trow.due .k { font-size: 12px; font-weight: 800; }
+.r80-trow.due .v { font-family: var(--r80-display); font-size: 20px; font-weight: 800; }
+
+.r80-status {
+  display: flex; justify-content: center; align-items: center; gap: 8px;
+  border: 1.5px solid #000000; padding: 7px 0; margin-top: 4px;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.22em;
+}
+.r80-status .icon { font-size: 12px; letter-spacing: 0; }
+
+/* ---------- Fundi ---------- */
+.r80-foot {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  margin-top: 14px; padding-top: 10px; border-top: 1px dashed #000000; text-align: center;
+}
+.r80-foot strong { font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; }
+.r80-foot span { font-size: 9px; }
+
+/* ---------- Printimi ---------- */
+@media print {
+  @page { size: 80mm auto; margin: 0; }
+  html, body { margin: 0; padding: 0; background: #FFFFFF; }
+  .r80 { width: 80mm; }
+}
+
+body{margin:0;background:#E9E6E2;display:flex;gap:40px;justify-content:center;align-items:flex-start;padding:32px;font-family:system-ui}
+.pv{display:flex;flex-direction:column;gap:10px}.pv p{margin:0;font:600 13px system-ui;color:#444}
+.r80{box-shadow:0 2px 12px rgba(0,0,0,.12)}
+@media print{body{display:block;padding:0;background:#fff}.pv p{display:none}.r80{box-shadow:none;break-after:page}}
+</style></head><body>
+<div class="pv"><p>1 · Pa gjendje të mëparshme</p>
+<div class="r80">
+  <div class="r80-head">
+    <img class="r80-logo" src="assets/intal-logo-black.png" alt="Intal Underwear">
+    <div class="r80-company">
+      <span>Rr. &quot;5 Maji&quot; Tregu Industrial, Tiranë, Shqipëri</span>
+      <span>Tel: +355 69 27 76 636</span>
+      <span class="web">www.intalal.com</span>
+    </div>
+  </div>
+
+  <div class="r80-rule-2"></div>
+
+  <div class="r80-meta">
+    <div><span class="k">FATURË NR.</span><span class="nr">4005</span></div>
+    <div><span class="k">DATA</span><span class="date">16/12/2026</span></div>
+  </div>
+
+  <div class="r80-client">
+    <div class="r80-client-left">
+      <span class="r80-client-label">KLIENTI</span>
+      <span class="r80-client-name">JONA <span class="r80-client-city">· Tiranë</span></span>
+    </div>
+    <div class="r80-points"><span class="k">PIKË</span><span class="v">2,619</span></div>
+  </div>
+
+  <div class="r80-thead">
+    <span>ARTIKULLI</span><span class="num">SASIA</span><span class="num">ÇMIMI</span><span class="num">SHUMA</span>
+  </div>
+  <div class="r80-items">
+    <div class="r80-row">
+      <span class="name">KANATJERE CRZ 8</span>
+      <span class="num">12</span>
+      <span class="num">280</span>
+      <span class="num total">3,360 L</span>
+    </div>
+    <div class="r80-row">
+      <span class="name">KANATJERE INTIMO LESHI 880/896</span>
+      <span class="num">6</span>
+      <span class="num">500</span>
+      <span class="num total">3,000 L</span>
+    </div>
+    <div class="r80-row">
+      <span class="name">FANELLA LESHI INTIMO 898/864</span>
+      <span class="num">8</span>
+      <span class="num">700</span>
+      <span class="num total">5,600 L</span>
+    </div>
+  </div>
+
+  <div class="r80-rule-2"></div>
+
+  <div class="r80-totals">
+    <div class="r80-trow"><span class="k">GJITHËSEJ</span><span class="v">11,960 L</span></div>
+    <div class="r80-trow"><span class="k">PAGUAR</span><span class="v">5,000 L</span></div>
+    <div class="r80-rule-1"></div>
+    <div class="r80-trow due"><span class="k">MBETJA</span><span class="v">6,960 L</span></div>
+  </div>
+
+  <div class="r80-status">
+    <span class="icon">✕</span>PA PAGUAR
+  </div>
+
+  <div class="r80-foot">
+    <strong>FALEMINDERIT! JU MIRËPRESIM PËRSËRI!</strong>
+    <span>@intalalbania</span>
+  </div>
+</div></div><div class="pv"><p>2 · Me gjendje të mëparshme</p>
+<div class="r80">
+  <div class="r80-head">
+    <img class="r80-logo" src="assets/intal-logo-black.png" alt="Intal Underwear">
+    <div class="r80-company">
+      <span>Rr. &quot;5 Maji&quot; Tregu Industrial, Tiranë, Shqipëri</span>
+      <span>Tel: +355 69 27 76 636</span>
+      <span class="web">www.intalal.com</span>
+    </div>
+  </div>
+
+  <div class="r80-rule-2"></div>
+
+  <div class="r80-meta">
+    <div><span class="k">FATURË NR.</span><span class="nr">4005</span></div>
+    <div><span class="k">DATA</span><span class="date">16/12/2026</span></div>
+  </div>
+
+  <div class="r80-client">
+    <div class="r80-client-left">
+      <span class="r80-client-label">KLIENTI</span>
+      <span class="r80-client-name">JONA <span class="r80-client-city">· Tiranë</span></span>
+    </div>
+    <div class="r80-points"><span class="k">PIKË</span><span class="v">2,619</span></div>
+  </div>
+
+  <div class="r80-thead">
+    <span>ARTIKULLI</span><span class="num">SASIA</span><span class="num">ÇMIMI</span><span class="num">SHUMA</span>
+  </div>
+  <div class="r80-items">
+    <div class="r80-row">
+      <span class="name">KANATJERE CRZ 8</span>
+      <span class="num">12</span>
+      <span class="num">280</span>
+      <span class="num total">3,360 L</span>
+    </div>
+    <div class="r80-row">
+      <span class="name">KANATJERE INTIMO LESHI 880/896</span>
+      <span class="num">6</span>
+      <span class="num">500</span>
+      <span class="num total">3,000 L</span>
+    </div>
+    <div class="r80-row">
+      <span class="name">FANELLA LESHI INTIMO 898/864</span>
+      <span class="num">8</span>
+      <span class="num">700</span>
+      <span class="num total">5,600 L</span>
+    </div>
+  </div>
+
+  <div class="r80-rule-2"></div>
+
+  <div class="r80-totals">
+    <div class="r80-trow"><span class="k">GJENDJA</span><span class="v">12,930 L</span></div>
+    <div class="r80-trow"><span class="k">GJITHËSEJ</span><span class="v">24,890 L</span></div>
+    <div class="r80-trow"><span class="k">PAGUAR</span><span class="v">11,960 L</span></div>
+    <div class="r80-rule-1"></div>
+    <div class="r80-trow due"><span class="k">MBETJA</span><span class="v">12,930 L</span></div>
+  </div>
+
+  <div class="r80-status">
+    <span class="icon">✕</span>PA PAGUAR
+  </div>
+
+  <div class="r80-foot">
+    <strong>FALEMINDERIT! JU MIRËPRESIM PËRSËRI!</strong>
+    <span>@intalalbania</span>
+  </div>
+</div></div><div class="pv"><p>3 · E paguar plotësisht</p>
+<div class="r80 is-paid">
+  <div class="r80-head">
+    <img class="r80-logo" src="assets/intal-logo-black.png" alt="Intal Underwear">
+    <div class="r80-company">
+      <span>Rr. &quot;5 Maji&quot; Tregu Industrial, Tiranë, Shqipëri</span>
+      <span>Tel: +355 69 27 76 636</span>
+      <span class="web">www.intalal.com</span>
+    </div>
+  </div>
+
+  <div class="r80-rule-2"></div>
+
+  <div class="r80-meta">
+    <div><span class="k">FATURË NR.</span><span class="nr">4005</span></div>
+    <div><span class="k">DATA</span><span class="date">16/12/2026</span></div>
+  </div>
+
+  <div class="r80-client">
+    <div class="r80-client-left">
+      <span class="r80-client-label">KLIENTI</span>
+      <span class="r80-client-name">JONA <span class="r80-client-city">· Tiranë</span></span>
+    </div>
+    <div class="r80-points"><span class="k">PIKË</span><span class="v">2,619</span></div>
+  </div>
+
+  <div class="r80-thead">
+    <span>ARTIKULLI</span><span class="num">SASIA</span><span class="num">ÇMIMI</span><span class="num">SHUMA</span>
+  </div>
+  <div class="r80-items">
+    <div class="r80-row">
+      <span class="name">KANATJERE CRZ 8</span>
+      <span class="num">12</span>
+      <span class="num">280</span>
+      <span class="num total">3,360 L</span>
+    </div>
+    <div class="r80-row">
+      <span class="name">KANATJERE INTIMO LESHI 880/896</span>
+      <span class="num">6</span>
+      <span class="num">500</span>
+      <span class="num total">3,000 L</span>
+    </div>
+    <div class="r80-row">
+      <span class="name">FANELLA LESHI INTIMO 898/864</span>
+      <span class="num">8</span>
+      <span class="num">700</span>
+      <span class="num total">5,600 L</span>
+    </div>
+  </div>
+
+  <div class="r80-rule-2"></div>
+
+  <div class="r80-totals">
+    <div class="r80-trow"><span class="k">GJITHËSEJ</span><span class="v">24,890 L</span></div>
+  </div>
+
+  <div class="r80-status">
+    <span class="icon">✓</span>PAGUAR
+  </div>
+
+  <div class="r80-foot">
+    <strong>FALEMINDERIT! JU MIRËPRESIM PËRSËRI!</strong>
+    <span>@intalalbania</span>
+  </div>
+</div></div></body></html>
