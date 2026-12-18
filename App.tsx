@@ -40,6 +40,8 @@ import SettingsPanel   from './components/SettingsPanel';
 import StockEntryManager   from './components/StockEntryManager';
 import StockEntryGenerator from './components/StockEntryGenerator';
 import ClientProfile   from './components/ClientProfile';
+import './components/ClientProfile.css';
+import './components/PageUI.css';
 import ItemProfile     from './components/ItemProfile';
 import StockEntryPreview from './components/StockEntryPreview';
 import AuthScreen      from './components/AuthScreen';
@@ -866,6 +868,7 @@ const App: React.FC = () => {
 
   const username = session.user.username || 'Përdoruesi';
   const isAdmin = username === 'arditzgura';
+  const pgScreen = currentView === 'stock-entries' || currentView === 'arka' || currentView === 'settings';
   const showGlobalBack = currentView !== 'dashboard' || selectedProfileClient || selectedProfileItem || previewInvoice || previewStockEntry;
 
   const navItems = [
@@ -917,11 +920,11 @@ const App: React.FC = () => {
       </aside>
 
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
-        <header className="bg-slate-900 lg:bg-white text-white lg:text-slate-900 p-4 border-b border-slate-200 flex justify-between items-center shrink-0 z-50">
+        <header className={pgScreen ? 'pgh bg-slate-900 lg:bg-white text-white lg:text-slate-900 p-4 flex justify-between items-center shrink-0 z-50' : 'bg-slate-900 lg:bg-white text-white lg:text-slate-900 p-4 border-b border-slate-200 flex justify-between items-center shrink-0 z-50'}>
           <div className="flex items-center gap-4">
             {showGlobalBack && (
-              <button onClick={handleGoBack} className="flex items-center gap-2 bg-slate-100 lg:bg-slate-900 text-slate-600 lg:text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-md">
-                <ArrowLeft size={16} strokeWidth={3}/> Kthehu
+              <button onClick={handleGoBack} className={pgScreen ? 'pgh-back' : 'flex items-center gap-2 bg-slate-100 lg:bg-slate-900 text-slate-600 lg:text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-md'}>
+                <ArrowLeft size={16} strokeWidth={pgScreen ? 1.8 : 3}/> Kthehu
               </button>
             )}
             <div className="lg:hidden flex items-center gap-2">
@@ -936,10 +939,10 @@ const App: React.FC = () => {
                 <span className="text-[9px] font-black uppercase tracking-widest hidden sm:inline">Offline</span>
               </div>
             )}
-            <div className="hidden lg:flex items-center gap-3">
+            <div className={pgScreen ? 'pgh-right' : 'hidden lg:flex items-center gap-3'}>
               {/* Treguesi i ruajtjes automatike */}
               {saveIndicator !== 'idle' && (
-                <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${saveIndicator === 'saved' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-amber-50 text-amber-600 border border-amber-200'}`}>
+                <div className={pgScreen ? `pgh-saved${saveIndicator === 'saving' ? ' saving' : ''}` : `flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${saveIndicator === 'saved' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' : 'bg-amber-50 text-amber-600 border border-amber-200'}`}>
                   {saveIndicator === 'saving' ? (
                     <><Loader2 size={11} className="animate-spin"/> Duke ruajtur...</>
                   ) : (
@@ -952,27 +955,34 @@ const App: React.FC = () => {
                   <button
                     onClick={async () => { await clearFileHandle(); setFileSyncActive(false); }}
                     title="Backup automatik aktiv — klik për ta çaktivizuar"
-                    className="flex items-center gap-1.5 px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-300 rounded-xl transition-all text-[9px] font-black uppercase tracking-widest hover:bg-emerald-100">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse inline-block"/>  Auto-Ruajtje ON
+                    className={pgScreen ? 'pgh-auto on' : 'flex items-center gap-1.5 px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-300 rounded-xl transition-all text-[9px] font-black uppercase tracking-widest hover:bg-emerald-100'}>
+                    <span className={pgScreen ? 'dot' : 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse inline-block'}/>  Auto-Ruajtje ON
                   </button>
                 ) : (
                   <button
                     onClick={async () => { const ok = await pickSaveFile(); setFileSyncActive(ok); }}
                     title="Aktivizo ruajtjen automatike në skedar"
-                    className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-emerald-50 text-slate-500 hover:text-emerald-700 border border-transparent hover:border-emerald-300 rounded-xl transition-all text-[9px] font-black uppercase tracking-widest">
-                    <span className="w-2 h-2 rounded-full bg-slate-300 inline-block"/> Auto-Ruajtje
+                    className={pgScreen ? 'pgh-auto' : 'flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-emerald-50 text-slate-500 hover:text-emerald-700 border border-transparent hover:border-emerald-300 rounded-xl transition-all text-[9px] font-black uppercase tracking-widest'}>
+                    <span className={pgScreen ? 'dot' : 'w-2 h-2 rounded-full bg-slate-300 inline-block'}/> Auto-Ruajtje
                   </button>
                 )
               )}
               <button onClick={() => doBackup(false)} title="Eksporto Backup JSON"
-                className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-600 rounded-xl transition-all text-[9px] font-black uppercase tracking-widest border border-transparent hover:border-blue-200">
-                <Download size={14}/> Backup
+                className={pgScreen ? 'pgh-btn' : 'flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-blue-600 rounded-xl transition-all text-[9px] font-black uppercase tracking-widest border border-transparent hover:border-blue-200'}>
+                <Download size={pgScreen ? 15 : 14} strokeWidth={pgScreen ? 1.8 : 2}/> Backup
               </button>
-              <div className="text-right">
-                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-0.5">I kyçur si</p>
-                <p className="text-sm font-black text-slate-800 uppercase tracking-tighter">{username}</p>
-              </div>
-              <button onClick={handleLogout} title="Dil" className="p-2 text-slate-400 hover:text-rose-500 rounded-xl hover:bg-rose-50 transition-all">
+              {pgScreen ? (
+                <div className="pgh-user">
+                  <small>I kyçur si</small>
+                  <span>{username}</span>
+                </div>
+              ) : (
+                <div className="text-right">
+                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-0.5">I kyçur si</p>
+                  <p className="text-sm font-black text-slate-800 uppercase tracking-tighter">{username}</p>
+                </div>
+              )}
+              <button onClick={handleLogout} title="Dil" aria-label="Dil nga llogaria" className={pgScreen ? 'pgh-logout' : 'p-2 text-slate-400 hover:text-rose-500 rounded-xl hover:bg-rose-50 transition-all'}>
                 <LogOut size={18}/>
               </button>
             </div>
@@ -980,14 +990,14 @@ const App: React.FC = () => {
           <button onClick={() => setIsMobileMenuOpen(true)} className="lg:hidden p-2"><Menu/></button>
         </header>
 
-        <main ref={mainRef} className="flex-1 overflow-y-auto p-3 md:p-8 lg:p-12">
+        <main ref={mainRef} className={`flex-1 overflow-y-auto p-3 md:p-8 lg:p-12${pgScreen ? ' bg-[#FAF8F5]' : ''}`}>
           <div className="max-w-7xl mx-auto space-y-4 md:space-y-8">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <h2 className="text-2xl md:text-3xl font-black text-slate-800 tracking-tight">
+                <h2 className={pgScreen ? 'pg-title' : 'text-2xl md:text-3xl font-black text-slate-800 tracking-tight'}>
                   {navItems.find(n => n.id === currentView)?.label || (currentView==='new-stock-entry' ? 'Detajet e Fletëhyrjes' : currentView==='admin' ? 'Admin' : '')}
                 </h2>
-                <p className="text-slate-400 text-xs md:text-sm font-medium">Sistemi i Menaxhimit për {config.name}</p>
+                <p className={pgScreen ? 'pg-sub' : 'text-slate-400 text-xs md:text-sm font-medium'}>Sistemi i Menaxhimit për {config.name}</p>
               </div>
             </div>
 

@@ -1,0 +1,84 @@
+/* Flethyrje – shtesa mbi stilet e përbashkëta (.cp-* nga ClientProfile.css dhe .pg-* nga PageUI.css) */
+
+.se-hero { background: #1C1A1A; color: #fff; padding: clamp(20px, 3vw, 32px); display: flex; flex-direction: column; gap: 24px; }
+.se-hero-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+.se-hero-title { margin: 0; display: flex; align-items: center; gap: 10px; font-family: var(--cp-display); font-weight: 700; font-size: 24px; line-height: 30px; letter-spacing: -0.01em; }
+.se-hero-title svg { color: var(--cp-gold); flex: none; }
+.se-hero-sub { display: block; padding-left: 32px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; color: #A39C97; text-transform: uppercase; }
+.se-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.se-btn-excel, .se-btn-new {
+  height: 48px; display: flex; align-items: center; gap: 10px; white-space: nowrap;
+  font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.se-btn-excel { padding: 0 18px; border: 1px solid #6FB88F; background: transparent; color: #8FD3AC; }
+.se-btn-excel:hover { background: #2A2727; }
+.se-btn-new { padding: 0 22px; border: 0; background: #fff; color: var(--cp-ink); }
+.se-btn-new:hover { filter: brightness(.88); }
+
+.se-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
+.se-stat { padding: 20px 24px; border: 1px solid var(--cp-dark-line); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.se-stat-label { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; color: #A39C97; text-transform: uppercase; }
+.se-stat-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.se-stat-num { font-family: var(--cp-display); font-weight: 700; font-size: 36px; line-height: 40px; letter-spacing: -0.015em; font-variant-numeric: proportional-nums; overflow-wrap: anywhere; }
+.se-stat-unit { font-size: 14px; font-weight: 600; color: #A39C97; }
+.se-stat.green .se-stat-label, .se-stat.green .se-stat-num { color: #8FD3AC; }
+.se-stat.gold .se-stat-label, .se-stat.gold .se-stat-num { color: var(--cp-gold); }
+
+.se-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 20px; border-top: 1px solid var(--cp-dark-line); }
+.se-chips-label { display: flex; align-items: center; gap: 6px; margin-right: 6px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; color: #A39C97; text-transform: uppercase; }
+.se-chip {
+  height: 36px; padding: 0 14px; border: 1px solid #141413; border-radius: 1px; background: transparent; color: var(--cp-line);
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.se-chip:hover { border-color: var(--cp-muted); }
+.se-chip[aria-pressed="true"] { background: #fff; color: var(--cp-ink); }
+.se-chip span { opacity: .7; }
+
+.se-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.se-controls-left { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.se-search { width: 280px; max-width: 100%; }
+.se-controls .cp-seg button { height: 42px; }
+
+.se-icon-box {
+  flex: none; width: 48px; height: 48px; border: 1px solid var(--cp-line); background: var(--cp-bg);
+  display: grid; place-items: center; color: var(--cp-ink);
+}
+.se-row-id { display: flex; align-items: center; gap: 16px; }
+.se-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.se-row-top { display: flex; align-items: baseline; gap: 10px; font-size: 13px; line-height: 18px; }
+.se-row-date { color: var(--cp-muted); font-weight: 400; }
+.se-row-origin { display: flex; align-items: center; gap: 10px; font-size: 17px; line-height: 24px; font-weight: 600; text-transform: uppercase; }
+.se-row-sub { font-size: 13px; line-height: 18px; font-weight: 400; color: var(--cp-muted); }
+.se-money { font-size: 17px; font-weight: 600; }
+.se-profit { display: inline-block; padding: 4px 10px; border: 1px solid var(--cp-amber-line); background: #FBF6EA; color: var(--cp-amber); font-size: 17px; line-height: 24px; font-weight: 600; }
+.se-table { min-width: 860px; }
+.se-table.wide { min-width: 760px; }
+
+.se-bar { display: block; width: 140px; height: 6px; background: var(--cp-stone); }
+.se-bar > span { display: block; height: 6px; background: var(--cp-ink); }
+.se-sortbar { display: flex; align-items: center; gap: 12px; }
+
+.se-footer {
+  position: sticky; bottom: 0; z-index: 20;
+  margin: 0 -12px -12px; background: var(--cp-paper); border-top: 1px solid var(--cp-ink);
+}
+.se-footer-in {
+  max-width: 1280px; margin: 0 auto; padding: 14px clamp(16px, 4vw, 40px);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px;
+}
+.se-footer-id { display: flex; align-items: center; gap: 14px; margin-right: auto; }
+.se-footer-icon { flex: none; width: 44px; height: 44px; border: 1px solid var(--cp-line); background: var(--cp-bg); display: grid; place-items: center; }
+.se-footer-id div { display: flex; flex-direction: column; }
+.se-footer-id small { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; color: var(--cp-muted); text-transform: uppercase; }
+.se-footer-id span { font-size: 14px; line-height: 20px; }
+.se-total { display: flex; flex-direction: column; align-items: flex-end; }
+.se-total small { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; color: var(--cp-muted); text-transform: uppercase; }
+.se-total span { font-size: 22px; line-height: 28px; font-weight: 600; }
+.se-total.green small, .se-total.green span { color: var(--cp-green); }
+.se-total.amber { padding-left: 32px; border-left: 1px solid var(--cp-line); }
+.se-total.amber small, .se-total.amber span { color: var(--cp-amber); }
+
+@media (min-width: 768px)  { .se-footer { margin: 0 -32px -32px; } }
+@media (min-width: 1024px) { .se-footer { margin: 0 -48px -48px; } }
+@media (max-width: 640px) { .se-total.amber { padding-left: 0; border-left: 0; } .se-total { align-items: flex-start; } }

@@ -1,0 +1,44 @@
+/* Arka – shtesa mbi stilet e përbashkëta (.cp-* nga ClientProfile.css dhe .pg-* nga PageUI.css) */
+
+.ar-neg-label { color: var(--cp-neg) !important; }
+.ar-neg-dark { color: #FF8F87; }
+.ar-filters { display: flex; flex-direction: column; gap: 12px; }
+.ar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ar-row .ar-new { margin-left: auto; }
+.ar-search { flex: 1 1 280px; max-width: 420px; }
+.ar-count { padding: 2px 12px; border: 1px solid var(--cp-line); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+.ar-selected {
+  min-height: 44px; padding: 0 8px 0 14px; border: 1px solid var(--cp-line); background: var(--cp-paper);
+  display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.ar-selected b { font-size: 15px; color: var(--cp-neg); font-weight: 600; letter-spacing: 0; }
+.ar-th-btn { text-align: left; }
+.ar-table { min-width: 680px; }
+.ar-table .chip-cell .pg-chip { width: 86px; }
+.ar-desc { display: flex; flex-direction: column; }
+.ar-desc b { font-size: 15px; line-height: 22px; font-weight: 600; }
+.ar-desc small { font-size: 13px; line-height: 18px; color: var(--cp-muted); font-weight: 400; }
+.ar-amount { display: flex; flex-direction: column; align-items: flex-end; }
+.ar-amount b { font-size: 17px; line-height: 24px; font-weight: 600; color: var(--cp-neg); }
+.ar-amount small { font-size: 12px; line-height: 16px; color: var(--cp-muted); }
+.ar-form-head { display: flex; justify-content: space-between; align-items: center; }
+.ar-suggest {
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 60; margin-top: 2px; max-height: 192px; overflow-y: auto;
+  background: var(--cp-paper); border: 1px solid var(--cp-ink);
+}
+.ar-suggest button {
+  width: 100%; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--cp-stone); border-radius: 0; background: var(--cp-paper);
+  text-align: left; font-size: 15px; font-weight: 600; color: var(--cp-ink);
+}
+.ar-suggest button:last-child { border-bottom: 0; }
+.ar-suggest button:hover { background: var(--cp-stone); }
+.ar-status { padding: 10px 14px; border: 1px solid var(--cp-green-line); background: var(--cp-green-bg); color: var(--cp-green); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.ar-status.partial { border-color: #F0B8B1; background: #FBE9E7; color: var(--cp-neg); }
+.ar-modal { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(28, 26, 26, .55); }
+.ar-modal-box { width: 100%; max-width: 340px; padding: 28px; background: var(--cp-paper); border: 1px solid var(--cp-ink); display: flex; flex-direction: column; gap: 24px; }
+.ar-modal-box p { margin: 0; text-align: center; font-size: 16px; font-weight: 600; }
+.ar-modal-actions { display: flex; gap: 12px; }
+.ar-modal-actions button { flex: 1; height: 48px; border: 1px solid var(--cp-ink); background: var(--cp-paper); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.ar-modal-actions button:hover { background: var(--cp-stone); }
+.ar-modal-actions button.danger { border-color: var(--cp-neg); background: var(--cp-neg); color: #fff; }
+.ar-modal-actions button.danger:hover { filter: brightness(.88); background: var(--cp-neg); }

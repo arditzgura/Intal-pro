@@ -1,7 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Schibsted+Grotesk:wght@700&display=swap");
 
 /* ClientProfile – stile vetëm për dritaren "Profili i klientit" */
-.cp-wrap {
+.cp-wrap, .pg-wrap {
   --cp-red:        #CB2030;
   --cp-red-deep:   #8F1521;
   --cp-ink:        #1C1A1A;
@@ -25,18 +25,17 @@
   --cp-display: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
   --cp-sans:    "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
 
-  position: fixed; inset: 0; z-index: 150;
-  display: flex; flex-direction: column;
   background: var(--cp-bg); color: var(--cp-ink);
   font-family: var(--cp-sans); font-size: 16px; line-height: 24px;
   font-variant-numeric: tabular-nums;
 }
-.cp-wrap *, .cp-wrap *::before, .cp-wrap *::after { box-sizing: border-box; }
-.cp-wrap button, .cp-wrap input, .cp-wrap textarea { font-family: inherit; color: inherit; border-radius: 2px; }
-.cp-wrap button { cursor: pointer; }
-.cp-wrap input::placeholder, .cp-wrap textarea::placeholder { color: var(--cp-muted); opacity: 1; }
-.cp-wrap :focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
-.cp-wrap button:disabled { opacity: .4; cursor: not-allowed; filter: none !important; }
+.cp-wrap { position: fixed; inset: 0; z-index: 150; display: flex; flex-direction: column; }
+.cp-wrap *, .cp-wrap *::before, .cp-wrap *::after, .pg-wrap *, .pg-wrap *::before, .pg-wrap *::after { box-sizing: border-box; }
+.cp-wrap button, .cp-wrap input, .cp-wrap textarea, .pg-wrap button, .pg-wrap input, .pg-wrap textarea, .pg-wrap select { font-family: inherit; color: inherit; border-radius: 2px; }
+.cp-wrap button, .pg-wrap button { cursor: pointer; }
+.cp-wrap input::placeholder, .cp-wrap textarea::placeholder, .pg-wrap input::placeholder, .pg-wrap textarea::placeholder { color: var(--cp-muted); opacity: 1; }
+.cp-wrap :focus-visible, .pg-wrap :focus-visible { outline: 2px solid var(--cp-ink); outline-offset: 2px; }
+.cp-wrap button:disabled, .pg-wrap button:disabled { opacity: .4; cursor: not-allowed; filter: none !important; }
 
 .cp-scroll { flex: 1; min-height: 0; overflow-y: auto; }
 .cp-main {
