@@ -554,7 +554,7 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
 
                     <td className="l ih-client">
                       <button type="button" className="pg-link" onClick={e => { e.stopPropagation(); onSelectClient(inv); }}>{inv.clientName}</button>
-                      <small><MapPin size={11} strokeWidth={1.8}/> {inv.clientCity || client?.city || '---'}</small>
+                      <span className="c"><MapPin size={12} strokeWidth={1.8}/> {inv.clientCity || client?.city || '---'}</span>
                     </td>
 
                     <td className="ih-num">

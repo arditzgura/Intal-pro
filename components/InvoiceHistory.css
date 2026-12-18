@@ -45,7 +45,9 @@
 .ih-date { color: var(--cp-muted); font-weight: 400; }
 .ih-paid-on { color: var(--cp-green) !important; font-weight: 600 !important; letter-spacing: 0.04em; text-transform: uppercase; }
 .ih-client small { display: flex; align-items: center; gap: 4px; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.04em; }
-.ih-client .pg-link { text-transform: uppercase; text-align: left; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ih-client .c { display: flex; align-items: center; gap: 4px; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--cp-muted); text-transform: uppercase; letter-spacing: 0; }
+.ih-client .c svg { flex: none; }
+.ih-client .pg-link { display: block; text-transform: uppercase; text-align: left; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ih-num { white-space: nowrap; }
 .ih-gold { color: var(--cp-amber); font-weight: 600; }
 .ih-mute { color: var(--cp-line-hover); }
