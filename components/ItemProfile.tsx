@@ -1,8 +1,10 @@
 
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { Item, StockEntry, Invoice, Client } from '../types';
-import { X, Package, ArrowUpCircle, ArrowDownCircle, TrendingUp, DollarSign, Clock, Filter, Landmark, BarChart3, PieChart, Calculator, ArrowUpRight, Search, Trash2, Tag, CheckCircle2, History, Box, Plus, LayoutGrid, ArrowDownWideNarrow, MapPin, Calendar, ArrowLeft, ShoppingCart, FileText, Pencil, Check } from 'lucide-react';
-import MonthPicker from './MonthPicker';
+import { X, Package, ArrowUpCircle, TrendingUp, DollarSign, BarChart3, Search, Trash2, Tag, Box, Plus, MapPin, Calendar, ArrowLeft, ShoppingCart, FileText, Pencil, Check, Users } from 'lucide-react';
+import { normalize } from '../utils/storage';
+import './ClientProfile.css';
+import './ItemProfile.css';
 
 interface Props {
   item: Item;
@@ -43,40 +45,43 @@ const StockCard: React.FC<{ item: Item; computedStock: number; onUpdateItem: (u:
   const isNeg = displayVal < 0;
 
   return (
-    <div className="bg-white p-8 rounded-[40px] border border-slate-100 shadow-sm relative overflow-hidden">
-      <div className="absolute -right-4 -top-4 opacity-5 pointer-events-none"><Package size={80}/></div>
-      <div className="flex items-center justify-between mb-2">
-        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Gjendja (Stock)</p>
+    <div className="cp-card">
+      <div className="ip-card-top">
+        <span className="cp-label"><Package size={16} strokeWidth={1.8} /> GJENDJA (STOCK)</span>
         {!editing && (
-          <button type="button" onClick={startEdit} className="text-slate-400 hover:text-amber-500 p-1.5 rounded-lg border border-slate-200 hover:border-amber-300 hover:bg-amber-50 transition-all">
-            <Pencil size={13}/>
+          <button type="button" className="ip-stock-btn" onClick={startEdit} aria-label="Ndrysho gjendjen">
+            <Pencil size={15} strokeWidth={1.6} />
           </button>
         )}
       </div>
       {editing ? (
-        <div className="flex flex-col gap-3 mt-3">
-          <input autoFocus type="number" value={val} onChange={e => setVal(e.target.value)}
+        <div className="ip-stock-edit">
+          <input autoFocus type="number" className="cp-input" value={val} onChange={e => setVal(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') cancel(); }}
-            className="w-full border-2 border-indigo-400 rounded-xl px-3 py-2 text-2xl font-black outline-none focus:ring-2 focus:ring-indigo-300 text-center" placeholder="0"
+            aria-label="Gjendja e stokut" placeholder="0"
           />
-          <div className="flex gap-2">
-            <button type="button" onClick={save} className="flex-1 bg-emerald-500 text-white py-2 rounded-xl text-[10px] font-black uppercase hover:bg-emerald-600 flex items-center justify-center gap-1"><Check size={13}/> Ruaj</button>
-            <button type="button" onClick={cancel} className="flex-1 bg-slate-200 text-slate-600 py-2 rounded-xl text-[10px] font-black uppercase hover:bg-slate-300 flex items-center justify-center gap-1"><X size={13}/> Anulo</button>
+          <div className="ip-stock-actions">
+            <button type="button" className="ok" onClick={save}><Check size={14} /> RUAJ</button>
+            <button type="button" className="no" onClick={cancel}><X size={14} /> ANULO</button>
           </div>
         </div>
       ) : (
-        <>
-          <p className={`text-4xl font-black tracking-tighter mt-2 ${isNeg ? 'text-rose-500' : 'text-slate-900'}`}>
-            {displayVal.toLocaleString()} <span className="text-sm font-bold opacity-30">{item.unit.toUpperCase()}</span>
-          </p>
-          {item.stock != null && <p className="text-[9px] font-bold text-amber-500 uppercase mt-1">★ Manual</p>}
-        </>
+        <div>
+          <span className="cp-num-row">
+            <span className={`cp-num${isNeg ? ' ip-neg' : ''}`}>{displayVal.toLocaleString()}</span>
+            <span className="cp-unit">{item.unit.toUpperCase()}</span>
+          </span>
+          {item.stock != null && <span className="ip-manual">★ MANUAL</span>}
+        </div>
       )}
     </div>
   );
 };
 
-const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, onUpdateItem, onUpdateStockEntry, onClose, initialTab }) => {
+const ItemProfile: React.FC<Props> = ({ item: itemProp, stockEntries, invoices, clients, onUpdateItem: onUpdateItemProp, onUpdateStockEntry, onClose, initialTab }) => {
+  const [item, setLocalItem] = useState<Item>(itemProp);
+  useEffect(() => { setLocalItem(itemProp); }, [itemProp]);
+  const onUpdateItem = (updated: Item) => { setLocalItem(updated); onUpdateItemProp(updated); };
   const [filterMode, setFilterMode] = useState<'all' | 'today' | 'day' | 'month' | 'year'>('year');
   const [selectedDay, setSelectedDay] = useState(new Date().toLocaleDateString('en-CA'));
   const [selectedMonth, setSelectedMonth] = useState(new Date().toLocaleDateString('en-CA').slice(0, 7));
@@ -93,6 +98,12 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
   const [editRow, setEditRow] = useState<EditStockRow | null>(null);
   const [editingStock, setEditingStock] = useState(false);
   const [stockValue, setStockValue] = useState<string>(item.stock != null ? String(item.stock) : '');
+  const [profError, setProfError] = useState('');
+  const [prefListFilter, setPrefListFilter] = useState('');
+  const [editingPrefClientId, setEditingPrefClientId] = useState<string | null>(null);
+  const [editingPrefValue, setEditingPrefValue] = useState('');
+  const [clientFilter, setClientFilter] = useState('');
+  const [hyrjeYear, setHyrjeYear] = useState<string>('all');
 
   // Llogarit stock nga flethyrjet - shitjet (si në ItemManager)
   const computedStock = useMemo(() => {
@@ -245,12 +256,12 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
 
   const renderChart = () => {
     if (chartData.length === 0) return null;
-    const W = 900, H = 200, PL = 50, PR = 20, PT = 20, PB = 36;
+    const W = 900, H = 260, PL = 50, PR = 20, PT = 28, PB = 36;
     const innerW = W - PL - PR;
     const innerH = H - PT - PB;
     const maxQty = Math.max(...chartData.map(d => d.qty), 1);
     const xStep = innerW / chartData.length;
-    const barW = Math.min(14, xStep - 6);
+    const barW = Math.min(40, xStep * 0.36);
 
     const pts = chartData.map((d, i) => ({
       x: PL + xStep * i + xStep / 2,
@@ -265,26 +276,25 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
     };
 
     return (
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: '180px' }}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Grafik i sasisë së shitur sipas periudhës" style={{ fontFamily: 'inherit' }}>
         {[0, 0.25, 0.5, 0.75, 1].map(t => {
           const y = PT + innerH * (1 - t);
           return <g key={t}>
-            <line x1={PL} y1={y} x2={W - PR} y2={y} stroke="#f1f5f9" strokeWidth="1"/>
-            <text x={PL - 6} y={y + 4} textAnchor="end" fontSize="11" fill="#94a3b8" fontWeight="700">{Math.round(maxQty * t)}</text>
+            <line x1={PL} y1={y} x2={W - PR} y2={y} stroke={t === 0 ? '#1C1A1A' : '#ECE7E0'} strokeWidth="1"/>
+            <text x={PL - 8} y={y + 4} textAnchor="end" fontSize="12" fill="#6E6764">{Math.round(maxQty * t)}</text>
           </g>;
         })}
         {pts.map((p, i) => (
-          <rect key={i} x={p.x - barW/2} y={p.y} width={barW} height={PT + innerH - p.y} rx="4" fill="#e0e7ff"/>
+          <rect key={i} x={p.x - barW/2} y={p.y} width={barW} height={PT + innerH - p.y} fill="#ECE7E0"/>
         ))}
-        <polyline points={pts.map(p=>`${p.x},${p.y}`).join(' ')} fill="none" stroke="#4f46e5" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"/>
+        <polyline points={pts.map(p=>`${p.x},${p.y}`).join(' ')} fill="none" stroke="#1C1A1A" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"/>
         {pts.map((p, i) => (
           <g key={i}>
-            <circle cx={p.x} cy={p.y} r="4" fill="#4f46e5" stroke="white" strokeWidth="2"/>
-            <text x={p.x} y={p.y - 9} textAnchor="middle" fontSize="11" fill="#4f46e5" fontWeight="900">{p.qty}</text>
-            <text x={p.x} y={H - 4} textAnchor="middle" fontSize="10.5" fill="#94a3b8" fontWeight="700">{fmtKey(p.key)}</text>
+            <circle cx={p.x} cy={p.y} r="4.5" fill="#FFFFFF" stroke="#1C1A1A" strokeWidth="2"/>
+            <text x={p.x} y={p.y - 11} textAnchor="middle" fontSize="13" fill="#1C1A1A" fontWeight="600">{p.qty}</text>
+            <text x={p.x} y={H - 10} textAnchor="middle" fontSize="13" fill="#6E6764">{fmtKey(p.key)}</text>
           </g>
         ))}
-        <line x1={PL} y1={PT} x2={PL} y2={PT + innerH} stroke="#e2e8f0" strokeWidth="1"/>
       </svg>
     );
   };
@@ -295,404 +305,486 @@ const ItemProfile: React.FC<Props> = ({ item, stockEntries, invoices, clients, o
     setEditingStock(false);
   };
 
+  // ─── Profili: ruajtja dhe çmimet preferenciale ───────────────────────────
+  const profDirty =
+    profEdit.name !== item.name ||
+    profEdit.unit !== item.unit ||
+    profEdit.price !== String(item.price) ||
+    profEdit.purchasePrice !== String(item.purchasePrice ?? '') ||
+    profEdit.code !== (item.code ?? '');
+
+  const editProf = (patch: Partial<typeof profEdit>) => {
+    setProfEdit(p => ({ ...p, ...patch }));
+    setProfError('');
+    setProfSaved(false);
+  };
+
+  const saveProfile = () => {
+    if (!profDirty) return;
+    if (!profEdit.name.trim()) { setProfError('Emri i artikullit mungon.'); return; }
+    if (!(Number(profEdit.price) > 0)) { setProfError('Çmimi i shitjes mungon.'); return; }
+    const updated: Item = {
+      ...item,
+      name: profEdit.name.trim(),
+      unit: profEdit.unit.trim() || item.unit,
+      price: Number(profEdit.price),
+      purchasePrice: profEdit.purchasePrice !== '' ? Number(profEdit.purchasePrice) : undefined,
+      code: profEdit.code.trim() || undefined,
+    };
+    onUpdateItem(updated);
+    setProfEdit({ name: updated.name, unit: updated.unit, price: String(updated.price), purchasePrice: String(updated.purchasePrice ?? ''), code: updated.code ?? '' });
+    setProfError('');
+    setProfSaved(true);
+    setTimeout(() => setProfSaved(false), 2000);
+  };
+
+  const profPriceNum = Number(profEdit.price);
+  const profCostNum = Number(profEdit.purchasePrice);
+  const profitUnit = profEdit.price.trim() !== '' && profEdit.purchasePrice.trim() !== '' && profPriceNum > 0
+    ? { value: profPriceNum - profCostNum, pct: ((profPriceNum - profCostNum) / profPriceNum) * 100 }
+    : null;
+
+  const prefs = item.preferentialPrices || [];
+  const existingPrefIds = prefs.map(p => p.clientId);
+  const prefCandidates = clients.filter(c =>
+    !existingPrefIds.includes(c.id) && normalize(c.name).includes(normalize(prefSearch.trim()))
+  );
+  const prefWords = normalize(prefListFilter.trim()).split(/\s+/).filter(Boolean);
+  const visiblePrefs = prefs.filter(pp => {
+    const cl = clients.find(c => c.id === pp.clientId);
+    const t = normalize(`${cl?.name ?? pp.clientId} ${cl?.city ?? ''}`);
+    return prefWords.every(w => t.includes(w));
+  });
+  const prefDiscount = (std: number, pref: number) => (std > 0 && pref < std ? `-${Math.round((1 - pref / std) * 100)}%` : '');
+
+  const addPref = () => {
+    if (!newPrefClientId || newPrefPrice === '') return;
+    onUpdateItem({ ...item, preferentialPrices: [...prefs, { clientId: newPrefClientId, price: Number(newPrefPrice) }] });
+    setNewPrefClientId('');
+    setNewPrefPrice('');
+    setPrefSearch('');
+  };
+  const removePref = (clientId: string) => {
+    onUpdateItem({ ...item, preferentialPrices: prefs.filter(p => p.clientId !== clientId) });
+  };
+  const stopEditPref = () => { setEditingPrefClientId(null); setEditingPrefValue(''); };
+  const saveEditPref = (clientId: string) => {
+    const v = Number(editingPrefValue);
+    if (editingPrefValue.trim() === '' || !(v > 0)) { stopEditPref(); return; }
+    onUpdateItem({ ...item, preferentialPrices: prefs.map(p => p.clientId === clientId ? { ...p, price: v } : p) });
+    stopEditPref();
+  };
+
+  // ─── Shitjet / Hyrjet: filtra vizualë ────────────────────────────────────
+  const cWords = normalize(clientFilter.trim()).split(/\s+/).filter(Boolean);
+  const visibleOutgoing = summary.outgoing.filter((r: any) => {
+    const t = normalize(`${r.clientName} ${r.city}`);
+    return cWords.every(w => t.includes(w));
+  });
+  const salesYears = Array.from(new Set([...availableYears, selectedYear])).sort((a, b) => b.localeCompare(a));
+  const hyrjeYears = Array.from(new Set([new Date().getFullYear().toString(), ...itemStockEntries.map(e => e.date.slice(0, 4))])).sort((a, b) => b.localeCompare(a));
+  const hyrjeEntries = hyrjeYear === 'all' ? itemStockEntries : itemStockEntries.filter(e => e.date.slice(0, 4) === hyrjeYear);
+  const hyrjeRows = hyrjeEntries.flatMap(entry =>
+    entry.items
+      .map((it, idx) => ({ entry, it, idx }))
+      .filter(({ it }) => it.itemId === item.id || it.name === item.name)
+  );
+
+  const profitText = profitUnit
+    ? `${profitUnit.value > 0 ? '+' : ''}${profitUnit.value.toLocaleString(undefined, { maximumFractionDigits: 2 })} L (${profitUnit.pct.toFixed(1)}%)`
+    : '—';
+  const tabs: { id: 'profil' | 'shitje' | 'hyrje'; label: string }[] = [
+    { id: 'profil', label: 'PROFILI' },
+    { id: 'shitje', label: 'SHITJET' },
+    { id: 'hyrje', label: 'HYRJET' },
+  ];
+
   return (
-    <div className="fixed inset-0 bg-slate-900/75 backdrop-blur-md z-[300] flex items-center justify-center p-4">
-      <div className="bg-slate-50 w-full max-w-7xl h-[95vh] rounded-[48px] shadow-2xl flex flex-col overflow-hidden border border-white/20">
-        <div className="bg-white px-10 py-8 border-b border-slate-200 flex flex-col md:flex-row justify-between items-center shrink-0 gap-6">
-          <div className="flex items-center gap-6">
-            <button 
-              onClick={onClose}
-              className="bg-slate-900 text-white px-6 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-widest flex items-center gap-2 hover:bg-slate-800 transition-all shadow-lg"
-            >
-              <ArrowLeft size={16} /> Mbrapa
+    <div className="cp-wrap ip-wrap">
+      <header className="cp-header">
+        <div className="cp-header-in">
+          <div className="cp-header-row">
+            <button type="button" className="cp-btn-back" onClick={onClose}>
+              <ArrowLeft size={16} strokeWidth={1.8} /> MBRAPA
             </button>
-            <div className="bg-slate-100 p-4 rounded-2xl text-slate-400"><Box size={24} /></div>
-            <div>
-              <h2 className="text-2xl font-black text-slate-800 tracking-tighter uppercase">{item.name}</h2>
-              <p className="text-[10px] font-black text-slate-400 mt-1 uppercase flex items-center gap-3"><Tag size={12}/> {item.unit} <DollarSign size={12}/> STANDARD: {item.price.toLocaleString()} L</p>
+            <div className="cp-ident">
+              <div className="cp-avatar ip-avatar"><Box size={24} strokeWidth={1.5} /></div>
+              <div className="cp-ident-text">
+                <h1 className="cp-name">{item.name}</h1>
+                <div className="cp-contact ip-contact">
+                  <span><Tag size={14} strokeWidth={1.8} />{item.unit}</span>
+                  <span><DollarSign size={14} strokeWidth={1.8} />Standard: <strong>{item.price.toLocaleString()} L</strong></span>
+                </div>
+              </div>
+            </div>
+            <div className="cp-header-actions">
+              <button type="button" className="cp-btn-close" onClick={onClose} aria-label="Mbyll artikullin">
+                <X size={18} strokeWidth={1.4} />
+              </button>
             </div>
           </div>
-
-          <div className="flex bg-slate-100 p-1.5 rounded-2xl border border-slate-200 shadow-sm">
-            <button onClick={() => setActiveTab('profil')} className={`px-5 py-2 rounded-xl text-[9px] font-black uppercase whitespace-nowrap transition-all ${activeTab === 'profil' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>Profili</button>
-            <button onClick={() => setActiveTab('shitje')} className={`px-5 py-2 rounded-xl text-[9px] font-black uppercase whitespace-nowrap transition-all ${activeTab === 'shitje' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>Shitjet</button>
-            <button onClick={() => setActiveTab('hyrje')} className={`px-5 py-2 rounded-xl text-[9px] font-black uppercase whitespace-nowrap transition-all ${activeTab === 'hyrje' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>Hyrjet ({itemStockEntries.length})</button>
-          </div>
-
-          {activeTab === 'shitje' && <div className="flex bg-slate-100 p-1.5 rounded-2xl border border-slate-200 shadow-sm w-full md:w-auto overflow-x-auto scrollbar-hide">
-            {['all', 'today', 'day', 'month', 'year'].map(m => (
-              <button 
-                key={m} 
-                onClick={() => setFilterMode(m as any)} 
-                className={`px-4 py-2 rounded-xl text-[9px] font-black uppercase whitespace-nowrap transition-all ${filterMode === m ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-              >
-                {m === 'all' ? 'Gjithë' : m === 'today' ? 'Sot' : m === 'day' ? 'Data' : m === 'month' ? 'Muaji' : 'Viti'}
+          <nav className="cp-tabs" aria-label="Seksionet e artikullit">
+            {tabs.map(t => (
+              <button key={t.id} type="button" className="cp-tab" aria-pressed={activeTab === t.id} onClick={() => setActiveTab(t.id)}>
+                {t.label}
+                {t.id === 'hyrje' && <span className="ip-tab-pill">{itemStockEntries.length}</span>}
               </button>
             ))}
-          </div>}
+          </nav>
+        </div>
+      </header>
 
-          <div className="flex items-center gap-3">
-             {filterMode !== 'all' && filterMode !== 'today' && (
-                <div className="bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl flex items-center gap-2">
-                  <Calendar size={14} className="text-indigo-600" />
-                  {filterMode === 'day' && <input type="date" className="bg-transparent outline-none font-black text-xs uppercase" value={selectedDay} onChange={e => setSelectedDay(e.target.value)} />}
-                  {filterMode === 'month' && <MonthPicker value={selectedMonth} onChange={setSelectedMonth} />}
-                  {filterMode === 'year' && (
-                    <select className="bg-transparent outline-none font-black text-xs uppercase" value={selectedYear} onChange={e => setSelectedYear(e.target.value)}>
-                      {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
-                    </select>
+      <div className="cp-scroll">
+
+        {/* ═══ PROFILI ═══ */}
+        {activeTab === 'profil' && (
+          <main className="cp-main ip-row">
+            <form className="cp-form-panel ip-col" onSubmit={e => { e.preventDefault(); saveProfile(); }}>
+              <h2 className="cp-form-title"><Package size={18} strokeWidth={1.7} color="#CB2030" /> TË DHËNAT E ARTIKULLIT</h2>
+              <div className="cp-form-body">
+                <label className="cp-field">
+                  <span className="lab">EMRI I ARTIKULLIT</span>
+                  <input className="cp-input" type="text" value={profEdit.name} onChange={e => editProf({ name: e.target.value })} />
+                </label>
+                <div className="cp-form-row">
+                  <label className="cp-field">
+                    <span className="lab">NJËSIA</span>
+                    <input className="cp-input" type="text" value={profEdit.unit} onChange={e => editProf({ unit: e.target.value })} />
+                  </label>
+                  <label className="cp-field">
+                    <span className="lab">KODI I ARTIKULLIT</span>
+                    <input className="cp-input" type="text" value={profEdit.code} placeholder="p.sh. 320" onChange={e => editProf({ code: e.target.value })} />
+                  </label>
+                </div>
+                <div className="cp-form-row">
+                  <label className="cp-field">
+                    <span className="lab ip-lab-green">ÇMIMI I SHITJES (LEK)</span>
+                    <input className="cp-input ip-price green" type="number" inputMode="decimal" value={profEdit.price} onChange={e => editProf({ price: e.target.value })} />
+                  </label>
+                  <label className="cp-field">
+                    <span className="lab">KOSTO BLERJE (LEK)</span>
+                    <input className="cp-input ip-price" type="number" inputMode="decimal" value={profEdit.purchasePrice} placeholder="0" onChange={e => editProf({ purchasePrice: e.target.value })} />
+                  </label>
+                </div>
+                <div className="ip-profit-row">
+                  <span className="cp-label" style={{ lineHeight: '24px' }}>FITIMI PËR NJËSI</span>
+                  <span className="ip-profit-val" style={{ color: profitUnit ? (profitUnit.value < 0 ? 'var(--cp-neg)' : profitUnit.value > 0 ? 'var(--cp-green)' : 'var(--cp-ink)') : 'var(--cp-muted)' }}>
+                    {profitText}
+                  </span>
+                </div>
+                <div className="ip-save-wrap">
+                  <button type="submit" className="cp-btn-primary" disabled={!profDirty}>
+                    <Check size={19} strokeWidth={1.8} /> RUAJ NDRYSHIMET
+                  </button>
+                  <p className={`cp-result ${profError ? 'err' : profSaved ? 'ok' : profDirty ? 'warn' : ''}`} aria-live="polite">
+                    {profError || (profSaved ? 'Ndryshimet u ruajtën' : profDirty ? 'Ke ndryshime të paruajtura' : '')}
+                  </p>
+                </div>
+              </div>
+            </form>
+
+            <aside className="cp-panel ip-col ip-aside">
+              <div className="cp-panel-head">
+                <h2 className="cp-h3"><Tag size={18} strokeWidth={1.7} /> ÇMIME PREFERENCIALE</h2>
+                <span className="cp-count-pill">{prefs.length} KLIENTË</span>
+              </div>
+              <form className="ip-pref-add" onSubmit={e => { e.preventDefault(); addPref(); }}>
+                <div className="ip-relative">
+                  <label className="cp-search">
+                    <Search size={16} strokeWidth={1.8} color="#6E6764" />
+                    <input
+                      type="search"
+                      aria-label="Kërko klient"
+                      placeholder="Kërko klient..."
+                      value={prefSearch}
+                      onChange={e => { setPrefSearch(e.target.value); setNewPrefClientId(''); }}
+                    />
+                  </label>
+                  {prefSearch.trim() !== '' && !newPrefClientId && (
+                    <div className="cp-dropdown ip-dd" role="listbox">
+                      {prefCandidates.length > 0 ? prefCandidates.map(c => (
+                        <button key={c.id} type="button" role="option" aria-selected={false} onClick={() => { setNewPrefClientId(c.id); setPrefSearch(c.name); }}>
+                          <span className="cp-dd-name">{c.name}</span>
+                          {c.city && <span className="cp-dd-std">{c.city}</span>}
+                        </button>
+                      )) : <div className="ip-dd-empty">Asnjë klient nuk u gjet.</div>}
+                    </div>
                   )}
                 </div>
-             )}
-             <button onClick={onClose} className="p-2 text-slate-400 hover:text-slate-900"><X size={32} /></button>
-          </div>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-9 py-10 space-y-10 custom-scrollbar">
-
-          {/* TAB: PROFILI */}
-          {activeTab === 'profil' && (() => {
-            const saveProfile = () => {
-              const updated: Item = {
-                ...item,
-                name: profEdit.name.trim() || item.name,
-                unit: profEdit.unit.trim() || item.unit,
-                price: Number(profEdit.price) || item.price,
-                purchasePrice: profEdit.purchasePrice !== '' ? Number(profEdit.purchasePrice) : undefined,
-                code: profEdit.code.trim() || undefined,
-              };
-              onUpdateItem(updated);
-              setProfSaved(true);
-              setTimeout(() => setProfSaved(false), 2000);
-            };
-
-            const removePref = (clientId: string) => {
-              onUpdateItem({ ...item, preferentialPrices: (item.preferentialPrices || []).filter(p => p.clientId !== clientId) });
-            };
-
-            return (
-              <div className="flex gap-6 items-start">
-                <div className="flex-1 space-y-6 min-w-0 mr-[10px]">
-                {/* Info bazë */}
-                <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-8 space-y-5">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Të dhënat e artikullit</p>
-
-                  <div className="space-y-1.5">
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Emri i artikullit</label>
-                    <input value={profEdit.name} onChange={e => setProfEdit(p => ({...p, name: e.target.value}))}
-                      className="w-full border border-slate-200 rounded-xl px-4 py-3 font-black text-slate-900 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Njësia</label>
-                      <input value={profEdit.unit} onChange={e => setProfEdit(p => ({...p, unit: e.target.value}))}
-                        className="w-full border border-slate-200 rounded-xl px-4 py-3 font-black text-slate-900 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Kodi i artikullit</label>
-                      <input value={profEdit.code} onChange={e => setProfEdit(p => ({...p, code: e.target.value}))}
-                        placeholder="p.sh. 320"
-                        className="w-full border border-slate-200 rounded-xl px-4 py-3 font-black text-slate-900 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Çmimi i shitjes (Lek)</label>
-                      <input type="number" value={profEdit.price} onChange={e => setProfEdit(p => ({...p, price: e.target.value}))}
-                        className="w-full border border-slate-200 rounded-xl px-4 py-3 font-black text-emerald-600 text-lg outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Kosto blerje (Lek)</label>
-                      <input type="number" value={profEdit.purchasePrice} onChange={e => setProfEdit(p => ({...p, purchasePrice: e.target.value}))}
-                        placeholder="0"
-                        className="w-full border border-slate-200 rounded-xl px-4 py-3 font-black text-indigo-600 text-lg outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
-                    </div>
-                  </div>
-
-                  <button onClick={saveProfile}
-                    className={`w-full py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${profSaved ? 'bg-emerald-500 text-white' : 'bg-slate-900 text-white hover:bg-slate-700'}`}>
-                    {profSaved ? '✓ U ruajt' : 'Ruaj ndryshimet'}
+                <div className="ip-pref-add-row">
+                  <label className="ip-price-box">
+                    <input type="number" inputMode="decimal" aria-label="Çmimi preferencial" placeholder="Çmimi" value={newPrefPrice} onChange={e => setNewPrefPrice(e.target.value)} />
+                    <span>L</span>
+                  </label>
+                  <button type="submit" className="ip-btn-add" disabled={!newPrefClientId || newPrefPrice === ''} aria-label="Shto çmimin preferencial">
+                    <Plus size={14} strokeWidth={1.8} /> SHTO
                   </button>
                 </div>
-
-                </div>
-
-                {/* Çmimet preferenciale — kolumna e djathtë */}
-                <div className="w-80 shrink-0 bg-white rounded-[32px] border border-slate-100 shadow-sm p-6 space-y-4">
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Çmime preferenciale</p>
-
-                  {/* Forma e shtimit */}
-                  {(() => {
-                    const existingIds = (item.preferentialPrices || []).map(p => p.clientId);
-                    const filtered = clients.filter(c =>
-                      !existingIds.includes(c.id) &&
-                      c.name.toLowerCase().includes(prefSearch.toLowerCase())
-                    );
-                    const addPref = () => {
-                      if (!newPrefClientId || newPrefPrice === '') return;
-                      const updated = { ...item, preferentialPrices: [...(item.preferentialPrices || []), { clientId: newPrefClientId, price: Number(newPrefPrice) }] };
-                      onUpdateItem(updated);
-                      setNewPrefClientId('');
-                      setNewPrefPrice('');
-                      setPrefSearch('');
-                    };
+              </form>
+              <div className="ip-pref-search">
+                <label className="cp-search">
+                  <Search size={16} strokeWidth={1.8} color="#6E6764" />
+                  <input
+                    type="search"
+                    aria-label="Kërko te klientët e regjistruar"
+                    placeholder="Kërko te klientët e regjistruar..."
+                    value={prefListFilter}
+                    onChange={e => setPrefListFilter(e.target.value)}
+                  />
+                </label>
+              </div>
+              {prefs.length === 0 ? (
+                <div className="cp-empty">Nuk ka çmime të vendosura.</div>
+              ) : visiblePrefs.length === 0 ? (
+                <div className="cp-empty">Asnjë klient i regjistruar nuk përputhet me kërkimin.</div>
+              ) : (
+                <ul className="ip-pref-list">
+                  {visiblePrefs.map(pp => {
+                    const cl = clients.find(c => c.id === pp.clientId);
+                    const name = cl?.name ?? pp.clientId;
+                    const editing = editingPrefClientId === pp.clientId;
+                    const shown = editing ? Number(editingPrefValue) || 0 : pp.price;
                     return (
-                      <div className="space-y-2 border border-slate-100 rounded-2xl p-3 bg-slate-50">
-                        <div className="relative">
-                          <Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
-                          <input
-                            value={prefSearch}
-                            onChange={e => { setPrefSearch(e.target.value); setNewPrefClientId(''); }}
-                            placeholder="Kërko klient..."
-                            className="w-full pl-8 pr-3 py-2 text-xs font-bold border border-slate-200 rounded-xl outline-none focus:border-indigo-400 bg-white"
-                          />
-                        </div>
-                        {prefSearch && filtered.length > 0 && (
-                          <div className="max-h-36 overflow-y-auto space-y-1 custom-scrollbar">
-                            {filtered.map(c => (
-                              <button key={c.id} onClick={() => { setNewPrefClientId(c.id); setPrefSearch(c.name); }}
-                                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-black uppercase transition-all ${newPrefClientId === c.id ? 'bg-indigo-600 text-white' : 'hover:bg-indigo-50 text-slate-700'}`}>
-                                {c.name}
-                              </button>
-                            ))}
-                          </div>
+                      <li key={pp.clientId} className="ip-pref-li">
+                        <span className="ip-pref-name">{name}{cl?.city ? <small>{cl.city}</small> : null}</span>
+                        <span className="cp-pct">{prefDiscount(item.price, shown)}</span>
+                        <label className={`cp-pref-box${editing ? ' editing' : ''}`}>
+                          {editing ? (
+                            <input
+                              key="edit"
+                              type="number"
+                              aria-label={`Çmimi për ${name}`}
+                              value={editingPrefValue}
+                              autoFocus
+                              onFocus={e => e.target.select()}
+                              onChange={e => setEditingPrefValue(e.target.value)}
+                              onKeyDown={e => {
+                                if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); saveEditPref(pp.clientId); }
+                              }}
+                            />
+                          ) : (
+                            <input key="view" type="text" inputMode="decimal" aria-label={`Çmimi për ${name}`} value={pp.price.toLocaleString()} readOnly tabIndex={-1} />
+                          )}
+                          <span>L</span>
+                        </label>
+                        {editing ? (
+                          <>
+                            <button type="button" className="cp-icon-btn ok" onClick={() => saveEditPref(pp.clientId)} aria-label={`Ruaj çmimin për ${name}`}><Check size={18} strokeWidth={1.8} /></button>
+                            <button type="button" className="cp-icon-btn" onClick={stopEditPref} aria-label="Anulo ndryshimin"><X size={18} strokeWidth={1.6} /></button>
+                          </>
+                        ) : (
+                          <button type="button" className="cp-icon-btn" onClick={() => { setEditingPrefClientId(pp.clientId); setEditingPrefValue(String(pp.price)); }} aria-label={`Ndrysho çmimin për ${name}`}><Pencil size={18} strokeWidth={1.6} /></button>
                         )}
-                        <div className="flex gap-2">
-                          <input
-                            type="number"
-                            value={newPrefPrice}
-                            onChange={e => setNewPrefPrice(e.target.value)}
-                            placeholder="Çmimi L"
-                            className="flex-1 border border-slate-200 rounded-xl px-3 py-2 text-xs font-black text-emerald-600 outline-none focus:border-indigo-400 bg-white"
-                          />
-                          <button onClick={addPref} disabled={!newPrefClientId || newPrefPrice === ''}
-                            className="bg-slate-900 text-white rounded-xl px-3 py-2 disabled:opacity-30 hover:bg-indigo-600 transition-colors">
-                            <Plus size={14}/>
-                          </button>
-                        </div>
-                      </div>
+                        <button type="button" className="cp-icon-btn del" onClick={() => removePref(pp.clientId)} aria-label={`Hiq çmimin për ${name}`}><Trash2 size={18} strokeWidth={1.6} /></button>
+                      </li>
                     );
-                  })()}
+                  })}
+                </ul>
+              )}
+            </aside>
+          </main>
+        )}
 
-                  {/* Lista */}
-                  {(item.preferentialPrices || []).length === 0 ? (
-                    <p className="text-xs text-slate-300 font-bold">Nuk ka çmime të vendosura.</p>
-                  ) : (
-                    <div className="space-y-2 max-h-[380px] overflow-y-auto custom-scrollbar pr-1">
-                      {(item.preferentialPrices || []).map(pp => {
-                        const cl = clients.find(c => c.id === pp.clientId);
+        {/* ═══ SHITJET ═══ */}
+        {activeTab === 'shitje' && (
+          <main className="cp-main">
+            <div className="cp-filter-row">
+              <h2 className="cp-h3" style={{ margin: 0 }}>
+                <BarChart3 size={18} strokeWidth={1.8} color="#CB2030" /> ANALIZA E PERFORMANCËS: {getPeriodLabel().toUpperCase()}
+              </h2>
+              <div className="ip-filters">
+                <div className="cp-seg" role="group" aria-label="Periudha">
+                  {['all', 'today', 'day', 'month', 'year'].map(m => (
+                    <button key={m} type="button" aria-pressed={filterMode === m} onClick={() => setFilterMode(m as any)}>
+                      {m === 'all' ? 'GJITHË KOHËS' : m === 'today' ? 'SOT' : m === 'day' ? 'DATA' : m === 'month' ? 'MUAJI' : 'VITI'}
+                    </button>
+                  ))}
+                </div>
+                {filterMode !== 'all' && filterMode !== 'today' && (
+                  <label className="ip-picker">
+                    <Calendar size={16} strokeWidth={1.8} color="#6E6764" />
+                    {filterMode === 'day' && <input type="date" aria-label="Data" value={selectedDay} onChange={e => e.target.value && setSelectedDay(e.target.value)} />}
+                    {filterMode === 'month' && <input type="month" aria-label="Muaji" value={selectedMonth} onChange={e => e.target.value && setSelectedMonth(e.target.value)} />}
+                    {filterMode === 'year' && (
+                      <select aria-label="Viti" value={selectedYear} onChange={e => setSelectedYear(e.target.value)}>
+                        {salesYears.map(y => <option key={y} value={y}>{y}</option>)}
+                      </select>
+                    )}
+                  </label>
+                )}
+              </div>
+            </div>
+
+            <section className="cp-cards ip-cards">
+              <StockCard item={item} computedStock={computedStock} onUpdateItem={onUpdateItem} />
+              <div className="cp-card">
+                <span className="cp-label"><ShoppingCart size={15} strokeWidth={1.8} /> VËLLIMI I SHITJEVE</span>
+                <span className="cp-num-row"><span className="cp-num">{summary.totalOut.toLocaleString()}</span><span className="cp-unit">{item.unit.toUpperCase()}</span></span>
+              </div>
+              <div className="cp-card">
+                <span className="cp-label"><FileText size={15} strokeWidth={1.8} /> NUMRI I SHITJEVE</span>
+                <span className="cp-num-row"><span className="cp-num">{summary.totalSalesCount.toLocaleString()}</span><span className="cp-unit">FATURA</span></span>
+              </div>
+              <div className="cp-card dark">
+                <span className="cp-label"><DollarSign size={15} strokeWidth={1.8} /> QARKULLIMI MONETAR</span>
+                <span className="cp-num-row"><span className="cp-num">{summary.totalOutValue.toLocaleString()}</span><span className="cp-unit">L</span></span>
+              </div>
+              <div className="cp-card green">
+                <span className="cp-label"><TrendingUp size={15} strokeWidth={1.8} /> FITIMI NETO</span>
+                <span className="cp-num-row"><span className="cp-num">{summary.totalProfit.toLocaleString()}</span><span className="cp-unit">L</span></span>
+              </div>
+            </section>
+
+            {chartData.length > 0 && (
+              <section className="cp-panel">
+                <div className="cp-panel-head">
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <h3 className="cp-h3"><TrendingUp size={18} strokeWidth={1.7} /> SHITJET SIPAS PERIUDHËS</h3>
+                    <span className="ip-chart-sub">Sasia e shitur · {getPeriodLabel()}</span>
+                  </div>
+                  <div className="ip-chart-head-r">
+                    <span><i className="ip-sw-bar" />{item.unit} (sasia)</span>
+                    <span><i className="ip-sw-line" />Trendi</span>
+                  </div>
+                </div>
+                <div className="ip-chart-scroll">{renderChart()}</div>
+              </section>
+            )}
+
+            <section className="cp-panel">
+              <div className="cp-panel-head">
+                <h3 className="cp-h3"><Users size={18} strokeWidth={1.7} /> RENDITJA E KLIENTËVE PËR KËTË ARTIKULL</h3>
+                <span className="cp-hint">Kliko kolonën për të renditur</span>
+              </div>
+              <div className="cp-search-wrap">
+                <label className="cp-search">
+                  <Search size={18} strokeWidth={1.8} color="#6E6764" />
+                  <input type="search" aria-label="Kërko klientin" placeholder="Kërko klientin sipas emrit ose qytetit..." value={clientFilter} onChange={e => setClientFilter(e.target.value)} />
+                </label>
+              </div>
+              <div className="cp-table-scroll">
+                <table className="cp-table ip-table" style={{ minWidth: 720 }}>
+                  <thead>
+                    <tr>
+                      <th scope="col" className="l" style={{ width: '28%' }}>KLIENTI</th>
+                      {([['qty', 'SASIA', '13%'], ['salesCount', 'NR. FAT.', '11%'], ['price', 'ÇMIMI MES.', '14%'], ['value', 'XHIRO', '17%'], ['profit', 'FITIMI NETO', '17%']] as const).map(([col, label, w]) => {
+                        const active = sortBy === col;
                         return (
-                          <div key={pp.clientId} className="flex items-center justify-between bg-slate-50 rounded-2xl px-4 py-3 border border-slate-100">
-                            <div>
-                              <p className="text-xs font-black text-slate-800 uppercase">{cl?.name ?? pp.clientId}</p>
-                              <p className="text-[10px] font-bold text-indigo-600">{pp.price.toLocaleString()} L</p>
-                            </div>
-                            <button onClick={() => removePref(pp.clientId)} className="text-slate-300 hover:text-rose-500 transition-colors p-1.5 rounded-lg hover:bg-rose-50"><Trash2 size={14}/></button>
-                          </div>
+                          <th key={col} scope="col" className="r s" style={{ width: w }} aria-sort={active ? (sortDir === 'desc' ? 'descending' : 'ascending') : 'none'}>
+                            <button type="button" className="cp-sort" aria-pressed={active}
+                              onClick={() => { if (active) setSortDir(d => d === 'desc' ? 'asc' : 'desc'); else { setSortBy(col as any); setSortDir('desc'); } }}>
+                              {label} {active ? (sortDir === 'desc' ? '↓' : '↑') : <span className="idle">↕</span>}
+                            </button>
+                          </th>
                         );
                       })}
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })()}
-
-          {/* TAB: HYRJET */}
-          {activeTab === 'hyrje' && (
-            <div className="bg-white rounded-[40px] border border-slate-100 overflow-hidden shadow-sm">
-              <div className="p-8 bg-slate-50 border-b border-slate-100 flex items-center gap-3">
-                <div className="bg-indigo-600 p-2 rounded-xl text-white"><ArrowUpCircle size={18}/></div>
-                <span className="font-black text-[11px] uppercase text-slate-700 tracking-[0.15em]">Flethyrjet e Stokut — {item.name}</span>
-              </div>
-              <div className="overflow-x-auto custom-scrollbar">
-                <table className="w-full text-left">
-                  <thead className="text-[10px] font-black text-slate-400 uppercase border-b border-slate-100 bg-slate-50/50">
-                    <tr>
-                      <th className="px-8 py-5">Data</th>
-                      <th className="px-6 py-5">Nr. Hyrje</th>
-                      <th className="px-6 py-5">Origjina</th>
-                      <th className="px-6 py-5 text-right">Sasia</th>
-                      <th className="px-6 py-5 text-right">Çm. Blerje</th>
-                      <th className="px-6 py-5 text-right">Çm. Shitje</th>
-                      <th className="px-6 py-5 text-right">Totali</th>
-                      <th className="px-6 py-5 text-center">Edit</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {itemStockEntries.map(entry => {
-                      const itemRows = entry.items
-                        .map((it, idx) => ({ it, idx }))
-                        .filter(({ it }) => it.itemId === item.id || it.name === item.name);
-                      return itemRows.map(({ it, idx }) => {
-                        const isEditing = editRow?.entryId === entry.id && editRow?.itemIdx === idx;
-                        return (
-                          <tr key={`${entry.id}-${idx}`} className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-                            <td className="px-8 py-5 font-bold text-slate-600 text-xs">{formatDateDisplay(entry.date)}</td>
-                            <td className="px-6 py-5 text-[10px] font-black text-indigo-600">{entry.entryNumber}</td>
-                            <td className="px-6 py-5 text-xs text-slate-500 font-bold">{entry.origin}</td>
-                            {isEditing ? (
-                              <>
-                                <td className="px-6 py-5 text-right">
-                                  <input type="number" className="w-20 text-right border border-indigo-300 rounded-lg px-2 py-1 text-xs font-black outline-none focus:ring-2 focus:ring-indigo-400" value={editRow.quantity} onChange={e => setEditRow(r => r ? { ...r, quantity: e.target.value } : r)} />
-                                </td>
-                                <td className="px-6 py-5 text-right">
-                                  <input type="number" className="w-24 text-right border border-indigo-300 rounded-lg px-2 py-1 text-xs font-black outline-none focus:ring-2 focus:ring-indigo-400" value={editRow.purchasePrice} onChange={e => setEditRow(r => r ? { ...r, purchasePrice: e.target.value } : r)} />
-                                </td>
-                                <td className="px-6 py-5 text-right">
-                                  <input type="number" className="w-24 text-right border border-indigo-300 rounded-lg px-2 py-1 text-xs font-black outline-none focus:ring-2 focus:ring-indigo-400" value={editRow.sellingPrice} onChange={e => setEditRow(r => r ? { ...r, sellingPrice: e.target.value } : r)} />
-                                </td>
-                                <td className="px-6 py-5 text-right font-bold text-slate-700 text-xs">
-                                  {((Number(editRow.sellingPrice) || it.sellingPrice) * (Number(editRow.quantity) || it.quantity)).toLocaleString()} L
-                                </td>
-                                <td className="px-6 py-5 text-center">
-                                  <div className="flex items-center justify-center gap-2">
-                                    <button onClick={handleSaveEdit} className="bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-[10px] font-black uppercase flex items-center gap-1 hover:bg-emerald-700 transition-all"><Check size={13}/> Ruaj</button>
-                                    <button onClick={() => setEditRow(null)} className="bg-slate-200 text-slate-600 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase hover:bg-slate-300 transition-all"><X size={13}/></button>
-                                  </div>
-                                </td>
-                              </>
-                            ) : (
-                              <>
-                                <td className="px-6 py-5 text-right font-bold text-slate-700">{it.quantity.toLocaleString()}</td>
-                                <td className="px-6 py-5 text-right text-slate-500 font-bold text-xs">{it.purchasePrice.toLocaleString()} L</td>
-                                <td className="px-6 py-5 text-right text-slate-500 font-bold text-xs">{it.sellingPrice.toLocaleString()} L</td>
-                                <td className="px-6 py-5 text-right font-black text-slate-900 text-xs">{it.total.toLocaleString()} L</td>
-                                <td className="px-6 py-5 text-center">
-                                  <button
-                                    onClick={() => setEditRow({ entryId: entry.id, itemIdx: idx, quantity: String(it.quantity), purchasePrice: String(it.purchasePrice), sellingPrice: String(it.sellingPrice) })}
-                                    className="bg-slate-100 text-slate-500 hover:bg-amber-50 hover:text-amber-600 p-2 rounded-xl transition-all"
-                                    title="Ndrysho"
-                                  >
-                                    <Pencil size={14}/>
-                                  </button>
-                                </td>
-                              </>
-                            )}
-                          </tr>
-                        );
-                      });
-                    })}
-                    {itemStockEntries.length === 0 && (
-                      <tr><td colSpan={8} className="p-20 text-center text-[10px] font-black text-slate-300 uppercase italic">Nuk ka hyrje stoku për këtë artikull</td></tr>
-                    )}
+                    {visibleOutgoing.map((r: any, i: number) => (
+                      <tr key={i}>
+                        <th scope="row">
+                          <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2 }}>
+                            <span className="ip-link">{r.clientName}</span>
+                            <span className="ip-city"><MapPin size={12} strokeWidth={1.8} />{r.city}</span>
+                          </span>
+                        </th>
+                        <td style={{ fontWeight: 600 }}>{r.qty.toLocaleString()} <span className="ip-muted">{item.unit}</span></td>
+                        <td><span className="ip-fat-pill">{r.salesCount} FAT</span></td>
+                        <td style={{ color: 'var(--cp-muted)' }}>{r.avgPrice.toLocaleString()} L</td>
+                        <td style={{ fontWeight: 600 }}>{r.value.toLocaleString()} L</td>
+                        <td className={r.profit < 0 ? 'cp-neg' : 'cp-pos'}>{r.profit > 0 ? '+' : ''}{r.profit.toLocaleString()} L</td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
+                {summary.outgoing.length === 0 && <div className="cp-empty">Nuk ka të dhëna për këtë artikull në këtë periudhë.</div>}
+                {summary.outgoing.length > 0 && visibleOutgoing.length === 0 && <div className="cp-empty">Asnjë klient nuk përputhet me kërkimin.</div>}
               </div>
-            </div>
-          )}
+            </section>
+          </main>
+        )}
 
-          {/* TAB: SHITJET */}
-          {activeTab === 'shitje' && <div className="space-y-10">
-          <div className="space-y-6 animate-in fade-in duration-300">
-             <div className="flex items-center gap-3">
-                <div className="bg-indigo-600 p-2 rounded-xl text-white"><BarChart3 size={18} /></div>
-                <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-800">Analiza e Performancës: {getPeriodLabel()}</h3>
-             </div>
-             
-             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-               <StockCard item={item} computedStock={computedStock} onUpdateItem={onUpdateItem}/>
-               <div className="bg-white p-8 rounded-[40px] border border-slate-100 shadow-sm group hover:shadow-xl transition-all relative overflow-hidden">
-                  <div className="absolute -right-4 -top-4 opacity-5 group-hover:scale-110 transition-transform"><ShoppingCart size={80}/></div>
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Vëllimi i Shitjeve (Periudha)</p>
-                  <p className="text-4xl font-black text-slate-900 tracking-tighter">{summary.totalOut} <span className="text-sm font-bold opacity-30">{item.unit.toUpperCase()}</span></p>
-               </div>
-               <div className="bg-white p-8 rounded-[40px] border border-slate-100 shadow-sm group hover:shadow-xl transition-all relative overflow-hidden">
-                  <div className="absolute -right-4 -top-4 opacity-5 group-hover:scale-110 transition-transform"><FileText size={80}/></div>
-                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Numri i Shitjeve (Transaksione)</p>
-                  <p className="text-4xl font-black text-slate-900 tracking-tighter">{summary.totalSalesCount} <span className="text-sm font-bold opacity-30">FATURA</span></p>
-               </div>
-               <div className="bg-slate-900 p-8 rounded-[40px] text-white shadow-2xl group relative overflow-hidden">
-                  <div className="absolute -right-4 -top-4 opacity-10 group-hover:scale-110 transition-transform"><DollarSign size={80}/></div>
-                  <p className="text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-2">Qarkullimi Monetar (Lek)</p>
-                  <p className="text-4xl font-black">{summary.totalOutValue.toLocaleString()}</p>
-               </div>
-               <div className="bg-emerald-50/50 p-8 rounded-[40px] border border-emerald-100 shadow-sm flex flex-col justify-center group relative overflow-hidden">
-                  <div className="absolute -right-4 -top-4 opacity-5 group-hover:scale-110 transition-transform"><TrendingUp size={80}/></div>
-                  <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-2">Fitimi Neto Gjeneruar</p>
-                  <p className="text-4xl font-black text-emerald-600 tracking-tighter">{summary.totalProfit.toLocaleString()} <span className="text-sm font-bold opacity-30">L</span></p>
-               </div>
-             </div>
-          </div>
-
-          {/* Grafiku XY — Sasia sipas periudhës */}
-          {chartData.length > 0 && (
-            <div className="bg-white rounded-[40px] border border-slate-100 shadow-sm p-8">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                  <div className="bg-indigo-600 p-2 rounded-xl text-white"><TrendingUp size={18}/></div>
-                  <div>
-                    <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-800">Shitjet Sipas Periudhës</h3>
-                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Sasia e shitur · {getPeriodLabel()}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-4 text-[9px] font-black uppercase tracking-widest text-slate-400">
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-indigo-200 inline-block"/>{item.unit} (Sasia)</span>
-                  <span className="flex items-center gap-1.5"><span className="w-3 h-1 rounded bg-indigo-600 inline-block"/> Trendi</span>
+        {/* ═══ HYRJET ═══ */}
+        {activeTab === 'hyrje' && (
+          <main className="cp-main">
+            <section className="cp-panel">
+              <div className="cp-panel-head">
+                <h2 className="cp-h3"><ArrowUpCircle size={18} strokeWidth={1.7} color="#CB2030" /> FLETHYRJET E STOKUT — {item.name.toUpperCase()}</h2>
+                <div className="ip-head-r">
+                  <span className="cp-count-pill">{hyrjeRows.length} HYRJE</span>
+                  <label className="ip-picker">
+                    <Calendar size={16} strokeWidth={1.8} color="#6E6764" />
+                    <select aria-label="Viti" value={hyrjeYear} onChange={e => setHyrjeYear(e.target.value)}>
+                      <option value="all">TË GJITHA</option>
+                      {hyrjeYears.map(y => <option key={y} value={y}>{y}</option>)}
+                    </select>
+                  </label>
                 </div>
               </div>
-              <div className="px-2">
-                {renderChart()}
-              </div>
-            </div>
-          )}
-
-          <div className="bg-white rounded-[40px] border border-slate-100 overflow-hidden shadow-sm flex flex-col mb-20">
-             <div className="p-8 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
-                <span className="font-black text-[11px] uppercase text-slate-500 flex items-center gap-3">
-                   <History size={18} /> Renditja e Klientëve për këtë Artikull
-                </span>
-                <span className="text-[9px] text-slate-400 font-bold uppercase">Klik kolonën për të renditur</span>
-             </div>
-             <div className="overflow-x-auto custom-scrollbar">
-                <table className="w-full text-left">
-                   <thead className="text-[10px] font-black text-slate-400 uppercase border-b border-slate-100 sticky top-0 bg-slate-50/50">
-                      <tr>
-                        <th className="px-10 py-6">Klienti</th>
-                        {([['qty','Sasia'],['salesCount','Nr. Fat.'],['price','Çmimi Mes.'],['value','Xhiro (Lek)'],['profit','Fitimi Neto']] as const).map(([col, label]) => {
-                          const active = sortBy === col;
-                          return (
-                            <th key={col} className={`px-6 py-6 text-right cursor-pointer select-none hover:text-indigo-500 transition-colors ${active?'text-indigo-600':''}`}
-                              onClick={() => { if(active) setSortDir(d=>d==='desc'?'asc':'desc'); else {setSortBy(col as any);setSortDir('desc');} }}>
-                              <span className="flex items-center justify-end gap-1">
-                                {label}
-                                {active ? (sortDir==='desc'?'↓':'↑') : <span className="opacity-30">↕</span>}
-                              </span>
-                            </th>
-                          );
-                        })}
-                      </tr>
-                   </thead>
-                   <tbody>
-                      {summary.outgoing.map((r:any,i:number)=>(
-                        <tr key={i} className="border-b border-slate-50 hover:bg-slate-50 transition-colors group">
-                           <td className="px-10 py-6">
-                              <div>
-                                 <p className="font-black text-blue-600 uppercase text-xs group-hover:text-indigo-600 transition-colors">{r.clientName}</p>
-                                 <p className="text-[8px] font-bold text-slate-400 uppercase flex items-center gap-1 mt-0.5"><MapPin size={10} /> {r.city}</p>
-                              </div>
-                           </td>
-                           <td className="px-6 py-6 text-right font-bold text-slate-700">{r.qty.toLocaleString()} {item.unit}</td>
-                           <td className="px-6 py-6 text-right">
-                              <span className="bg-slate-100 text-slate-600 px-3 py-1 rounded-full text-[10px] font-black">{r.salesCount} FAT</span>
-                           </td>
-                           <td className="px-6 py-6 text-right font-bold text-slate-500">{r.avgPrice.toLocaleString()} L</td>
-                           <td className="px-6 py-6 text-right font-black text-slate-900">{r.value.toLocaleString()} L</td>
-                           <td className="px-10 py-6 text-right font-black text-emerald-600">+{r.profit.toLocaleString()} L</td>
+              <div className="cp-table-scroll">
+                <table className="cp-table ip-table" style={{ minWidth: 860 }}>
+                  <thead>
+                    <tr>
+                      <th scope="col" style={{ width: '12%' }}>DATA</th>
+                      <th scope="col" style={{ width: '11%', paddingLeft: 8 }}>NR. HYRJE</th>
+                      <th scope="col" style={{ width: '22%', paddingLeft: 8 }}>ORIGJINA</th>
+                      <th scope="col" className="r" style={{ width: '9%' }}>SASIA</th>
+                      <th scope="col" className="r" style={{ width: '12%' }}>ÇM. BLERJE</th>
+                      <th scope="col" className="r" style={{ width: '12%' }}>ÇM. SHITJE</th>
+                      <th scope="col" className="r" style={{ width: '14%' }}>TOTALI</th>
+                      <th scope="col" className="r" style={{ width: '8%' }}>EDIT</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {hyrjeRows.map(({ entry, it, idx }) => {
+                      const isEditing = editRow?.entryId === entry.id && editRow?.itemIdx === idx;
+                      return (
+                        <tr key={`${entry.id}-${idx}`}>
+                          <td className="date l">{formatDateDisplay(entry.date)}</td>
+                          <th scope="row" className="nr"><span className="ip-link">#{entry.entryNumber}</span></th>
+                          <td className="origin">{entry.origin}</td>
+                          {isEditing ? (
+                            <>
+                              <td><input type="number" className="ip-cell-input" aria-label="Sasia" value={editRow.quantity} onChange={e => setEditRow(r => r ? { ...r, quantity: e.target.value } : r)} /></td>
+                              <td><input type="number" className="ip-cell-input" aria-label="Çmimi i blerjes" value={editRow.purchasePrice} onChange={e => setEditRow(r => r ? { ...r, purchasePrice: e.target.value } : r)} /></td>
+                              <td><input type="number" className="ip-cell-input" aria-label="Çmimi i shitjes" value={editRow.sellingPrice} onChange={e => setEditRow(r => r ? { ...r, sellingPrice: e.target.value } : r)} /></td>
+                              <td className="tot">{((Number(editRow.sellingPrice) || it.sellingPrice) * (Number(editRow.quantity) || it.quantity)).toLocaleString()} L</td>
+                              <td>
+                                <span className="ip-row-actions">
+                                  <button type="button" className="cp-icon-btn ok" onClick={handleSaveEdit} aria-label="Ruaj ndryshimin"><Check size={18} strokeWidth={1.8} /></button>
+                                  <button type="button" className="cp-icon-btn" onClick={() => setEditRow(null)} aria-label="Anulo ndryshimin"><X size={18} strokeWidth={1.6} /></button>
+                                </span>
+                              </td>
+                            </>
+                          ) : (
+                            <>
+                              <td className="qty">{it.quantity.toLocaleString()}</td>
+                              <td className="dim">{it.purchasePrice.toLocaleString()} L</td>
+                              <td className="dim">{it.sellingPrice.toLocaleString()} L</td>
+                              <td className="tot">{it.total.toLocaleString()} L</td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className="ip-edit-btn"
+                                  aria-label={`Ndrysho hyrjen #${entry.entryNumber}`}
+                                  onClick={() => setEditRow({ entryId: entry.id, itemIdx: idx, quantity: String(it.quantity), purchasePrice: String(it.purchasePrice), sellingPrice: String(it.sellingPrice) })}
+                                >
+                                  <Pencil size={16} strokeWidth={1.6} />
+                                </button>
+                              </td>
+                            </>
+                          )}
                         </tr>
-                      ))}
-                      {summary.outgoing.length === 0 && (
-                        <tr><td colSpan={5} className="p-32 text-center text-[10px] font-black text-slate-300 uppercase italic">Nuk ka të dhëna për këtë artikull në këtë periudhë</td></tr>
-                      )}
-                   </tbody>
+                      );
+                    })}
+                  </tbody>
                 </table>
-             </div>
-          </div>
-          </div>}  {/* end activeTab === 'shitje' */}
-
-        </div>
+                {hyrjeRows.length === 0 && <div className="cp-empty">Nuk ka hyrje stoku për këtë artikull{hyrjeYear !== 'all' ? ` në vitin ${hyrjeYear}` : ''}.</div>}
+              </div>
+            </section>
+          </main>
+        )}
       </div>
     </div>
   );
