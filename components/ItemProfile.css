@@ -1,0 +1,116 @@
+/* ItemProfile – shtesa mbi stilet e përbashkëta .cp-* (shih ClientProfile.css) */
+.cp-wrap.ip-wrap { z-index: 300; }
+.ip-wrap input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+.ip-wrap input[type="number"]::-webkit-outer-spin-button,
+.ip-wrap input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.ip-avatar { cursor: default; }
+.ip-avatar:hover { background: var(--cp-bg); }
+.ip-tab-pill { padding: 0 8px; border: 1px solid var(--cp-line); border-radius: 999px; font-size: 12px; line-height: 20px; color: var(--cp-muted); }
+.ip-contact strong { font-weight: 600; color: var(--cp-ink); }
+
+.cp-main.ip-row { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+.ip-col { flex: 1 1 min(480px, 100%); min-width: 0; }
+.ip-aside { align-self: stretch; display: flex; flex-direction: column; }
+
+/* ── Profili ── */
+.ip-price { height: 56px; font-size: 22px; }
+.ip-price.green { border-color: var(--cp-green-line); color: var(--cp-green); }
+.ip-lab-green { color: var(--cp-green) !important; }
+.ip-profit-row {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px;
+  padding: 14px 16px; background: var(--cp-bg); border: 1px solid var(--cp-stone);
+}
+.ip-profit-val { font-size: 17px; font-weight: 600; }
+.ip-save-wrap { display: flex; flex-direction: column; gap: 12px; }
+.ip-save-wrap .cp-result { text-align: center; }
+
+.ip-pref-add { padding: 20px 24px; border-bottom: 1px solid var(--cp-stone); display: flex; flex-direction: column; gap: 10px; background: var(--cp-bg); }
+.ip-pref-add-row { display: flex; gap: 10px; }
+.ip-relative { position: relative; }
+.cp-dropdown.ip-dd { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 40; max-height: 260px; }
+.ip-dd button { flex-direction: column; align-items: flex-start; gap: 0; }
+.ip-dd-empty { padding: 14px 16px; font-size: 14px; color: var(--cp-muted); }
+.ip-price-box { flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--cp-line); background: var(--cp-paper); transition: border-color .15s; }
+.ip-price-box:hover { border-color: var(--cp-line-hover); }
+.ip-price-box:focus-within { border-color: var(--cp-ink); }
+.ip-price-box input { flex: 1; min-width: 0; height: 40px; padding: 0; border: 0; outline: 0 !important; background: transparent; font-size: 16px; font-weight: 600; }
+.ip-price-box span { font-size: 15px; font-weight: 600; color: var(--cp-muted); }
+.ip-btn-add { flex: none; height: 44px; padding: 0 16px; border: 0; background: var(--cp-ink); color: #fff; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; }
+.ip-btn-add:hover { filter: brightness(.88); }
+.cp-wrap .ip-btn-add { color: #fff; }
+.ip-pref-search { padding: 16px 24px 4px; }
+.ip-pref-search .cp-search { height: 44px; }
+.ip-pref-list { margin: 0; padding: 0 24px 8px; list-style: none; max-height: 480px; overflow-y: auto; }
+.ip-pref-li { display: flex; align-items: center; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--cp-stone); }
+.ip-pref-li:last-child { border-bottom: 0; }
+.ip-pref-name { flex: 1; min-width: 0; font-size: 15px; line-height: 22px; font-weight: 600; overflow-wrap: anywhere; }
+.ip-pref-name small { display: block; font-size: 13px; font-weight: 400; color: var(--cp-muted); }
+.ip-pref-li .cp-pref-box { width: 120px; height: 40px; flex: none; }
+.ip-pref-li .cp-pref-box input { font-size: 16px; }
+.ip-pref-li .cp-icon-btn { width: 40px; height: 40px; flex: none; }
+
+/* ── Shitjet ── */
+.ip-cards { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
+.ip-cards .cp-card { min-height: 136px; padding: 22px 24px; }
+.ip-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.ip-stock-btn { flex: none; width: 36px; height: 36px; margin: -8px -8px 0 0; padding: 0; border: 1px solid var(--cp-line); background: var(--cp-paper); color: var(--cp-muted); display: grid; place-items: center; }
+.ip-stock-btn:hover { background: var(--cp-stone); }
+.ip-stock-edit { display: flex; flex-direction: column; gap: 10px; }
+.ip-stock-edit .cp-input { height: 44px; font-size: 20px; text-align: right; }
+.ip-stock-actions { display: flex; gap: 8px; }
+.ip-stock-actions button { flex: 1; height: 40px; border: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; }
+.ip-stock-actions .ok { background: var(--cp-green); color: #fff; }
+.cp-wrap .ip-stock-actions .ok { color: #fff; }
+.ip-stock-actions .no { background: var(--cp-stone); color: var(--cp-ink); }
+.ip-stock-actions button:hover { filter: brightness(.88); }
+.ip-manual { display: block; margin-top: 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: var(--cp-amber); }
+.cp-num.ip-neg { color: var(--cp-neg); }
+
+.ip-picker {
+  box-sizing: border-box; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+  border: 1px solid var(--cp-line); background: var(--cp-paper);
+}
+.ip-picker:focus-within { border-color: var(--cp-ink); }
+.ip-picker select, .ip-picker input { height: 40px; border: 0; outline: 0 !important; background: transparent; font-family: inherit; font-size: 15px; font-weight: 600; color: var(--cp-ink); cursor: pointer; }
+.ip-filters { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.ip-chart-head-r { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--cp-muted); }
+.ip-chart-head-r span { display: flex; align-items: center; gap: 8px; }
+.ip-sw-bar { width: 12px; height: 12px; background: var(--cp-stone); border: 1px solid var(--cp-line); }
+.ip-sw-line { width: 16px; height: 2px; background: var(--cp-ink); }
+.ip-chart-sub { padding-left: 28px; font-size: 13px; line-height: 18px; color: var(--cp-muted); }
+.ip-chart-scroll { overflow-x: auto; padding: 24px 24px 16px; }
+.ip-chart-scroll svg { display: block; width: 100%; min-width: 640px; height: auto; }
+
+.ip-link { font-size: 15px; line-height: 22px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--cp-line); text-underline-offset: 4px; }
+.ip-city { display: flex; align-items: center; gap: 4px; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--cp-muted); }
+.ip-fat-pill { padding: 0 10px; border: 1px solid var(--cp-line); border-radius: 999px; font-size: 12px; line-height: 22px; font-weight: 600; letter-spacing: 0.06em; }
+.ip-table thead th.s { padding: 0; }
+.ip-table thead th.l { text-align: left; padding: 0; }
+.ip-muted { font-weight: 400; color: var(--cp-muted); }
+
+/* ── Hyrjet ── */
+.ip-head-r { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ip-table td.l { text-align: left; }
+.ip-table td.date { font-size: 15px; color: var(--cp-muted); }
+.ip-table td.origin { font-size: 14px; letter-spacing: 0.04em; text-align: left; }
+.ip-table td.qty { font-size: 17px; font-weight: 600; }
+.ip-table td.dim { font-size: 15px; color: var(--cp-muted); }
+.ip-table td.tot { font-weight: 600; }
+.ip-table tbody tr th.nr { padding: 12px 8px 12px 8px; }
+.ip-table tbody td { padding-top: 12px; padding-bottom: 12px; }
+.ip-edit-btn { width: 40px; height: 40px; padding: 0; border: 1px solid var(--cp-line); background: var(--cp-paper); color: var(--cp-muted); vertical-align: middle; display: inline-grid; place-items: center; }
+.ip-edit-btn:hover { background: var(--cp-stone); }
+.ip-cell-input { width: 96px; height: 40px; padding: 0 10px; border: 1px solid var(--cp-green-line); background: var(--cp-paper); text-align: right; font-size: 15px; font-weight: 600; outline: none; }
+.ip-cell-input:focus { border-color: var(--cp-ink); }
+.ip-row-actions { display: inline-flex; gap: 4px; }
+
+@media (max-width: 640px) {
+  .ip-wrap .cp-btn-back { order: -2; }
+  .ip-wrap .cp-header-actions { order: -1; width: auto; margin-left: auto; }
+  .ip-pref-add, .ip-pref-search, .ip-chart-scroll { padding-left: 16px; padding-right: 16px; }
+  .ip-pref-list { padding: 0 16px 8px; }
+  .ip-filters, .ip-filters .ip-picker { width: 100%; }
+  .ip-picker select, .ip-picker input { width: 100%; }
+}
