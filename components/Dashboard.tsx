@@ -4,6 +4,9 @@ import { Invoice, Client, Item, StockEntry } from '../types';
 import { normalize } from '../utils/storage';
 import { TrendingUp, Users, Package, FileText, CheckCircle, AlertCircle, Calculator, DollarSign, ArrowDownCircle, Filter, Calendar, Clock, ChevronDown, Wallet, CalendarDays, History, Landmark, PieChart, Truck } from 'lucide-react';
 import MonthPicker from './MonthPicker';
+import './ClientProfile.css';
+import './PageUI.css';
+import './Dashboard.css';
 
 interface Props {
   invoices: Invoice[];
@@ -275,149 +278,129 @@ const Dashboard: React.FC<Props> = ({ invoices, clients, items, stockEntries, on
     return `${names[m]} ${y}`;
   };
 
+  const salesCollectedPct = periodStats.sales > 0 ? Math.min(100, (periodStats.collected / periodStats.sales) * 100) : 0;
+  const marginBarPct = Math.min(100, Math.max(0, periodStats.margin));
+  const netDebt = periodStats.sales - periodStats.collected;
+
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      
-      {/* SEKSIONI 1: PANELI AKUMULATIV (HISTORIK) */}
-      <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 rounded-[32px] p-6 md:p-10 text-white shadow-2xl relative overflow-hidden border-b-8 border-[#D81B60]">
-        <div className="absolute top-0 right-0 p-10 opacity-5 pointer-events-none"><History size={200} /></div>
-        
-        <div className="relative z-10 flex flex-col gap-8">
-           <div className="flex items-center gap-4">
-              <div className="bg-[#D81B60] p-3 rounded-2xl shadow-lg shadow-[#D81B60]/20"><Landmark size={28} /></div>
-              <div>
-                 <h3 className="text-xl font-black uppercase tracking-tight">Pasqyra e Akumuluar</h3>
-                 <p className="text-indigo-300 text-[10px] font-black uppercase tracking-[0.2em]">Që nga fillimi i përdorimit të aplikacionit</p>
-              </div>
-           </div>
+    <div className="pg-wrap db-wrap">
 
-           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className="bg-white/5 backdrop-blur-sm p-6 rounded-3xl border border-white/10 hover:border-white/20 transition-all">
-                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Xhiro Totale (Lek)</p>
-                 <p className="text-3xl font-black tracking-tighter">{globalStats.sales.toLocaleString()}</p>
-                 <div className="mt-4 flex items-center gap-2 text-emerald-400 text-[9px] font-black uppercase">
-                    <TrendingUp size={12} /> {globalStats.count} Fatura totale
-                 </div>
-              </div>
-              <div className="bg-white/5 backdrop-blur-sm p-6 rounded-3xl border border-white/10 hover:border-white/20 transition-all">
-                 <p className="text-[10px] font-black text-emerald-400 uppercase tracking-widest mb-2">Fitimi Akumuluar (Lek)</p>
-                 <p className="text-3xl font-black text-emerald-400 tracking-tighter">{globalStats.profit.toLocaleString()}</p>
-                 <p className="mt-4 text-[9px] text-slate-400 font-bold uppercase italic">Pas zbritjes së kostos së blerjes</p>
-              </div>
-              <div className="bg-white/5 backdrop-blur-sm p-6 rounded-3xl border border-white/10 hover:border-white/20 transition-all">
-                 <p className="text-[10px] font-black text-amber-400 uppercase tracking-widest mb-2">Arketuar Gjithsej (Lek)</p>
-                 <p className="text-3xl font-black text-amber-400 tracking-tighter">{globalStats.collected.toLocaleString()}</p>
-                 <p className="mt-4 text-[9px] text-slate-400 font-bold uppercase italic">Vlera monetare e futur në arkë</p>
-              </div>
-              <div
-                onClick={onNavigateUnpaid}
-                className={`bg-[#D81B60]/20 backdrop-blur-sm p-6 rounded-3xl border border-[#D81B60]/30 hover:border-[#D81B60]/50 transition-all ${onNavigateUnpaid ? 'cursor-pointer hover:bg-[#D81B60]/30 active:scale-95' : ''}`}
-              >
-                 <p className="text-[10px] font-black text-rose-400 uppercase tracking-widest mb-2">Detyrime të Mbetura</p>
-                 <p className="text-3xl font-black text-rose-400 tracking-tighter">{globalStats.unpaid.toLocaleString()}</p>
-                 <p className="mt-4 text-[9px] text-rose-300 font-black uppercase flex items-center gap-1">
-                   Borxhi aktual jashtë {onNavigateUnpaid && <span className="opacity-60">→ shiko listën</span>}
-                 </p>
-              </div>
-           </div>
+      {/* PASQYRA AKUMULATIVE */}
+      <section className="db-hero" aria-label="Pasqyra e akumuluar">
+        <div className="db-hero-head">
+          <span className="db-hero-icon"><Landmark size={20} strokeWidth={1.5}/></span>
+          <span className="db-hero-title">
+            <h2>Pasqyra e akumuluar</h2>
+            <span>QË NGA FILLIMI I PËRDORIMIT TË APLIKACIONIT</span>
+          </span>
         </div>
-      </div>
-
-      {/* SEKSIONI 2: FILTRIMI OPERATIV (PERIUDHA) */}
-      <div className="space-y-6">
-        <div className="flex flex-col lg:flex-row gap-4 items-center justify-between bg-white p-4 rounded-[24px] border border-slate-100 shadow-sm">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="bg-slate-900 text-white p-2.5 rounded-xl mr-2"><Filter size={18} /></div>
-            <div className="flex bg-slate-100 p-1 rounded-xl overflow-x-auto scrollbar-hide max-w-full">
-              {['all', 'today', 'day', 'month', 'year'].map(m => (
-                <button 
-                  key={m} 
-                  onClick={() => setFilterMode(m as any)} 
-                  className={`px-4 py-2 rounded-lg text-[9px] font-black uppercase whitespace-nowrap transition-all ${filterMode === m ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                >
-                  {m === 'all' ? 'Gjithë Kohës' : m === 'today' ? 'Ditore' : m === 'day' ? 'Sipas Ditës' : m === 'month' ? 'Muaji' : 'Viti'}
-                </button>
-              ))}
-            </div>
+        <div className="db-hero-grid">
+          <div className="db-hero-box">
+            <span className="lbl">XHIRO TOTALE (LEK)</span>
+            <span className="val">{globalStats.sales.toLocaleString()}</span>
+            <span className="note">{globalStats.count} fatura totale</span>
           </div>
-
-          <div className="flex items-center gap-3 w-full lg:w-auto flex-wrap justify-end">
-            {filterMode !== 'all' && filterMode !== 'today' && (
-              <div className="flex items-center gap-3 bg-slate-50 px-4 py-2 rounded-xl border border-slate-100">
-                {filterMode === 'day' && <input type="date" className="bg-transparent outline-none font-black text-xs uppercase cursor-pointer" value={selectedDay} onChange={(e) => setSelectedDay(e.target.value)}/>}
-                {filterMode === 'month' && <MonthPicker value={selectedMonth} onChange={setSelectedMonth} />}
-                {filterMode === 'year' && <select className="bg-transparent outline-none font-black text-xs uppercase cursor-pointer" value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)}>{availableYears.map(y => <option key={y} value={y}>{y}</option>)}</select>}
-              </div>
-            )}
-            {availableSuppliers.length > 0 && (
-              <div className="relative">
-                <Truck className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
-                <select
-                  value={supplierFilter}
-                  onChange={e => setSupplierFilter(e.target.value)}
-                  className="pl-8 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none text-[10px] font-black uppercase appearance-none cursor-pointer"
-                >
-                  <option value="all">Të Gjithë Furnitorët</option>
-                  {availableSuppliers.map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
-              </div>
-            )}
-            <div className="hidden sm:block text-right shrink-0">
-               <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Periudha Operative</p>
-               <p className="text-xs font-black text-indigo-600 uppercase">{getPeriodLabel()}</p>
-            </div>
+          <div className="db-hero-box green">
+            <span className="lbl">FITIMI AKUMULUAR (LEK)</span>
+            <span className="val">{globalStats.profit.toLocaleString()}</span>
+            <span className="note">Pas zbritjes së kostos së blerjes</span>
+          </div>
+          <div className="db-hero-box gold">
+            <span className="lbl">ARKËTUAR GJITHSEJ (LEK)</span>
+            <span className="val">{globalStats.collected.toLocaleString()}</span>
+            <span className="note">Vlera monetare e futur në arkë</span>
+          </div>
+          <div
+            className={`db-hero-box neg${onNavigateUnpaid ? ' click' : ''}`}
+            onClick={onNavigateUnpaid}
+            role={onNavigateUnpaid ? 'button' : undefined}
+            tabIndex={onNavigateUnpaid ? 0 : undefined}
+            onKeyDown={onNavigateUnpaid ? (e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigateUnpaid(); } }) : undefined}
+          >
+            <span className="lbl">DETYRIME TË MBETURA</span>
+            <span className="val">{globalStats.unpaid.toLocaleString()}</span>
+            <span className="note">Borxhi aktual jashtë{onNavigateUnpaid ? ' — shiko listën' : ''}</span>
           </div>
         </div>
+      </section>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-           <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex flex-col gap-3">
-              <div className="flex items-center gap-3">
-                 <div className="bg-blue-50 p-2 rounded-xl text-blue-600"><TrendingUp size={20} /></div>
-                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Xhiro Periudhës</p>
-              </div>
-              <p className="text-2xl font-black text-slate-900">{periodStats.sales.toLocaleString()} L</p>
-           </div>
-           <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex flex-col gap-3">
-              <div className="flex items-center gap-3">
-                 <div className="bg-emerald-50 p-2 rounded-xl text-emerald-600"><DollarSign size={20} /></div>
-                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Fitimi Periudhës</p>
-              </div>
-              <p className="text-2xl font-black text-emerald-600">{periodStats.profit.toLocaleString()} L</p>
-           </div>
-           <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex flex-col gap-3">
-              <div className="flex items-center gap-3">
-                 <div className="bg-amber-50 p-2 rounded-xl text-amber-600"><Wallet size={20} /></div>
-                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Arketuar Periudhës</p>
-              </div>
-              <p className="text-2xl font-black text-amber-600">{periodStats.collected.toLocaleString()} L</p>
-           </div>
-           <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex flex-col gap-3">
-              <div className="flex items-center gap-3">
-                 <div className="bg-indigo-50 p-2 rounded-xl text-indigo-600"><PieChart size={20} /></div>
-                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Marzhi Mesatar</p>
-              </div>
-              <p className="text-2xl font-black text-slate-900">{periodStats.margin.toFixed(1)}%</p>
-           </div>
+      {/* FILTRIMI OPERATIV */}
+      <section className="db-filter" aria-label="Filtrat">
+        <Filter size={18} strokeWidth={1.7} color="#CB2030" aria-hidden="true"/>
+        <div className="cp-seg" role="group" aria-label="Periudha">
+          {(['all', 'today', 'day', 'month', 'year'] as const).map(m => (
+            <button key={m} type="button" aria-pressed={filterMode === m} onClick={() => setFilterMode(m)}>
+              {m === 'all' ? 'GJITHË KOHËS' : m === 'today' ? 'DITORE' : m === 'day' ? 'SIPAS DITËS' : m === 'month' ? 'MUAJI' : 'VITI'}
+            </button>
+          ))}
         </div>
-      </div>
+        <div className="db-filter-right">
+          {filterMode === 'day' && (
+            <label className="pg-select"><Calendar size={15} strokeWidth={1.8}/><input type="date" aria-label="Dita" value={selectedDay} onChange={e => setSelectedDay(e.target.value)}/></label>
+          )}
+          {filterMode === 'month' && (
+            <div className="pg-select pg-month"><Calendar size={15} strokeWidth={1.8}/><MonthPicker value={selectedMonth} onChange={setSelectedMonth}/></div>
+          )}
+          {filterMode === 'year' && (
+            <label className="pg-select"><Calendar size={15} strokeWidth={1.8}/>
+              <select aria-label="Viti" className="caps" value={selectedYear} onChange={e => setSelectedYear(e.target.value)}>
+                {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
+              </select>
+            </label>
+          )}
+          {availableSuppliers.length > 0 && (
+            <label className="pg-select"><Truck size={15} strokeWidth={1.8}/>
+              <select aria-label="Furnitori" className="caps" value={supplierFilter} onChange={e => setSupplierFilter(e.target.value)}>
+                <option value="all">TË GJITHË FURNITORËT</option>
+                {availableSuppliers.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </label>
+          )}
+          <span className="db-period">
+            <span className="cp-label">PERIUDHA OPERATIVE</span>
+            <span className="v">{getPeriodLabel().toUpperCase()}</span>
+          </span>
+        </div>
+      </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pb-12">
-        <div className="lg:col-span-2 bg-white rounded-[32px] border border-slate-100 shadow-sm overflow-hidden">
-          <div className="p-6 border-b border-slate-50 flex items-center justify-between">
-            <h3 className="font-black text-slate-800 uppercase tracking-tight text-sm">Faturat e Fundit të Periudhës</h3>
-            <span className="text-[9px] font-black text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full uppercase">{filteredInvoices.length} Dokumente</span>
+      {/* KARTAT E PERIUDHËS */}
+      <section className="cp-cards db-cards" aria-label="Statistikat e periudhës">
+        <div className="cp-card">
+          <span className="cp-label"><TrendingUp size={16} strokeWidth={1.8}/> XHIRO PERIUDHËS</span>
+          <span className="cp-num-row"><span className="cp-num">{periodStats.sales.toLocaleString()}</span><span className="cp-unit">L</span></span>
+        </div>
+        <div className="cp-card green">
+          <span className="cp-label"><DollarSign size={16} strokeWidth={1.8}/> FITIMI PERIUDHËS</span>
+          <span className="cp-num-row"><span className="cp-num">{periodStats.profit.toLocaleString()}</span><span className="cp-unit">L</span></span>
+        </div>
+        <div className="cp-card amber">
+          <span className="cp-label"><Wallet size={16} strokeWidth={1.8}/> ARKËTUAR PERIUDHËS</span>
+          <span className="cp-num-row"><span className="cp-num">{periodStats.collected.toLocaleString()}</span><span className="cp-unit">L</span></span>
+        </div>
+        <div className="cp-card">
+          <span className="cp-label"><PieChart size={16} strokeWidth={1.8}/> MARZHI MESATAR</span>
+          <span className="cp-num-row"><span className="cp-num">{periodStats.margin.toFixed(1)}%</span></span>
+        </div>
+      </section>
+
+      <section className="cp-split">
+        {/* Faturat e fundit */}
+        <div className="cp-panel cp-split-main">
+          <div className="cp-panel-head">
+            <h2 className="cp-h3"><History size={18} strokeWidth={1.7}/> FATURAT E FUNDIT TË PERIUDHËS</h2>
+            <span className="cp-count-pill">{filteredInvoices.length} DOKUMENTE</span>
           </div>
-          <div className="overflow-x-auto scrollbar-hide">
-            <table className="w-full">
-              <thead className="bg-slate-50 text-slate-400 text-[9px] uppercase font-black tracking-widest">
+          <div className="cp-table-scroll">
+            <table className="cp-table db-table">
+              <thead>
                 <tr>
-                  <th className="px-6 py-4 text-left">Nr.</th>
-                  <th className="px-6 py-4 text-left">Klienti</th>
-                  <th className="px-6 py-4 text-left">Totali</th>
-                  <th className="px-6 py-4 text-left">Statusi</th>
+                  <th scope="col">NR.</th>
+                  <th scope="col" className="pl">KLIENTI</th>
+                  <th scope="col" className="r">TOTALI</th>
+                  <th scope="col" className="pl-lg">STATUSI</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-50">
+              <tbody>
                 {filteredInvoices.slice(0, 8).map((inv) => {
                   const isPaidInPeriod = inv.status === 'E paguar' && (
                     (filterMode === 'today' && inv.paymentDate === todayStr) ||
@@ -432,144 +415,69 @@ const Dashboard: React.FC<Props> = ({ invoices, clients, items, stockEntries, on
                     (filterMode === 'year' && inv.date.slice(0, 4) === selectedYear) ||
                     filterMode === 'all'
                   );
-
                   return (
-                    <tr key={inv.id} className="text-xs hover:bg-slate-50 transition-colors">
-                      <td className="px-6 py-4 font-black text-slate-700">
+                    <tr key={inv.id}>
+                      <th scope="row">
                         {inv.invoiceNumber}
                         {isPaidInPeriod && !isCreatedInPeriod && (
-                          <span className="ml-2 text-[7px] bg-amber-100 text-amber-700 px-1 rounded">PAGUAR SOT</span>
+                          <span className="pg-chip amber db-today">PAGUAR SOT</span>
                         )}
-                      </td>
-                      <td className="px-6 py-4 font-bold text-slate-600 uppercase truncate max-w-[150px]">{inv.clientName}</td>
-                      <td className="px-6 py-4 font-black text-slate-900">{inv.total.toLocaleString()} {inv.currency === 'EUR' ? '€' : 'L'}</td>
-                      <td className="px-6 py-4"><span className={`px-2 py-0.5 rounded-md text-[8px] font-black uppercase ${inv.status === 'E paguar' ? 'bg-green-100 text-green-700' : 'bg-rose-100 text-rose-700'}`}>{inv.status}</span></td>
+                      </th>
+                      <td className="l db-client">{inv.clientName}</td>
+                      <td className="db-total">{inv.total.toLocaleString()} {inv.currency === 'EUR' ? '€' : 'L'}</td>
+                      <td className="l pl-lg"><span className={`pg-chip ${inv.status === 'E paguar' ? 'green' : 'red'}`}>{inv.status.toUpperCase()}</span></td>
                     </tr>
                   );
                 })}
-                {filteredInvoices.length === 0 && (
-                  <tr><td colSpan={4} className="p-20 text-center text-[10px] font-black text-slate-300 uppercase italic">Asnjë aktivitet për këtë periudhë</td></tr>
-                )}
               </tbody>
             </table>
+            {filteredInvoices.length === 0 && <div className="cp-empty">Asnjë aktivitet për këtë periudhë</div>}
           </div>
         </div>
 
-        <div className="bg-white p-8 rounded-[32px] border border-slate-100 shadow-sm flex flex-col gap-6">
-           {/* Header */}
-           <div className="flex items-center gap-3">
-              <div className="bg-indigo-600 p-2 rounded-xl text-white"><Calculator size={20} /></div>
-              <div>
-                <h3 className="font-black text-slate-800 uppercase tracking-tight text-sm">Analiza e Shpejtë</h3>
-                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{getPeriodLabel()}</p>
+        {/* Analiza e shpejtë */}
+        <aside className="cp-panel cp-split-side">
+          <div className="db-side-head">
+            <h2 className="cp-h3"><Calculator size={18} strokeWidth={1.6}/> ANALIZA E SHPEJTË</h2>
+            <span className="cp-label">{getPeriodLabel().toUpperCase()}</span>
+          </div>
+          <div className="db-side-body">
+            <div className="db-meter">
+              <div className="top"><span className="cp-label">ARKËTIME / SHITJE</span><b>{salesCollectedPct.toFixed(1)}%</b></div>
+              <div className="cp-bar" role="img" aria-label={`Arkëtime / Shitje ${salesCollectedPct.toFixed(1)}%`}><div style={{ width: `${salesCollectedPct}%`, background: '#6E6764' }}/></div>
+            </div>
+            <div className="db-meter">
+              <div className="top"><span className="cp-label">MARZHI I FITIMIT</span><b>{periodStats.margin.toFixed(1)}%</b></div>
+              <div className="cp-bar" role="img" aria-label={`Marzhi i fitimit ${periodStats.margin.toFixed(1)}%`}><div style={{ width: `${marginBarPct}%`, background: '#1F6B45' }}/></div>
+            </div>
+
+            <div className="db-tiles">
+              <div className={`db-tile ${netDebt > 0 ? 'red' : 'green'}`}>
+                <span className="t">DEBI NETO (PERIUDHË)</span>
+                <b>{Math.round(Math.abs(netDebt)).toLocaleString()} L</b>
+                <small>{netDebt > 0 ? '▲ Pa arkëtuar' : '▼ Tepricë'}</small>
               </div>
-           </div>
-
-           {/* Shitje & Arketime & Fitimi me bar */}
-           {(() => {
-             const arketimePct = periodStats.sales > 0 ? Math.min(100, (periodStats.collected / periodStats.sales) * 100) : 0;
-             const fitimiPct   = periodStats.sales > 0 ? Math.min(100, Math.max(0, (periodStats.profit / periodStats.sales) * 100)) : 0;
-             return (
-               <div className="space-y-3">
-                 <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">
-                   <div className="flex justify-between items-baseline mb-2">
-                     <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Shitje</p>
-                     <p className="text-[9px] font-black text-slate-500">100%</p>
-                   </div>
-                   <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden mb-2">
-                     <div className="h-full bg-slate-700 rounded-full w-full" />
-                   </div>
-                   <p className="text-base font-black text-slate-900 tracking-tighter">{Math.round(periodStats.sales).toLocaleString()} <span className="text-[9px] font-black text-slate-400">LEK</span></p>
-                 </div>
-                 <div className="bg-indigo-50 rounded-2xl p-4 border border-indigo-100">
-                   <div className="flex justify-between items-baseline mb-2">
-                     <p className="text-[8px] font-black text-indigo-400 uppercase tracking-widest">Arketime</p>
-                     <p className="text-[9px] font-black text-indigo-500">{arketimePct.toFixed(1)}%</p>
-                   </div>
-                   <div className="w-full h-2.5 bg-indigo-100 rounded-full overflow-hidden mb-2">
-                     <div className="h-full bg-indigo-600 rounded-full transition-all" style={{ width: `${arketimePct}%` }} />
-                   </div>
-                   <p className="text-base font-black text-indigo-700 tracking-tighter">{Math.round(periodStats.collected).toLocaleString()} <span className="text-[9px] font-black text-indigo-400">LEK</span></p>
-                 </div>
-                 <div className="bg-emerald-50 rounded-2xl p-4 border border-emerald-100">
-                   <div className="flex justify-between items-baseline mb-2">
-                     <p className="text-[8px] font-black text-emerald-500 uppercase tracking-widest">Fitimi</p>
-                     <p className="text-[9px] font-black text-emerald-600">{fitimiPct.toFixed(1)}%</p>
-                   </div>
-                   <div className="w-full h-2.5 bg-emerald-100 rounded-full overflow-hidden mb-2">
-                     <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${fitimiPct}%` }} />
-                   </div>
-                   <p className="text-base font-black text-emerald-700 tracking-tighter">{Math.round(periodStats.profit).toLocaleString()} <span className="text-[9px] font-black text-emerald-500">LEK</span></p>
-                 </div>
-               </div>
-             );
-           })()}
-
-           {/* Arketime % bar */}
-           <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
-              <div className="flex justify-between mb-2">
-                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Arketime / Shitje</p>
-                <p className="text-[10px] font-black text-indigo-600">{periodStats.sales > 0 ? ((periodStats.collected/periodStats.sales)*100).toFixed(1) : 0}%</p>
+              <div className="db-tile amber">
+                <span className="t">DEBI AKUMULUESE</span>
+                <b>{Math.round(globalStats.unpaid).toLocaleString()} L</b>
+                <small>Totale · Gjithë kohës</small>
               </div>
-              <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                 <div className="h-full bg-indigo-600 rounded-full transition-all" style={{ width: `${Math.min(100, periodStats.sales > 0 ? (periodStats.collected/periodStats.sales)*100 : 0)}%` }}></div>
+              <div className="db-tile blue">
+                <span className="t">GJENDJA INVENTARIT</span>
+                <b>{Math.round(inventoryStats.currentValue).toLocaleString()} L</b>
+                <small>Vlera · Sasia × Kosto</small>
               </div>
-           </div>
-
-           {/* Marzhi fitimi bar */}
-           <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
-              <div className="flex justify-between mb-2">
-                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Marzhi i Fitimit</p>
-                <p className="text-[10px] font-black text-emerald-600">{periodStats.margin.toFixed(1)}%</p>
+              <div className={`db-tile ${inventoryStats.diff > 0 ? 'green' : inventoryStats.diff < 0 ? 'red' : 'plain'}`}>
+                <span className="t">NDRYSHIMI VS MUAJI PARA</span>
+                <b>{inventoryStats.prevValue === 0 && inventoryStats.currentValue === 0 ? '—' : `${inventoryStats.diff >= 0 ? '+' : ''}${Math.round(inventoryStats.diff).toLocaleString()} L`}</b>
+                <small>{inventoryStats.diff > 0 ? '▲ Rritje' : inventoryStats.diff < 0 ? '▼ Ulje' : '— Pa ndryshim'}</small>
               </div>
-              <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                 <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${Math.min(100, Math.max(0, periodStats.margin))}%` }}></div>
-              </div>
-           </div>
+            </div>
 
-           {/* Debi neto periodë + debi akumuluar */}
-           <div className="grid grid-cols-2 gap-3">
-             <div className="p-4 bg-rose-50 rounded-2xl border border-rose-100">
-               <p className="text-[8px] font-black text-rose-400 uppercase tracking-widest mb-1">Debi Neto (Periudhë)</p>
-               <p className={`text-lg font-black tracking-tighter leading-none ${periodStats.sales - periodStats.collected > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                 {Math.round(Math.abs(periodStats.sales - periodStats.collected)).toLocaleString()}
-               </p>
-               <p className="text-[8px] font-black text-rose-400 uppercase mt-0.5">
-                 {periodStats.sales - periodStats.collected > 0 ? '▲ Pa arkëtuar' : '▼ Tepricë'}
-               </p>
-             </div>
-             <div className="p-4 bg-amber-50 rounded-2xl border border-amber-100">
-               <p className="text-[8px] font-black text-amber-500 uppercase tracking-widest mb-1">Debi Akumuluese</p>
-               <p className="text-lg font-black text-amber-700 tracking-tighter leading-none">{Math.round(globalStats.unpaid).toLocaleString()}</p>
-               <p className="text-[8px] font-black text-amber-500 uppercase mt-0.5">Totale · Gjithë Kohës</p>
-             </div>
-           </div>
-
-           {/* Gjendja e Inventarit */}
-           <div className="grid grid-cols-2 gap-3">
-             <div className="p-4 bg-indigo-50 rounded-2xl border border-indigo-100">
-               <p className="text-[8px] font-black text-indigo-400 uppercase tracking-widest mb-1">Gjendja Inventarit</p>
-               <p className="text-lg font-black text-indigo-700 tracking-tighter leading-none">
-                 {Math.round(inventoryStats.currentValue).toLocaleString()}
-               </p>
-               <p className="text-[8px] font-black text-indigo-400 uppercase mt-0.5">Vlera · Sasia × Kosto</p>
-             </div>
-             <div className={`p-4 rounded-2xl border ${inventoryStats.diff > 0 ? 'bg-emerald-50 border-emerald-100' : inventoryStats.diff < 0 ? 'bg-rose-50 border-rose-100' : 'bg-slate-50 border-slate-100'}`}>
-               <p className={`text-[8px] font-black uppercase tracking-widest mb-1 ${inventoryStats.diff > 0 ? 'text-emerald-500' : inventoryStats.diff < 0 ? 'text-rose-400' : 'text-slate-400'}`}>Ndryshimi vs Muaji Para</p>
-               <p className={`text-lg font-black tracking-tighter leading-none ${inventoryStats.diff > 0 ? 'text-emerald-600' : inventoryStats.diff < 0 ? 'text-rose-600' : 'text-slate-500'}`}>
-                 {inventoryStats.prevValue === 0 && inventoryStats.currentValue === 0 ? '—' : `${inventoryStats.diff >= 0 ? '+' : ''}${Math.round(inventoryStats.diff).toLocaleString()}`}
-               </p>
-               <p className={`text-[8px] font-black uppercase mt-0.5 ${inventoryStats.diff > 0 ? 'text-emerald-500' : inventoryStats.diff < 0 ? 'text-rose-400' : 'text-slate-400'}`}>
-                 {inventoryStats.diff > 0 ? '▲ Rritje' : inventoryStats.diff < 0 ? '▼ Ulje' : '— Pa ndryshim'}
-               </p>
-             </div>
-           </div>
-
-           <div className="pt-2 border-t border-slate-100 text-[9px] text-slate-400 font-bold italic leading-relaxed">
-              * Vlerat në LEK (1 Euro = 100 Lek). Debi Neto = Shitje − Arketime e periudhës. Inventari = Vlera e blerjes së stokut të hyrë.
-           </div>
-        </div>
-      </div>
+            <p className="db-foot">* Vlerat në LEK (1 Euro = 100 Lek). Debi Neto = Shitje − Arketime e periudhës. Inventari = Vlera e blerjes së stokut të hyrë.</p>
+          </div>
+        </aside>
+      </section>
     </div>
   );
 };

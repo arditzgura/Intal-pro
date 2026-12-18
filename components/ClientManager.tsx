@@ -3,7 +3,10 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Client, Item, PreferentialPrice, Invoice } from '../types';
 import ConfirmDialog from './ConfirmDialog';
 import { normalize } from '../utils/storage';
-import { Plus, Search, Trash2, Edit2, X, Save, Box, Tag, PackagePlus, UserCircle2, Star, MapPin, Filter, PackageSearch, Check, Wallet, AlertCircle, BarChart3, FileText, Download } from 'lucide-react';
+import { Plus, Search, Trash2, Edit2, X, UserCircle2, MapPin, Filter, Check, Wallet, BarChart3, FileText, Download } from 'lucide-react';
+import './ClientProfile.css';
+import './PageUI.css';
+import './ClientManager.css';
 
 interface Props {
   clients: Client[];
@@ -276,230 +279,156 @@ const ClientManager: React.FC<Props> = ({ clients, items, invoices, onAdd, onUpd
     if (w) { w.document.write(html); w.document.close(); }
   };
 
+  const sortableTh = (label: string, col: SortOption, align: 'l' | 'r' = 'r') => {
+    const active = sortBy === col;
+    const arrow = col === 'alphabetical'
+      ? (active ? (sortDir === 'desc' ? '↓ A-Z' : '↑ Z-A') : '↕')
+      : (active ? (sortDir === 'desc' ? '↓' : '↑') : '↕');
+    return (
+      <th scope="col" className={align === 'r' ? 'r' : undefined} aria-sort={active ? (sortDir === 'desc' ? 'descending' : 'ascending') : 'none'}>
+        <button type="button" className="cp-sort" aria-pressed={active} style={{ textAlign: align === 'r' ? 'right' : 'left' }}
+          onClick={() => {
+            if (col === 'alphabetical') {
+              if (sortBy === 'alphabetical') setSortDir(d => d === 'desc' ? 'asc' : 'desc'); else { setSortBy('alphabetical'); setSortDir('desc'); }
+            } else if (active) setSortDir(d => d === 'desc' ? 'asc' : 'desc');
+            else { setSortBy(col); setSortDir('desc'); }
+          }}>
+          {label} <span className={active ? '' : 'idle'}>{arrow}</span>
+        </button>
+      </th>
+    );
+  };
+
+  const reportColOptions = [
+    ['klienti', 'Klienti'], ['qyteti', 'Qyteti'], ['fitimi', 'Fitimi'], ['totali', 'Totali'], ['detyrimi', 'Detyrimi'],
+  ] as const;
+
   return (
-    <div className="space-y-6">
-      {/* Paneli i Totaleve */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-slate-900 p-6 rounded-[24px] text-white shadow-xl relative overflow-hidden">
-          <div className="absolute -right-4 -top-4 opacity-10"><Wallet size={80} /></div>
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo-400 mb-1">Detyrimi Total i Klientëve</p>
-          <p className="text-3xl font-black tracking-tighter">{totalGlobalDebt.toLocaleString()} <span className="text-sm opacity-40">LEK</span></p>
+    <div className="pg-wrap cm-wrap">
+      {/* Kartat */}
+      <section className="cp-cards cm-cards" aria-label="Përmbledhje">
+        <div className="cp-card dark">
+          <span className="cp-label"><Wallet size={16} strokeWidth={1.8}/> DETYRIMI TOTAL I KLIENTËVE</span>
+          <span className="cp-num-row"><span className="cp-num cm-neg-dark">{totalGlobalDebt.toLocaleString()}</span><span className="cp-unit">L</span></span>
         </div>
-        <div className="bg-white p-6 rounded-[24px] border border-slate-100 shadow-sm">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1">Totali i Klientëve</p>
-          <p className="text-3xl font-black text-slate-800 tracking-tighter">{clients.length}</p>
+        <div className="cp-card">
+          <span className="cp-label"><UserCircle2 size={16} strokeWidth={1.8}/> TOTALI I KLIENTËVE</span>
+          <span className="cp-num-row"><span className="cp-num">{clients.length}</span><span className="cp-unit">KLIENTË</span></span>
         </div>
-        <div className="bg-white p-6 rounded-[24px] border border-slate-100 shadow-sm">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-500 mb-1">Qytete të Mbuluara</p>
-          <p className="text-3xl font-black text-slate-800 tracking-tighter">{uniqueCities.length}</p>
+        <div className="cp-card">
+          <span className="cp-label"><MapPin size={16} strokeWidth={1.8}/> QYTETE TË MBULUARA</span>
+          <span className="cp-num-row"><span className="cp-num">{uniqueCities.length}</span><span className="cp-unit">QYTETE</span></span>
         </div>
-      </div>
+      </section>
 
-      <div className="flex flex-col gap-4 bg-white p-5 rounded-[24px] border border-slate-100 shadow-sm">
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-            <input type="text" placeholder="Kërko klientin me emër ose qytet..." className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm font-bold uppercase" value={search} onChange={(e) => setSearch(e.target.value)} />
-          </div>
-          <div className="grid grid-cols-2 gap-3 md:w-[400px]">
-            <div className="relative">
-              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-              <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} className="w-full pl-9 pr-3 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none text-[10px] font-black uppercase appearance-none">
-                <option value="all">Të Gjitha Qytetet</option>
-                {uniqueCities.map(city => <option key={city} value={city}>{city}</option>)}
-              </select>
-            </div>
-            <div className="relative" ref={debtDropdownRef}>
-              <button onClick={() => setDebtDropdownOpen(o => !o)}
-                className="w-full flex items-center gap-2 pl-4 pr-3 py-3 bg-slate-50 border border-slate-200 rounded-xl text-[10px] font-black uppercase text-slate-700 hover:border-indigo-300 transition-colors">
-                <Filter size={14} className="text-slate-400 shrink-0" />
-                <span className="flex-1 text-left">
-                  {debtFilter === 'all' ? 'Të gjithë klientët' : debtFilter === 'with_debt' ? 'Me detyrim' : 'Pa detyrim'}
-                </span>
-                <svg className={`w-3 h-3 text-slate-400 transition-transform ${debtDropdownOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
+      {/* Filtrat */}
+      <section className="cp-panel cm-filter" aria-label="Filtrat">
+        <label className="cp-search cm-search">
+          <Search size={16} strokeWidth={1.8} color="#6E6764"/>
+          <input type="search" aria-label="Kërko klientin me emër ose qytet" placeholder="Kërko klientin me emër ose qytet..." value={search} onChange={e => setSearch(e.target.value)}/>
+        </label>
+        <label className="pg-select cm-select">
+          <Filter size={15} strokeWidth={1.8}/>
+          <select aria-label="Qyteti" className="caps" value={cityFilter} onChange={e => setCityFilter(e.target.value)}>
+            <option value="all">TË GJITHA QYTETET</option>
+            {uniqueCities.map(city => <option key={city} value={city}>{city.toUpperCase()}</option>)}
+          </select>
+        </label>
+        <label className="pg-select cm-select">
+          <Filter size={15} strokeWidth={1.8}/>
+          <select aria-label="Lloji i klientëve" className="caps" value={debtFilter} onChange={e => setDebtFilter(e.target.value as 'all' | 'with_debt' | 'no_debt')}>
+            <option value="all">TË GJITHË KLIENTËT</option>
+            <option value="with_debt">ME DETYRIM</option>
+            <option value="no_debt">PA DETYRIM</option>
+          </select>
+        </label>
+        <button type="button" className={`cm-btn-line${anyColChecked ? ' on' : ''}`}
+          onClick={() => { if (anyColChecked) { generatePDF(); } else { setShowReportPanel(p => !p); } }}>
+          {anyColChecked ? <><Download size={16} strokeWidth={1.8}/> GJENERO</> : <><FileText size={16} strokeWidth={1.8}/> RAPORT</>}
+        </button>
+        <button type="button" className="cm-add" onClick={() => setIsAdding(true)}>
+          <Plus size={16} strokeWidth={1.8}/> SHTO KLIENT TË RI
+        </button>
+      </section>
+
+      <section className="cp-panel" aria-label="Lista e klientëve">
+        {showReportPanel && (
+          <div className="cm-report-pick" role="group" aria-label="Kolonat e raportit">
+            <span className="cp-label">KOLONAT E RAPORTIT</span>
+            {reportColOptions.map(([key, lbl]) => (
+              <button key={key} type="button" className={`cm-check${reportCols[key] ? ' on' : ''}`} aria-pressed={reportCols[key]}
+                onClick={() => setReportCols(p => ({ ...p, [key]: !p[key] }))}>
+                <span className="box">{reportCols[key] && <Check size={11} strokeWidth={3}/>}</span>
+                {lbl.toUpperCase()}
               </button>
-              {debtDropdownOpen && (
-                <div className="absolute z-50 top-full mt-1 left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden">
-                  {([['all','Të gjithë klientët'],['with_debt','Me detyrim'],['no_debt','Pa detyrim']] as const).map(([val, label]) => (
-                    <button key={val} onClick={() => { setDebtFilter(val); setDebtDropdownOpen(false); }}
-                      className={`w-full text-left px-4 py-3 text-[10px] font-black uppercase tracking-widest transition-colors ${debtFilter === val ? 'bg-indigo-600 text-white' : 'text-slate-700 hover:bg-slate-50'}`}>
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            ))}
+            <button type="button" className="pg-ib cm-close" aria-label="Mbyll raportin"
+              onClick={() => { setShowReportPanel(false); setReportCols({ klienti: false, qyteti: false, fitimi: false, totali: false, detyrimi: false }); }}>
+              <X size={16}/>
+            </button>
           </div>
-        </div>
-        <div className="flex gap-2">
-          <button onClick={() => setIsAdding(true)} className="flex-1 bg-[#D81B60] text-white py-3.5 rounded-xl font-black uppercase tracking-widest text-[10px] flex items-center justify-center gap-2 hover:bg-[#AD1457] transition-all shadow-lg shadow-[#D81B60]/20 active:scale-95">
-            <Plus size={18} strokeWidth={3}/> Shto Klient të Ri
-          </button>
-          <button
-            onClick={() => { if (anyColChecked) { generatePDF(); } else { setShowReportPanel(p => !p); } }}
-            className={`px-4 py-3.5 rounded-xl font-black uppercase tracking-widest text-[10px] flex items-center gap-2 transition-all border ${showReportPanel ? (anyColChecked ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-indigo-50 text-indigo-600 border-indigo-300') : 'bg-white text-slate-500 border-slate-200 hover:border-indigo-400 hover:text-indigo-500'}`}>
-            {anyColChecked ? <><Download size={16}/> Gjenero</> : <><FileText size={16}/> Raport</>}
-          </button>
-        </div>
-
-
-      </div>
-
-      <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left min-w-[800px]">
-            <thead className="bg-slate-50 border-b border-slate-100 text-slate-400 text-[10px] uppercase font-black tracking-widest">
-              {showReportPanel && (
-                <tr className="bg-indigo-50 border-b border-indigo-100">
-                  <th className="px-8 py-3">
-                    <button onClick={() => setReportCols(p => ({...p, klienti: !p.klienti}))}
-                      className={`flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest transition-all ${reportCols.klienti ? 'text-indigo-600' : 'text-slate-400 hover:text-indigo-400'}`}>
-                      <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center transition-all ${reportCols.klienti ? 'bg-indigo-600 border-indigo-600' : 'border-slate-300 bg-white'}`}>
-                        {reportCols.klienti && <Check size={9} className="text-white" strokeWidth={3}/>}
-                      </div>
-                      Klienti
-                    </button>
-                  </th>
-                  <th className="px-6 py-3" colSpan={2}>
-                    <div className="flex gap-4">
-                      {([['qyteti','Qyteti'],['fitimi','Fitimi']] as const).map(([key, lbl]) => (
-                        <button key={key} onClick={() => setReportCols(p => ({...p, [key]: !p[key]}))}
-                          className={`flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest transition-all ${reportCols[key] ? 'text-indigo-600' : 'text-slate-400 hover:text-indigo-400'}`}>
-                          <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center transition-all ${reportCols[key] ? 'bg-indigo-600 border-indigo-600' : 'border-slate-300 bg-white'}`}>
-                            {reportCols[key] && <Check size={9} className="text-white" strokeWidth={3}/>}
-                          </div>
-                          {lbl}
-                        </button>
-                      ))}
-                    </div>
-                  </th>
-                  <th className="px-6 py-3">
-                    <button onClick={() => setReportCols(p => ({...p, totali: !p.totali}))}
-                      className={`flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest transition-all ${reportCols.totali ? 'text-indigo-600' : 'text-slate-400 hover:text-indigo-400'}`}>
-                      <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center transition-all ${reportCols.totali ? 'bg-indigo-600 border-indigo-600' : 'border-slate-300 bg-white'}`}>
-                        {reportCols.totali && <Check size={9} className="text-white" strokeWidth={3}/>}
-                      </div>
-                      Totali
-                    </button>
-                  </th>
-                  <th className="px-6 py-3">
-                    <button onClick={() => setReportCols(p => ({...p, detyrimi: !p.detyrimi}))}
-                      className={`flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest transition-all ${reportCols.detyrimi ? 'text-indigo-600' : 'text-slate-400 hover:text-indigo-400'}`}>
-                      <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center transition-all ${reportCols.detyrimi ? 'bg-indigo-600 border-indigo-600' : 'border-slate-300 bg-white'}`}>
-                        {reportCols.detyrimi && <Check size={9} className="text-white" strokeWidth={3}/>}
-                      </div>
-                      Detyrimi
-                    </button>
-                  </th>
-                  <th className="px-8 py-3 text-right">
-                    <button onClick={() => { setShowReportPanel(false); setReportCols({klienti:false,qyteti:false,fitimi:false,totali:false,detyrimi:false}); }}
-                      className="text-indigo-400 hover:text-indigo-700 transition-colors">
-                      <X size={14}/>
-                    </button>
-                  </th>
-                </tr>
-              )}
+        )}
+        <div className="cp-table-scroll">
+          <table className="cp-table cm-table">
+            <thead>
               <tr>
-                <th className="px-8 py-5 cursor-pointer select-none hover:text-indigo-500 transition-colors"
-                  onClick={() => { if (sortBy === 'alphabetical') setSortDir(d => d==='desc'?'asc':'desc'); else { setSortBy('alphabetical'); setSortDir('desc'); } }}>
-                  <span className="flex items-center gap-1">
-                    Informacioni i Klientit {sortBy === 'alphabetical' ? (sortDir==='desc'?'↓ A-Z':'↑ Z-A') : <span className="opacity-30">A-Z</span>}
-                  </span>
-                </th>
-                {([['profit','Fitimi','emerald'],['most_billed','Totali Blerjeve','slate'],['highest_debt','Detyrimi','slate']] as const).map(([col, label, color]) => {
-                  const active = sortBy === col;
-                  return (
-                    <th key={col} className={`px-6 py-5 cursor-pointer select-none hover:text-indigo-500 transition-colors ${active ? 'text-indigo-600' : ''}`}
-                      onClick={() => { if (active) setSortDir(d => d==='desc'?'asc':'desc'); else { setSortBy(col); setSortDir('desc'); } }}>
-                      <span className="flex items-center gap-1">
-                        {label} {active ? (sortDir==='desc'?'↓':'↑') : <span className="opacity-30">↕</span>}
-                      </span>
-                    </th>
-                  );
-                })}
-                <th className="px-8 py-5 text-right">Veprime</th>
+                {sortableTh('KLIENTI', 'alphabetical', 'l')}
+                {sortableTh('FITIMI', 'profit')}
+                {sortableTh('TOTALI BLERJEVE', 'most_billed')}
+                {sortableTh('DETYRIMI', 'highest_debt')}
+                <th scope="col" className="r">VEPRIME</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-50 text-sm">
+            <tbody>
               {sortedAndFilteredClients.length > 0 && (() => {
                 const totFitimi = sortedAndFilteredClients.reduce((s, c) => s + (clientFinancials[c.id]?.profit || 0), 0);
                 const totSpent  = sortedAndFilteredClients.reduce((s, c) => s + (clientFinancials[c.id]?.spent  || 0), 0);
                 const totDebt   = sortedAndFilteredClients.reduce((s, c) => s + (clientFinancials[c.id]?.debt   || 0), 0);
                 return (
-                  <tr className="bg-indigo-900 text-white">
-                    <td className="px-8 py-4 text-[10px] font-black uppercase tracking-widest text-indigo-300">
-                      Totali · {sortedAndFilteredClients.length} klientë
-                    </td>
-                    <td className="px-6 py-4 font-black text-emerald-300">+{Math.round(totFitimi).toLocaleString()} L</td>
-                    <td className="px-6 py-4 font-black text-white">{Math.round(totSpent).toLocaleString()} L</td>
-                    <td className="px-6 py-4 font-black text-rose-300">{Math.round(totDebt).toLocaleString()} L</td>
-                    <td className="px-8 py-4"></td>
+                  <tr className="cm-total-row">
+                    <th scope="row">TOTALI · {sortedAndFilteredClients.length} KLIENTË</th>
+                    <td className="cp-pos">+{Math.round(totFitimi).toLocaleString()} L</td>
+                    <td>{Math.round(totSpent).toLocaleString()} L</td>
+                    <td className="cp-neg">{Math.round(totDebt).toLocaleString()} L</td>
+                    <td></td>
                   </tr>
                 );
               })()}
               {sortedAndFilteredClients.map(client => {
                 const fin = clientFinancials[client.id];
                 return (
-                  <tr key={client.id} className="transition-colors group cursor-pointer hover:bg-slate-50/70">
-                    <td className="px-8 py-5">
-                      <button onClick={() => onOpenProfile(client)} className="flex items-center gap-4 text-left hover:opacity-80 transition-opacity">
-                        <div className="w-10 h-10 rounded-xl overflow-hidden bg-slate-100 text-slate-400 group-hover:bg-indigo-600 group-hover:text-white transition-all flex items-center justify-center shrink-0">
+                  <tr key={client.id}>
+                    <th scope="row">
+                      <button type="button" className="cm-name" onClick={() => onOpenProfile(client)}>
+                        <span className="ic">
                           {client.photo
-                            ? <img src={client.photo} alt={client.name} className="w-full h-full object-cover" />
-                            : <UserCircle2 size={24} />
-                          }
-                        </div>
-                        <div>
-                          <div className="font-black text-slate-800 text-sm uppercase tracking-tight hover:text-indigo-600 transition-colors">{client.name}</div>
-                          <div className="text-[10px] text-slate-400 font-bold uppercase flex items-center gap-1.5 mt-0.5">
-                            <MapPin size={10} /> {client.city || 'Pa Qytet'}
-                          </div>
-                        </div>
+                            ? <img src={client.photo} alt="" />
+                            : <UserCircle2 size={22} strokeWidth={1.5}/>}
+                        </span>
+                        <span className="tx">
+                          <span className="n">{client.name}</span>
+                          <span className="c"><MapPin size={12} strokeWidth={1.8}/> {client.city || 'Pa Qytet'}</span>
+                        </span>
                       </button>
-                    </td>
-                    <td className="px-6 py-5">
-                       <div className="font-black text-emerald-600">+{Math.round(fin.profit).toLocaleString()} L</div>
-                    </td>
-                    <td className="px-6 py-5 font-black text-slate-900">{fin.spent.toLocaleString()} L</td>
-                    <td className="px-6 py-5">
-                      <div className={`flex items-center gap-2 font-black ${fin.debt > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                        {fin.debt > 0 && <AlertCircle size={14} />}
-                        {fin.debt.toLocaleString()} L
-                      </div>
-                    </td>
-                    <td className="px-8 py-5 text-right">
-                      <div className="flex justify-end items-center gap-2">
-                        <button 
-                          onClick={() => onOpenProfile(client)} 
-                          className="flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-600 transition-all shadow-lg shadow-slate-900/10"
-                        >
-                          <BarChart3 size={14} /> Profil Analitik
-                        </button>
-                        <div className="flex items-center opacity-0 group-hover:opacity-100 transition-all">
-                          <button onClick={() => handleEdit(client)} className="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"><Edit2 size={16}/></button>
-                          <button onClick={() => setConfirmId(client.id)} className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all"><Trash2 size={16}/></button>
-                        </div>
-                      </div>
+                    </th>
+                    <td className="cp-pos">+{Math.round(fin.profit).toLocaleString()} L</td>
+                    <td>{fin.spent.toLocaleString()} L</td>
+                    <td className={fin.debt > 0 ? 'cp-neg' : 'cp-pos'}>{fin.debt.toLocaleString()} L</td>
+                    <td className="cm-actions">
+                      <button type="button" className="cm-profile" onClick={() => onOpenProfile(client)}>
+                        <BarChart3 size={15} strokeWidth={1.8}/> PROFIL ANALITIK
+                      </button>
+                      <button type="button" className="pg-ib ink" onClick={() => handleEdit(client)} title="Ndrysho" aria-label={`Ndrysho ${client.name}`}><Edit2 size={17} strokeWidth={1.6}/></button>
+                      <button type="button" className="pg-ib del" onClick={() => setConfirmId(client.id)} title="Fshi" aria-label={`Fshi ${client.name}`}><Trash2 size={17} strokeWidth={1.6}/></button>
                     </td>
                   </tr>
                 );
               })}
-              {sortedAndFilteredClients.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="py-24 text-center">
-                    <div className="flex flex-col items-center justify-center space-y-3">
-                       <div className="bg-slate-50 p-4 rounded-full text-slate-200">
-                          <UserCircle2 size={40} />
-                       </div>
-                       <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Nuk u gjet asnjë klient</p>
-                    </div>
-                  </td>
-                </tr>
-              )}
             </tbody>
           </table>
+          {sortedAndFilteredClients.length === 0 && <div className="cp-empty">Nuk u gjet asnjë klient</div>}
         </div>
-      </div>
+      </section>
 
       {isAdding && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[260] flex items-center justify-center p-4">
@@ -553,3 +482,4 @@ const ClientManager: React.FC<Props> = ({ clients, items, invoices, onAdd, onUpd
 };
 
 export default ClientManager;
+

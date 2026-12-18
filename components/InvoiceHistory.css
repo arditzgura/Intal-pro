@@ -1,0 +1,63 @@
+/* Historia – shtesa mbi stilet e përbashkëta (.cp-* nga ClientProfile.css dhe .pg-* nga PageUI.css) */
+
+.ih-panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--cp-stone); }
+.ih-panel-body { padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+.ih-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ih-row.between { justify-content: space-between; }
+.ih-period { display: flex; align-items: baseline; gap: 8px; }
+.ih-period .v { font-size: 14px; font-weight: 600; letter-spacing: 0.06em; }
+.ih-search { flex: 999 1 320px; height: 48px; }
+.ih-status { flex: 1 1 220px; height: 48px; }
+.ih-status select { flex: 1; min-width: 0; }
+.pg-wrap .ih-report {
+  flex: 1 1 200px; height: 48px; border: 0; border-radius: 2px; background: var(--cp-green); color: #fff;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.pg-wrap .ih-report.back { background: var(--cp-ink); }
+.pg-wrap .ih-report:hover { filter: brightness(.88); }
+
+.ih-summary { background: var(--cp-ink); color: #fff; padding: 20px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; }
+.ih-summary-id { display: flex; align-items: center; gap: 14px; margin-right: auto; min-width: 0; }
+.ih-summary-id .ic { flex: none; width: 44px; height: 44px; border: 1px solid var(--cp-dark-line); display: grid; place-items: center; color: var(--cp-gold); }
+.ih-summary-id .tx { display: flex; flex-direction: column; min-width: 0; }
+.ih-summary-id .a { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; color: var(--cp-line-hover); }
+.ih-summary-id .b { font-size: 16px; line-height: 22px; font-weight: 600; overflow-wrap: anywhere; }
+.ih-stat { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.ih-stat .lbl { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; color: var(--cp-line-hover); }
+.ih-stat .val { font-size: 24px; line-height: 30px; font-weight: 600; color: #fff; white-space: nowrap; }
+.ih-stat.green .lbl, .ih-stat.green .val { color: #8FD3AC; }
+.ih-stat.gold .lbl, .ih-stat.gold .val { color: var(--cp-gold); }
+.ih-stat.neg .lbl, .ih-stat.neg .val { color: #FF8F87; }
+.ih-stat.sep { padding-left: 32px; border-left: 1px solid var(--cp-dark-line); }
+
+.ih-report-filter { padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.ih-report-title { margin-left: auto; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; color: var(--cp-red); }
+
+.ih-table thead th { vertical-align: bottom; }
+.ih-table thead th.pl-lg { padding-left: 24px; }
+.ih-table thead th.r { text-align: right; padding-left: 8px; }
+.ih-table tbody th { white-space: nowrap; padding: 14px 8px 14px 0; font-size: 15px; }
+.ih-table tbody td { padding: 14px 0 14px 8px; font-size: 15px; font-weight: 600; }
+.ih-table tbody td.l { text-align: left; padding-left: 8px; }
+.ih-table tbody td.l.pl-lg { padding-left: 24px; }
+.ih-table tbody td small, .ih-table tbody th small { display: block; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--cp-muted); }
+.ih-date { color: var(--cp-muted); font-weight: 400; }
+.ih-paid-on { color: var(--cp-green) !important; font-weight: 600 !important; letter-spacing: 0.04em; text-transform: uppercase; }
+.ih-client small { display: flex; align-items: center; gap: 4px; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.04em; }
+.ih-client .pg-link { text-transform: uppercase; text-align: left; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ih-num { white-space: nowrap; }
+.ih-gold { color: var(--cp-amber); font-weight: 600; }
+.ih-mute { color: var(--cp-line-hover); }
+.ih-actions { white-space: nowrap; }
+.ih-arketuar { background: #FBF6EA; }
+.ih-pasuar { opacity: .6; }
+.ih-more { display: flex; justify-content: center; padding: 16px; border-top: 1px solid var(--cp-stone); }
+
+/* Tabela e raportit */
+.ih-table tfoot td, .ih-table tfoot th { padding: 16px 0 16px 8px; background: var(--cp-ink); color: #fff; border: 0; font-size: 16px; font-weight: 600; text-align: right; white-space: nowrap; }
+.ih-table tfoot th { padding-left: 12px; text-align: left; font-size: 12px; letter-spacing: 0.12em; }
+.ih-table tfoot td:last-child { padding-right: 12px; }
+.ih-table tfoot td.g { color: #8FD3AC; }
+.ih-table tfoot td.y { color: var(--cp-gold); }
+.ih-table tfoot td.n { color: #FF8F87; }

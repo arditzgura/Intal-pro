@@ -1,11 +1,14 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { Invoice, Client, Item } from '../types';
-import { Search, Trash2, Eye, Edit3, FileSpreadsheet, Filter, MapPin, CheckCircle2, Calculator, Wallet, Coins, TrendingDown } from 'lucide-react';
+import { Search, Trash2, Eye, Edit3, Filter, MapPin, CheckCircle2, Calculator, Calendar } from 'lucide-react';
 import ConfirmDialog from './ConfirmDialog';
 import MonthPicker from './MonthPicker';
 import { BarChart2, ArrowLeft as BackIcon } from 'lucide-react';
 import { normalize } from '../utils/storage';
+import './ClientProfile.css';
+import './PageUI.css';
+import './InvoiceHistory.css';
 
 interface Props {
   invoices: Invoice[];
@@ -337,223 +340,177 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
     return `${mn[m]} ${y}`;
   };
 
+  const reportSalesTotal = reportRows.reduce((s, r) => s + r.shitje, 0);
+  const reportCollectedTotal = reportRows.reduce((s, r) => s + r.arketime, 0);
+  const reportProfitTotal = reportRows.reduce((s, r) => s + r.fitimi, 0);
+  const reportDebtTotal = Math.round(reportRows.reduce((s, r) => s + r.shitje - r.arketime, 0));
+
   return (
     <>
-    <div className="space-y-6">
+    <div className="pg-wrap ih-wrap">
       {/* Filtrat */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-6">
-        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-          <div className="flex items-center gap-2">
-            <Filter size={18} className="text-[#D81B60]" />
-            <h3 className="text-xs md:text-sm font-black text-slate-800 uppercase tracking-widest">Kontrolli i Historikut</h3>
-          </div>
-          <div className="flex items-center gap-2 w-full lg:w-auto">
-            <MapPin size={14} className="text-[#D81B60] shrink-0" />
-            <select value={cityFilter} onChange={e => setCityFilter(e.target.value)}
-              className="w-full lg:w-48 px-3 py-2 bg-slate-100 border-0 rounded-xl text-[10px] font-black uppercase appearance-none cursor-pointer outline-none text-slate-700">
-              <option value="all">Të Gjitha Qytetet</option>
-              {availableCities.map(city => <option key={city} value={city}>{city}</option>)}
+      <section className="cp-panel" aria-label="Kontrolli i historikut">
+        <div className="ih-panel-head">
+          <h2 className="cp-h3"><Filter size={18} strokeWidth={1.7} color="#CB2030"/> KONTROLLI I HISTORIKUT</h2>
+          <label className="pg-select">
+            <MapPin size={15} strokeWidth={1.8}/>
+            <select aria-label="Qyteti" className="caps" value={cityFilter} onChange={e => setCityFilter(e.target.value)}>
+              <option value="all">TË GJITHA QYTETET</option>
+              {availableCities.map(city => <option key={city} value={city}>{city.toUpperCase()}</option>)}
             </select>
-          </div>
+          </label>
         </div>
-
-        <div className="flex flex-col xl:flex-row gap-4 items-center justify-between pt-4 border-t border-slate-50">
-          <div className="flex bg-slate-50 p-1 rounded-xl w-full xl:w-auto overflow-x-auto scrollbar-hide">
-            {['all','today','day','month','year'].map(mode => (
-              <button key={mode} onClick={() => setFilterMode(mode as any)}
-                className={`px-4 py-2 rounded-lg text-[9px] font-black uppercase whitespace-nowrap transition-all ${filterMode === mode ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}>
-                {mode === 'all' ? 'Gjithë Kohës' : mode === 'today' ? 'Ditore' : mode === 'day' ? 'Sipas Ditës' : mode === 'month' ? 'Muaji' : 'Viti'}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-4 w-full xl:w-auto">
-            {filterMode !== 'all' && filterMode !== 'today' && (
-              <div className="flex items-center gap-3 bg-slate-100/50 px-4 py-2 rounded-xl border border-slate-100 w-full xl:w-auto justify-center">
-                {filterMode === 'day' && <input type="date" className="bg-transparent outline-none font-black text-[10px] uppercase cursor-pointer" value={selectedDay} onChange={e => setSelectedDay(e.target.value)} />}
-                {filterMode === 'month' && <MonthPicker value={selectedMonth} onChange={setSelectedMonth} />}
-                {filterMode === 'year' && <select className="bg-transparent outline-none font-black text-[10px] uppercase cursor-pointer min-w-[60px]" value={selectedYear} onChange={e => setSelectedYear(e.target.value)}>{availableYears.map(y => <option key={y} value={y}>{y}</option>)}</select>}
-              </div>
-            )}
-            <div className="hidden sm:block text-right">
-              <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Periudha</p>
-              <p className="text-[10px] font-black text-indigo-600 uppercase whitespace-nowrap">{getPeriodLabel()}</p>
+        <div className="ih-panel-body">
+          <div className="ih-row between">
+            <div className="cp-seg" role="group" aria-label="Periudha">
+              {(['all', 'today', 'day', 'month', 'year'] as const).map(mode => (
+                <button key={mode} type="button" aria-pressed={filterMode === mode} onClick={() => setFilterMode(mode)}>
+                  {mode === 'all' ? 'GJITHË KOHËS' : mode === 'today' ? 'DITORE' : mode === 'day' ? 'SIPAS DITËS' : mode === 'month' ? 'MUAJI' : 'VITI'}
+                </button>
+              ))}
+            </div>
+            <div className="ih-row">
+              {filterMode === 'day' && (
+                <label className="pg-select"><Calendar size={15} strokeWidth={1.8}/><input type="date" aria-label="Dita" value={selectedDay} onChange={e => setSelectedDay(e.target.value)}/></label>
+              )}
+              {filterMode === 'month' && (
+                <div className="pg-select pg-month"><Calendar size={15} strokeWidth={1.8}/><MonthPicker value={selectedMonth} onChange={setSelectedMonth}/></div>
+              )}
+              {filterMode === 'year' && (
+                <label className="pg-select"><Calendar size={15} strokeWidth={1.8}/>
+                  <select aria-label="Viti" className="caps" value={selectedYear} onChange={e => setSelectedYear(e.target.value)}>
+                    {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
+                  </select>
+                </label>
+              )}
+              <span className="ih-period"><span className="cp-label">PERIUDHA:</span><span className="v">{getPeriodLabel().toUpperCase()}</span></span>
             </div>
           </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="md:col-span-2 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-            <input placeholder="Kërko nr. fature, klient ose artikull..."
-              className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs md:text-sm outline-none font-medium"
-              value={search} onChange={e => setSearch(e.target.value)} />
+          <div className="ih-row">
+            <label className="cp-search ih-search">
+              <Search size={16} strokeWidth={1.8} color="#6E6764"/>
+              <input type="search" aria-label="Kërko në historik" placeholder="Kërko nr. fature, klient ose artikull..." value={search} onChange={e => setSearch(e.target.value)}/>
+            </label>
+            <label className="pg-select ih-status">
+              <select aria-label="Statusi" className="caps" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+                <option value="all">TË GJITHË STATUSET</option>
+                <option value="E paguar">E PAGUAR</option>
+                <option value="Pa paguar">PA PAGUAR</option>
+                <option value="Pasuar">PASUAR</option>
+              </select>
+            </label>
+            <button type="button" className={`ih-report${showReport ? ' back' : ''}`} onClick={() => setShowReport(r => !r)}>
+              {showReport ? <><BackIcon size={16} strokeWidth={1.8}/> HISTORIKU</> : <><BarChart2 size={16} strokeWidth={1.8}/> RAPORT</>}
+            </button>
           </div>
-          <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
-            className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-[10px] font-black uppercase appearance-none cursor-pointer outline-none">
-            <option value="all">Të Gjithë Statuset</option>
-            <option value="E paguar">E Paguar</option>
-            <option value="Pa paguar">Pa Paguar</option>
-            <option value="Pasuar">Pasuar</option>
-          </select>
-          <button onClick={() => setShowReport(r => !r)}
-            className={`flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-lg ${showReport ? 'bg-slate-700 text-white shadow-slate-600/10' : 'bg-emerald-600 text-white shadow-emerald-600/10 hover:bg-emerald-700'}`}>
-            {showReport ? <><BackIcon size={15}/> Historiku</> : <><BarChart2 size={15}/> Raport</>}
-          </button>
         </div>
-      </div>
+      </section>
 
-      {/* Banner */}
+      {/* Shiriti i përmbledhjes */}
       {(() => {
-        const reportTotals = showReport ? {
-          sales:     reportRows.reduce((s, r) => s + r.shitje,   0),
-          collected: reportRows.reduce((s, r) => s + r.arketime, 0),
-          profit:    reportRows.reduce((s, r) => s + r.fitimi,   0),
-        } : null;
-        const display = reportTotals ?? totals;
+        const display = showReport ? { sales: reportSalesTotal, collected: reportCollectedTotal, profit: reportProfitTotal } : totals;
         const label   = showReport ? reportTitle : getPeriodLabel();
         const count   = showReport ? `${reportRows.length} periudha` : `${filteredInvoices.length} faturime${cityFilter !== 'all' ? ` · ${cityFilter}` : ''}`;
         return (
-          <div className="bg-indigo-900 text-white p-4 rounded-2xl shadow-xl flex flex-wrap justify-between items-center gap-6 border-b-4 border-indigo-700 select-text">
-            <div className="flex items-center gap-3">
-              <div className="bg-white/10 p-2 rounded-xl"><Calculator size={20} className="text-indigo-200" /></div>
-              <div>
-                <p className="text-[8px] font-black uppercase tracking-[0.2em] text-indigo-300">{label}</p>
-                <p className="text-xs font-bold text-indigo-100">{count}</p>
-              </div>
+          <section className="ih-summary" aria-label="Përmbledhja e periudhës">
+            <div className="ih-summary-id">
+              <span className="ic"><Calculator size={20} strokeWidth={1.5}/></span>
+              <span className="tx"><span className="a">{label.toUpperCase()}</span><span className="b">{count}</span></span>
             </div>
-            <div className="flex gap-10">
-              <div className="text-right">
-                <p className="text-[8px] font-black uppercase tracking-widest text-indigo-300 mb-1">Shitjet e Periudhës</p>
-                <p className="text-lg font-black tracking-tight">{Math.round(display.sales).toLocaleString()} L</p>
-              </div>
-              <div className="text-right">
-                <p className="text-[8px] font-black uppercase tracking-widest text-emerald-300 mb-1">Arketimet e Periudhës</p>
-                <p className="text-lg font-black tracking-tight text-emerald-400">{Math.round(display.collected).toLocaleString()} L</p>
-              </div>
-              <div className="text-right">
-                <p className="text-[8px] font-black uppercase tracking-widest text-amber-300 mb-1">Fitimi i Periudhës</p>
-                <p className="text-xl font-black tracking-tight text-amber-400">+{Math.round(display.profit).toLocaleString()} L</p>
-              </div>
-              {!showReport && totals.unpaid > 0 && (
-                <div className="text-right pr-4 border-l border-rose-500/30 pl-10">
-                  <p className="text-[8px] font-black uppercase tracking-widest text-rose-300 mb-1">Pa Paguar</p>
-                  <p className="text-lg font-black tracking-tight text-rose-400">{Math.round(totals.unpaid).toLocaleString()} L</p>
-                </div>
-              )}
-            </div>
-          </div>
+            <span className="ih-stat"><span className="lbl">SHITJET E PERIUDHËS</span><span className="val">{Math.round(display.sales).toLocaleString()} L</span></span>
+            <span className="ih-stat green"><span className="lbl">ARKËTIMET E PERIUDHËS</span><span className="val">{Math.round(display.collected).toLocaleString()} L</span></span>
+            <span className="ih-stat gold"><span className="lbl">FITIMI I PERIUDHËS</span><span className="val">+{Math.round(display.profit).toLocaleString()} L</span></span>
+            {!showReport && totals.unpaid > 0 && (
+              <span className="ih-stat neg sep"><span className="lbl">PA PAGUAR</span><span className="val">{Math.round(totals.unpaid).toLocaleString()} L</span></span>
+            )}
+          </section>
         );
       })()}
 
       {/* ─── PAMJA E RAPORTIT ─── */}
       {showReport && (<>
-        {/* Filtrat e raportit */}
-        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-wrap items-center gap-4">
-          <div className="flex bg-slate-100 p-1 rounded-xl">
-            {(['month','year'] as const).map(m => (
-              <button key={m} onClick={() => setReportMode(m)}
-                className={`px-5 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all ${reportMode === m ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}>
-                {m === 'month' ? 'Muaji' : 'Viti'}
-              </button>
+        <section className="cp-panel ih-report-filter">
+          <div className="cp-seg" role="group" aria-label="Lloji i raportit">
+            {(['month', 'year'] as const).map(m => (
+              <button key={m} type="button" aria-pressed={reportMode === m} onClick={() => setReportMode(m)}>{m === 'month' ? 'MUAJI' : 'VITI'}</button>
             ))}
           </div>
           {reportMode === 'month' && (
-            <div className="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-              <MonthPicker value={reportMonth} onChange={setReportMonth} />
-            </div>
+            <div className="pg-select pg-month"><Calendar size={15} strokeWidth={1.8}/><MonthPicker value={reportMonth} onChange={setReportMonth}/></div>
           )}
           {reportMode === 'year' && (
-            <select value={reportYear} onChange={e => setReportYear(e.target.value)}
-              className="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-[10px] font-black outline-none cursor-pointer appearance-none">
-              {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
-            </select>
+            <label className="pg-select"><Calendar size={15} strokeWidth={1.8}/>
+              <select aria-label="Viti i raportit" className="caps" value={reportYear} onChange={e => setReportYear(e.target.value)}>
+                {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
+              </select>
+            </label>
           )}
-          <span className="text-xs font-black text-indigo-600 uppercase tracking-widest ml-auto">{reportTitle}</span>
-        </div>
+          <span className="ih-report-title">{reportTitle.toUpperCase()}</span>
+        </section>
 
-        {/* Tabela e raportit */}
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto scrollbar-hide">
-            <table className="w-full text-left min-w-[520px]">
-              <thead className="bg-slate-50 border-b border-slate-100 text-slate-400 text-[9px] uppercase font-bold tracking-widest">
+        <section className="cp-panel">
+          <div className="cp-table-scroll">
+            <table className="cp-table ih-table" style={{ minWidth: 560 }}>
+              <thead>
                 <tr>
-                  <th className="px-6 py-4">Data</th>
-                  <th className="px-6 py-4 text-right">Shitje (Lek)</th>
-                  <th className="px-6 py-4 text-right">Arketime (Lek)</th>
-                  <th className="px-6 py-4 text-right">Fitimi (Lek)</th>
-                  <th className="px-6 py-4 text-right">Detyrimi (Lek)</th>
+                  <th scope="col">DATA</th>
+                  <th scope="col" className="r">SHITJE (LEK)</th>
+                  <th scope="col" className="r">ARKËTIME (LEK)</th>
+                  <th scope="col" className="r">FITIMI (LEK)</th>
+                  <th scope="col" className="r">DETYRIMI (LEK)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
-                {reportRows.length === 0 && (
-                  <tr><td colSpan={5} className="px-6 py-10 text-center text-slate-400 text-xs font-bold">Nuk ka të dhëna për periudhën e zgjedhur</td></tr>
-                )}
+              <tbody>
                 {reportRows.map(row => {
                   const det = Math.round(row.shitje - row.arketime);
                   return (
-                    <tr key={row.key} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-6 py-3 font-black text-slate-700 w-40">{fmtReportKey(row.key)}</td>
-                      <td className="px-6 py-3 text-right font-black text-slate-800">{Math.round(row.shitje).toLocaleString()}</td>
-                      <td className="px-6 py-3 text-right font-black text-emerald-700">{Math.round(row.arketime).toLocaleString()}</td>
-                      <td className={`px-6 py-3 text-right font-black ${row.fitimi >= 0 ? 'text-amber-600' : 'text-rose-600'}`}>
-                        {row.fitimi >= 0 ? '+' : ''}{Math.round(row.fitimi).toLocaleString()}
-                      </td>
-                      <td className={`px-6 py-3 text-right font-black ${det > 0 ? 'text-rose-600' : det < 0 ? 'text-emerald-600' : 'text-slate-400'}`}>
-                        {det > 0 ? '+' : ''}{det.toLocaleString()}
-                      </td>
+                    <tr key={row.key}>
+                      <th scope="row">{fmtReportKey(row.key)}</th>
+                      <td>{Math.round(row.shitje).toLocaleString()}</td>
+                      <td className="cp-pos">{Math.round(row.arketime).toLocaleString()}</td>
+                      <td className={row.fitimi >= 0 ? 'ih-gold' : 'cp-neg'}>{row.fitimi >= 0 ? '+' : ''}{Math.round(row.fitimi).toLocaleString()}</td>
+                      <td className={det > 0 ? 'cp-neg' : det < 0 ? 'cp-pos' : 'ih-mute'}>{det > 0 ? '+' : ''}{det.toLocaleString()}</td>
                     </tr>
                   );
                 })}
               </tbody>
-              {reportRows.length > 0 && (() => {
-                const totDet = Math.round(reportRows.reduce((s,r) => s + r.shitje - r.arketime, 0));
-                return (
-                  <tfoot>
-                    <tr className="bg-indigo-900 text-white">
-                      <td className="px-6 py-4 text-[10px] font-black uppercase tracking-widest">Totali</td>
-                      <td className="px-6 py-4 text-right font-black text-base">
-                        {Math.round(reportRows.reduce((s,r) => s+r.shitje, 0)).toLocaleString()}
-                      </td>
-                      <td className="px-6 py-4 text-right font-black text-base text-emerald-300">
-                        {Math.round(reportRows.reduce((s,r) => s+r.arketime, 0)).toLocaleString()}
-                      </td>
-                      <td className="px-6 py-4 text-right font-black text-base text-amber-300">
-                        +{Math.round(reportRows.reduce((s,r) => s+r.fitimi, 0)).toLocaleString()}
-                      </td>
-                      <td className={`px-6 py-4 text-right font-black text-base ${totDet > 0 ? 'text-rose-300' : totDet < 0 ? 'text-emerald-300' : 'text-slate-400'}`}>
-                        {totDet > 0 ? '+' : ''}{totDet.toLocaleString()}
-                      </td>
-                    </tr>
-                  </tfoot>
-                );
-              })()}
+              {reportRows.length > 0 && (
+                <tfoot>
+                  <tr>
+                    <th scope="row">TOTALI</th>
+                    <td>{Math.round(reportSalesTotal).toLocaleString()}</td>
+                    <td className="g">{Math.round(reportCollectedTotal).toLocaleString()}</td>
+                    <td className="y">+{Math.round(reportProfitTotal).toLocaleString()}</td>
+                    <td className={reportDebtTotal > 0 ? 'n' : reportDebtTotal < 0 ? 'g' : ''}>{reportDebtTotal > 0 ? '+' : ''}{reportDebtTotal.toLocaleString()}</td>
+                  </tr>
+                </tfoot>
+              )}
             </table>
+            {reportRows.length === 0 && <div className="cp-empty">Nuk ka të dhëna për periudhën e zgjedhur</div>}
           </div>
-        </div>
+        </section>
       </>)}
 
       {/* ─── LISTA E FATURAVE ─── */}
-      {!showReport && <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto scrollbar-hide">
-          <table className="w-full text-left min-w-[820px]">
-            <thead className="bg-slate-50 border-b border-slate-100 text-slate-400 text-[9px] uppercase font-bold tracking-widest">
+      {!showReport && <section className="cp-panel">
+        <div className="cp-table-scroll">
+          <table className="cp-table ih-table" style={{ minWidth: 980 }}>
+            <thead>
               <tr>
-                <th className="px-5 py-4">Nr.</th>
-                <th className="px-5 py-4">Data</th>
-                <th className="px-5 py-4">Klienti & Qyteti</th>
-                <th className="px-5 py-4">Vlera Faturës</th>
-                <th className="px-5 py-4">Arkëtuar</th>
-                <th className="px-5 py-4">Detyrimi</th>
-                <th className="px-5 py-4">Statusi</th>
-                <th className="px-5 py-4 text-right">Veprime</th>
+                <th scope="col" style={{ width: '8%' }}>NR.</th>
+                <th scope="col" style={{ width: '12%' }}>DATA</th>
+                <th scope="col" style={{ width: '19%' }}>KLIENTI &amp; QYTETI</th>
+                <th scope="col" className="r" style={{ width: '12%' }}>VLERA</th>
+                <th scope="col" className="r" style={{ width: '11%' }}>ARKËTUAR</th>
+                <th scope="col" className="r" style={{ width: '12%' }}>DETYRIMI</th>
+                <th scope="col" className="pl-lg" style={{ width: '11%' }}>STATUSI</th>
+                <th scope="col" className="r" style={{ width: '15%' }}>VEPRIME</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
+            <tbody>
               {ready && filteredInvoices.slice(0, visibleCount).map(inv => {
                 const client = clientMap[inv.clientId];
                 const cd = clientDebtMap[getClientKey(inv)];
-                const absorbedStatus = getAbsorbedStatus(inv);
-                const isAbsorbedAny = absorbedStatus !== 'none';
 
                 // Arkëtuar = paguar në datë tjetër nga data e krijimit
                 const payDate = inv.paymentDate?.slice(0, 10);
@@ -561,27 +518,20 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
                   && !!payDate
                   && payDate !== inv.date.slice(0, 10);
 
-                // Vlerat e kolonave
                 const vleraFature = inv.subtotal;
                 const arkëtuar = (inv.amountPaid || 0) + (inv.pointsValue || 0);
                 const detyrimiPerInvoice = (inv.status === 'E paguar' || inv.status === 'Anuluar') ? 0 : Math.max(0, (inv.subtotal + (inv.previousBalance || 0)) - (inv.amountPaid || 0) - (inv.pointsValue || 0));
                 const globalBalance = cd?.balance ?? 0;
 
-                // Ngjyra rreshti
                 const isPasuar = inv.status === 'Pasuar';
                 const isPaguar = inv.status === 'E paguar';
-                const rowBg = isArkëtuar ? 'bg-emerald-50/40' :
-                              isPasuar   ? 'opacity-60' : '';
 
-                // Status badge — bazuar mbi inv.status (vendoset nga recalcClientStatuses)
-                // globalBalance përdoret vetëm kur statusi është Pa paguar dhe është fatura e fundit
                 const badgeClass =
-                  isArkëtuar ? 'bg-yellow-100 text-yellow-700' :
-                  isPaguar   ? 'bg-green-100 text-green-700' :
-                  isPasuar   ? 'bg-indigo-100 text-indigo-600' :
-                  // Pa paguar — fatura e fundit e klientit
-                  globalBalance < 0 ? 'bg-amber-100 text-amber-700' :
-                                      'bg-rose-100 text-rose-700';
+                  isArkëtuar ? 'amber' :
+                  isPaguar   ? 'green' :
+                  isPasuar   ? 'blue' :
+                  globalBalance < 0 ? 'amber' :
+                                      'red';
 
                 const badgeLabel =
                   isArkëtuar ? 'Arkëtuar' :
@@ -594,102 +544,68 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
                 const fmt = (v: number) => curr === 'EUR' ? (v * 100).toLocaleString() : v.toLocaleString();
 
                 return (
-                  <tr key={inv.id} className={`hover:bg-slate-50 transition-colors ${rowBg}`}>
-                    <td className="px-5 py-4 font-black text-slate-900">#{inv.invoiceNumber}</td>
+                  <tr key={inv.id} className={`${isArkëtuar ? 'ih-arketuar' : ''}${isPasuar ? ' ih-pasuar' : ''}`}>
+                    <th scope="row">#{inv.invoiceNumber}</th>
 
-                    <td className="px-5 py-4 text-xs font-bold text-slate-500">
+                    <td className="l ih-date">
                       {formatDateDisplay(inv.date.slice(0, 10))}
-                      {isArkëtuar && (
-                        <div className="text-[9px] font-black text-emerald-600 uppercase mt-0.5">
-                          ↳ Paguar {formatDateDisplay(payDate!)}
-                        </div>
-                      )}
+                      {isArkëtuar && <small className="ih-paid-on">↳ Paguar {formatDateDisplay(payDate!)}</small>}
                     </td>
 
-                    <td className="px-5 py-4 truncate max-w-[160px]">
-                      <button onClick={e => { e.stopPropagation(); onSelectClient(inv); }}
-                        className="text-left hover:underline group/name block outline-none">
-                        <div className="font-black text-blue-600 uppercase leading-none group-hover/name:text-blue-800 transition-colors">{inv.clientName}</div>
-                      </button>
-                      <div className="text-[9px] font-bold text-slate-400 uppercase mt-1 flex items-center gap-1">
-                        <MapPin size={10} /> {inv.clientCity || client?.city || '---'}
-                      </div>
+                    <td className="l ih-client">
+                      <button type="button" className="pg-link" onClick={e => { e.stopPropagation(); onSelectClient(inv); }}>{inv.clientName}</button>
+                      <small><MapPin size={11} strokeWidth={1.8}/> {inv.clientCity || client?.city || '---'}</small>
                     </td>
 
-                    {/* Vlera Faturës — subtotal i këtij faturimi */}
-                    <td className="px-5 py-4">
-                      <span className="font-black text-slate-800">{fmt(vleraFature)} L</span>
-                      {curr === 'EUR' && <div className="text-[9px] font-bold text-slate-400 mt-0.5">{vleraFature.toLocaleString()} €</div>}
+                    <td className="ih-num">
+                      {fmt(vleraFature)} L
+                      {curr === 'EUR' && <small>{vleraFature.toLocaleString()} €</small>}
                     </td>
 
-                    {/* Arkëtuar — shuma reale e marrë */}
-                    <td className="px-5 py-4">
+                    <td className="ih-num">
                       {arkëtuar > 0 ? (
                         <>
-                          <span className="font-black text-emerald-700">{fmt(arkëtuar)} L</span>
-                          {curr === 'EUR' && <div className="text-[9px] font-bold text-slate-400 mt-0.5">{arkëtuar.toLocaleString()} €</div>}
+                          <span className="cp-pos">{fmt(arkëtuar)} L</span>
+                          {curr === 'EUR' && <small>{arkëtuar.toLocaleString()} €</small>}
                         </>
-                      ) : (
-                        <span className="font-bold text-slate-300">—</span>
-                      )}
+                      ) : <span className="ih-mute">—</span>}
                     </td>
 
-                    {/* Detyrimi — mbetja e pa paguar */}
-                    <td className="px-5 py-4">
+                    <td className="ih-num">
                       {detyrimiPerInvoice > 0 ? (
-                        <div className="flex items-center gap-1.5 font-black text-rose-600">
-                          <TrendingDown size={12} />
-                          {fmt(detyrimiPerInvoice)} L
-                        </div>
+                        <span className="cp-neg">{fmt(detyrimiPerInvoice)} L</span>
                       ) : detyrimiPerInvoice < 0 ? (
-                        <div className="flex items-center gap-1.5 font-black text-amber-600">
-                          <Coins size={12} />
-                          {fmt(Math.abs(detyrimiPerInvoice))} L
-                        </div>
+                        <span className="ih-gold">{fmt(Math.abs(detyrimiPerInvoice))} L</span>
                       ) : (
-                        <div className="flex items-center gap-1.5 font-black text-emerald-600">
-                          <Wallet size={12} /> 0 L
-                        </div>
+                        <span className="cp-pos">0 L</span>
                       )}
                     </td>
 
-                    {/* Statusi */}
-                    <td className="px-5 py-4">
-                      <span className={`px-2 py-0.5 rounded-lg text-[8px] font-black uppercase ${badgeClass}`}>
-                        {badgeLabel}
-                      </span>
-                    </td>
+                    <td className="l pl-lg"><span className={`pg-chip ${badgeClass}`}>{badgeLabel.toUpperCase()}</span></td>
 
-                    {/* Veprime */}
-                    <td className="px-5 py-4 text-right">
-                      <div className="flex justify-end gap-1">
-                        {inv.status === 'Pa paguar' && onUpdateStatus && (
-                          <button onClick={() => onUpdateStatus(inv.id, 'E paguar')}
-                            className="p-2 text-emerald-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all"
-                            title="Marko si të paguar"><CheckCircle2 size={16} /></button>
-                        )}
-                        <button onClick={() => onPreview(inv)} className="p-2 text-slate-400 hover:text-indigo-600 transition-all" title="Shiko"><Eye size={16} /></button>
-                        <button onClick={() => onEdit(inv)} className="p-2 text-slate-400 hover:text-amber-600 transition-all" title="Ndrysho"><Edit3 size={16} /></button>
-                        <button onClick={() => setConfirmId(inv.id)} className="p-2 text-slate-400 hover:text-rose-600 transition-all" title="Fshi"><Trash2 size={16} /></button>
-                      </div>
+                    <td className="ih-actions">
+                      {inv.status === 'Pa paguar' && onUpdateStatus && (
+                        <button type="button" className="pg-ib green" onClick={() => onUpdateStatus(inv.id, 'E paguar')} title="Shëno të paguar" aria-label={`Shëno të paguar faturën #${inv.invoiceNumber}`}><CheckCircle2 size={18} strokeWidth={1.7}/></button>
+                      )}
+                      <button type="button" className="pg-ib ink" onClick={() => onPreview(inv)} title="Shiko" aria-label={`Shiko faturën #${inv.invoiceNumber}`}><Eye size={18} strokeWidth={1.6}/></button>
+                      <button type="button" className="pg-ib ink" onClick={() => onEdit(inv)} title="Ndrysho" aria-label={`Ndrysho faturën #${inv.invoiceNumber}`}><Edit3 size={18} strokeWidth={1.6}/></button>
+                      <button type="button" className="pg-ib del" onClick={() => setConfirmId(inv.id)} title="Fshi" aria-label={`Fshi faturën #${inv.invoiceNumber}`}><Trash2 size={18} strokeWidth={1.6}/></button>
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+          {ready && filteredInvoices.length === 0 && <div className="cp-empty">Asnjë faturë për filtrat e zgjedhur</div>}
         </div>
-        {/* Shfaq më shumë */}
         {ready && filteredInvoices.length > visibleCount && (
-          <div className="flex justify-center p-4 border-t border-slate-100">
-            <button
-              onClick={() => setVisibleCount(v => v + 50)}
-              className="text-[10px] font-black uppercase tracking-widest text-indigo-600 hover:text-indigo-800 px-6 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 transition-all">
+          <div className="ih-more">
+            <button type="button" className="pg-btn-line" onClick={() => setVisibleCount(v => v + 50)}>
               Shfaq më shumë ({filteredInvoices.length - visibleCount} mbetur)
             </button>
           </div>
         )}
-      </div>}
+      </section>}
     </div>
 
       {confirmId && (
