@@ -153,9 +153,9 @@
 .ig-table-wrap { overflow-x: auto; overflow-y: visible; }
 .ig-table { width: 100%; min-width: 680px; border-collapse: separate; border-spacing: 0; }
 .ig-table thead tr th {
-  padding: 0 0 12px; border-bottom: 1px solid var(--ig-ink);
+  padding: 14px 0; border-bottom: 1px solid var(--ig-ink);
   font-family: var(--ig-sans); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em;
-  text-align: left; background: transparent;
+  text-align: left; background: var(--ig-stone);
 }
 .ig-table th.ig-th-r { text-align: right; padding-right: 8px; }
 .ig-table td { padding: 10px 8px; border-bottom: 1px solid var(--ig-stone); vertical-align: middle; }
