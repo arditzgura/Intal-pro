@@ -1,0 +1,300 @@
+/* InvoiceGenerator – variabla dhe stile specifike vetëm për këtë ekran */
+.ig-wrap {
+  --ig-red:        #CB2030;
+  --ig-red-deep:   #8F1521;
+  --ig-ink:        #1C1A1A;
+  --ig-muted:      #6E6764;
+  --ig-paper:      #FFFFFF;
+  --ig-bg:         #FAF8F5;
+  --ig-stone:      #ECE7E0;
+  --ig-line:       #D9D2CA;
+  --ig-green:      #1F6B45;
+  --ig-amber:      #8A5A07;
+  --ig-amber-line: #DFC78F;
+  --ig-green-line: #A9CBB8;
+
+  --ig-display: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --ig-sans:    "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: 0;
+  background: var(--ig-bg);
+  color: var(--ig-ink);
+  font-family: var(--ig-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.ig-wrap *, .ig-wrap *::before, .ig-wrap *::after { box-sizing: border-box; }
+
+/* ── Titull ekrani ── */
+.ig-page-header { display: flex; flex-direction: column; gap: 3px; margin-bottom: 21px; }
+.ig-page-title  { margin: 0; font-family: var(--ig-display); font-weight: 700; font-size: 32px; line-height: 38px; letter-spacing: -0.015em; }
+.ig-page-sub    { margin: 0; font-size: 15px; line-height: 22px; color: var(--ig-muted); }
+
+/* ── Tab bar ── */
+.ig-tabs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; position: relative; margin-bottom: -1px; }
+.ig-tab  {
+  display: flex; align-items: center;
+  height: 48px; box-sizing: border-box;
+  border: 1px solid var(--ig-line); border-bottom-color: var(--ig-paper);
+  background: var(--ig-paper); color: var(--ig-ink);
+}
+.ig-tab-btn  { height: 46px; padding: 0 4px 0 20px; border: 0; background: transparent; font-family: var(--ig-sans); font-size: 13px; font-weight: 600; letter-spacing: 0.06em; cursor: pointer; white-space: nowrap; }
+.ig-tab-close {
+  width: 44px; height: 46px; padding: 0; border: 0; background: transparent;
+  display: grid; place-items: center; cursor: pointer; color: inherit;
+}
+.ig-tab-close:hover { color: var(--ig-red); }
+.ig-tab-inactive {
+  height: 44px; margin-bottom: 4px;
+  border-bottom-color: var(--ig-line);
+  background: var(--ig-bg); color: var(--ig-muted);
+}
+.ig-tab-inactive .ig-tab-btn { font-weight: 400; }
+.ig-tab-inactive:hover { background: var(--ig-stone); color: var(--ig-ink); }
+.ig-tab-add {
+  width: 44px; height: 44px; margin-bottom: 4px; padding: 0;
+  border: 0; background: transparent; color: var(--ig-ink);
+  display: grid; place-items: center; cursor: pointer;
+}
+.ig-tab-add:hover { background: var(--ig-stone); }
+
+/* ── Fleta e bardhë ── */
+.ig-sheet {
+  background: var(--ig-paper); border: 1px solid var(--ig-line);
+  padding: clamp(20px, 4vw, 40px);
+  display: flex; flex-direction: column; gap: 40px;
+}
+
+/* ── Seksioni i kokës (emri + meta + controls) ── */
+.ig-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.ig-head-left  { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ig-head-right { display: flex; flex-direction: column; align-items: flex-end; gap: 16px; }
+
+.ig-company-row { display: flex; align-items: center; gap: 10px; cursor: text; }
+.ig-company-input {
+  min-width: 0; padding: 0; border: 0; background: transparent;
+  font-family: var(--ig-display); font-weight: 700; font-size: 24px; line-height: 32px; letter-spacing: -0.01em;
+  color: var(--ig-ink); outline: none; field-sizing: content;
+}
+.ig-company-input:focus { outline: 2px solid var(--ig-ink); outline-offset: 2px; }
+.ig-company-edit-icon { flex: none; color: var(--ig-muted); }
+
+.ig-date-line { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; letter-spacing: 0.04em; color: var(--ig-muted); }
+
+.ig-top-actions { display: flex; align-items: center; gap: 20px; }
+.ig-btn-clear {
+  height: 44px; padding: 0 16px; border: 0; background: transparent;
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--ig-sans); font-size: 12px; font-weight: 600; letter-spacing: 0.12em; color: var(--ig-muted);
+  cursor: pointer;
+}
+.ig-btn-clear:hover { background: var(--ig-stone); }
+.ig-h2 { margin: 0; font-family: var(--ig-display); font-weight: 700; font-size: 36px; line-height: 44px; letter-spacing: -0.015em; }
+
+.ig-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
+
+/* Monedha toggle */
+.ig-currency {
+  display: flex; height: 44px; box-sizing: border-box;
+  border: 1px solid var(--ig-line); border-radius: 2px;
+  overflow: hidden;
+}
+.ig-currency-btn {
+  min-width: 56px; border: 0; cursor: pointer;
+  font-family: var(--ig-sans); font-size: 13px; font-weight: 600; letter-spacing: 0.06em;
+}
+.ig-currency-btn[aria-pressed="true"]  { background: var(--ig-ink); color: var(--ig-paper); }
+.ig-currency-btn[aria-pressed="false"] { background: var(--ig-paper); color: var(--ig-muted); }
+
+/* Numri faturës */
+.ig-nr-box {
+  box-sizing: border-box; height: 44px; width: 108px;
+  display: flex; align-items: center; gap: 8px; padding: 0 14px;
+  border: 1px solid var(--ig-ink); border-radius: 2px;
+  transition: border-color .15s;
+}
+.ig-nr-box:hover { border-color: #A39C97; }
+.ig-nr-input {
+  flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent;
+  text-align: right; font-size: 18px; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Klienti / Kontakti / Data ── */
+.ig-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 24px;
+}
+.ig-field { display: flex; flex-direction: column; gap: 8px; }
+.ig-label { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; color: var(--ig-muted); }
+.ig-textarea {
+  box-sizing: border-box; width: 100%; height: 64px; resize: none;
+  padding: 12px 14px; border: 1px solid var(--ig-line); border-radius: 2px;
+  background: var(--ig-paper); font-family: var(--ig-sans); font-size: 17px; line-height: 24px; font-weight: 600;
+  color: var(--ig-ink); outline: none; transition: border-color .15s;
+}
+.ig-textarea:hover  { border-color: #A39C97; }
+.ig-textarea:focus  { border-color: var(--ig-ink); }
+.ig-textarea.ig-sel { border-color: #A9CBB8; background: #F0FAF4; }
+.ig-date-input {
+  box-sizing: border-box; width: 100%; height: 64px;
+  padding: 0 14px; border: 1px solid var(--ig-line); border-radius: 2px;
+  background: var(--ig-paper); font-family: var(--ig-sans); font-size: 17px; font-weight: 600;
+  color: var(--ig-ink); outline: none; cursor: pointer; transition: border-color .15s;
+}
+.ig-date-input:hover { border-color: #A39C97; }
+.ig-date-input:focus { border-color: var(--ig-ink); }
+
+/* ── Tabela ── */
+.ig-table-wrap { overflow-x: auto; overflow-y: visible; }
+.ig-table { width: 100%; min-width: 680px; border-collapse: separate; border-spacing: 0; }
+.ig-table thead tr th {
+  padding: 0 0 12px; border-bottom: 1px solid var(--ig-ink);
+  font-family: var(--ig-sans); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em;
+  text-align: left; background: transparent;
+}
+.ig-table th.ig-th-r { text-align: right; padding-right: 8px; }
+.ig-table td { padding: 10px 8px; border-bottom: 1px solid var(--ig-stone); vertical-align: middle; }
+.ig-table td:first-child { padding-left: 0; }
+.ig-table td:last-child  { padding-right: 0; }
+.ig-table tbody tr:last-child td { border-bottom: 0; }
+
+.ig-item-input {
+  box-sizing: border-box; width: 100%; height: 44px; padding: 0 13px;
+  border: 1px solid transparent; border-radius: 2px; background: transparent;
+  font-family: var(--ig-sans); font-size: 16px; color: var(--ig-ink); outline: none;
+  transition: border-color .15s;
+}
+.ig-item-input:hover { border-color: var(--ig-line); }
+.ig-item-input:focus { border-color: var(--ig-ink); }
+.ig-num-input {
+  box-sizing: border-box; width: 100%; height: 44px; padding: 0 13px;
+  border: 1px solid var(--ig-stone); border-radius: 2px; background: var(--ig-bg);
+  font-family: var(--ig-sans); font-size: 16px; font-weight: 600; text-align: right;
+  color: var(--ig-ink); outline: none; transition: border-color .15s;
+}
+.ig-num-input:hover { border-color: #A39C97; }
+.ig-num-input:focus { border-color: var(--ig-ink); }
+.ig-row-total { text-align: right; font-size: 17px; font-weight: 600; white-space: nowrap; }
+.ig-btn-del {
+  width: 44px; height: 44px; padding: 0; border: 0; background: transparent;
+  color: var(--ig-muted); cursor: pointer; display: grid; place-items: center;
+}
+.ig-btn-del:hover { color: var(--ig-red); }
+
+/* ── Zona poshtë (shënime + totalet) ── */
+.ig-bottom { display: flex; flex-wrap: wrap; align-items: stretch; gap: 40px 64px; }
+
+/* Kolona majtas */
+.ig-left-col {
+  flex: 1 1 min(380px, 100%); min-width: 0;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 32px;
+}
+.ig-btn-add-row {
+  height: 48px; padding: 0 20px 0 16px;
+  border: 1px solid var(--ig-ink); background: var(--ig-paper);
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+  font-family: var(--ig-sans); font-size: 13px; font-weight: 600; letter-spacing: 0.06em;
+  border-radius: 2px; color: var(--ig-ink);
+}
+.ig-btn-add-row:hover { background: var(--ig-stone); }
+.ig-notes-wrap { margin-top: auto; width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 10px; }
+.ig-notes-label { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; color: var(--ig-muted); }
+.ig-notes-label svg { color: var(--ig-red); }
+.ig-notes-textarea {
+  box-sizing: border-box; width: 100%; min-height: 140px; resize: vertical;
+  padding: 14px; border: 1px solid var(--ig-line); border-radius: 2px;
+  background: var(--ig-paper); font-family: var(--ig-sans); font-size: 16px; line-height: 24px;
+  color: var(--ig-ink); outline: none; transition: border-color .15s;
+}
+.ig-notes-textarea:hover { border-color: #A39C97; }
+.ig-notes-textarea:focus { border-color: var(--ig-ink); }
+
+/* Kolona djathtas */
+.ig-right-col {
+  flex: 1 1 min(360px, 100%); max-width: 440px;
+  margin-left: auto; min-width: 0;
+  display: flex; flex-direction: column;
+}
+.ig-calc-title {
+  margin: 0; padding-bottom: 16px; border-bottom: 1px solid var(--ig-ink);
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--ig-sans); font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0.12em;
+  color: var(--ig-red);
+}
+.ig-trow {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 16px; min-height: 64px; border-bottom: 1px solid var(--ig-stone);
+}
+.ig-trow-label { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; color: var(--ig-muted); }
+.ig-trow-value { padding-right: 15px; font-size: 18px; font-weight: 600; }
+
+/* Gjendja + Paguar */
+.ig-trow-input {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 16px; min-height: 72px; border-bottom: 1px solid var(--ig-stone);
+}
+.ig-trow-input:last-of-type { border-bottom: 0; }
+.ig-trow-input-label { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.12em; }
+.ig-trow-input-label.amber { color: var(--ig-amber); }
+.ig-trow-input-label.green { color: var(--ig-green); }
+.ig-field-input {
+  box-sizing: border-box; width: 176px; min-width: 0; height: 48px; padding: 0 14px;
+  border-radius: 2px; background: var(--ig-paper);
+  font-family: var(--ig-sans); font-size: 18px; font-weight: 600; text-align: right;
+  outline: none; transition: border-color .15s;
+}
+.ig-field-input.amber { border: 1px solid var(--ig-amber-line); color: var(--ig-amber); }
+.ig-field-input.amber:hover, .ig-field-input.amber:focus { border-color: var(--ig-amber); }
+.ig-field-input.green { border: 1px solid var(--ig-green-line); color: var(--ig-green); }
+.ig-field-input.green:hover, .ig-field-input.green:focus { border-color: var(--ig-green); }
+
+/* Blloku i detyrimit */
+.ig-due-block {
+  margin-top: 12px; padding: 24px;
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  background: var(--ig-ink); color: var(--ig-paper);
+}
+.ig-due-block.surplus { background: #8A5A07; }
+.ig-due-label-sm { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; color: #D9D2CA; }
+.ig-due-amount-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.ig-due-amount { font-family: var(--ig-display); font-weight: 700; font-size: 44px; line-height: 48px; letter-spacing: -0.015em; }
+.ig-due-currency { font-size: 15px; font-weight: 600; letter-spacing: 0.06em; color: #A39C97; }
+
+/* Butonat e ruajtjes */
+.ig-actions { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+.ig-btn-save {
+  height: 56px; border: 0; border-radius: 2px;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  font-family: var(--ig-sans); font-size: 14px; font-weight: 600; letter-spacing: 0.08em;
+  color: var(--ig-paper); cursor: pointer;
+}
+.ig-btn-save.red   { background: var(--ig-red); }
+.ig-btn-save.green { background: var(--ig-green); }
+.ig-btn-save:hover { filter: brightness(.88); }
+.ig-btn-save:disabled { background: #D9D2CA; cursor: not-allowed; filter: none; }
+
+/* ── Pikat e besnikërisë (stil i përshtatur) ── */
+.ig-points-wrap {
+  border: 1px solid var(--ig-line); border-radius: 2px; overflow: hidden;
+}
+.ig-points-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 14px; cursor: pointer; gap: 8px;
+}
+.ig-points-header:hover { background: var(--ig-bg); }
+.ig-points-body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+.ig-points-input {
+  box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px;
+  border: 1px solid var(--ig-amber-line); border-radius: 2px; background: var(--ig-paper);
+  font-family: var(--ig-sans); font-size: 16px; font-weight: 600; color: var(--ig-amber);
+  outline: none; transition: border-color .15s;
+}
+.ig-points-input:focus { border-color: var(--ig-amber); }
+
+/* ── focus-visible globale ── */
+.ig-wrap :focus-visible { outline: 2px solid var(--ig-ink); outline-offset: 2px; }
