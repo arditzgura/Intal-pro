@@ -12,8 +12,8 @@
 }
 .se-btn-excel { padding: 0 18px; border: 1px solid #6FB88F; background: transparent; color: #8FD3AC; }
 .se-btn-excel:hover { background: #2A2727; }
-.se-btn-new { padding: 0 22px; border: 0; background: #fff; color: var(--cp-ink); }
-.se-btn-new:hover { filter: brightness(.88); }
+.pg-wrap .se-btn-new { padding: 0 22px; border: 0; background: #fff; color: var(--cp-ink); }
+.pg-wrap .se-btn-new:hover { filter: brightness(.88); }
 
 .se-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
 .se-stat { padding: 20px 24px; border: 1px solid var(--cp-dark-line); display: flex; flex-direction: column; gap: 10px; min-width: 0; }

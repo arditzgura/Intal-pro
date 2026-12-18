@@ -868,7 +868,7 @@ const App: React.FC = () => {
 
   const username = session.user.username || 'Përdoruesi';
   const isAdmin = username === 'arditzgura';
-  const pgScreen = ['stock-entries', 'arka', 'settings', 'dashboard', 'invoices', 'items', 'clients'].includes(currentView);
+  const pgScreen = ['stock-entries', 'new-stock-entry', 'arka', 'settings', 'dashboard', 'invoices', 'items', 'clients'].includes(currentView);
   const showGlobalBack = currentView !== 'dashboard' || selectedProfileClient || selectedProfileItem || previewInvoice || previewStockEntry;
 
   const navItems = [
