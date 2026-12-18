@@ -105,3 +105,13 @@
   .pgh-back { border-color: #1C1A1A; background: #fff; color: #1C1A1A; }
   .pgh-back:hover { background: #ECE7E0; }
 }
+
+/* Butonat Tailwind brenda dritareve modale (.fixed) – .pg-wrap button { color: inherit } nuk duhet t'i mbishkruajë */
+.pg-wrap .fixed button.text-white { color: #fff; }
+.pg-wrap .fixed button.text-slate-400 { color: #94a3b8; }
+.pg-wrap .fixed button.text-slate-300 { color: #cbd5e1; }
+.pg-wrap .fixed button.text-slate-900 { color: #0f172a; }
+.pg-wrap .fixed button.text-rose-300 { color: #fda4af; }
+.pg-wrap .fixed button.text-rose-500 { color: #f43f5e; }
+.pg-wrap .fixed button.hover\:text-slate-900:hover { color: #0f172a; }
+.pg-wrap .fixed button.hover\:text-rose-500:hover, .pg-wrap .fixed button.hover\:text-rose-600:hover { color: #e11d48; }

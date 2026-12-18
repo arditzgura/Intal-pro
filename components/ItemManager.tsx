@@ -4,7 +4,10 @@ import { Item, Client, Invoice, StockEntry } from '../types';
 import ConfirmDialog from './ConfirmDialog';
 import MonthPicker from './MonthPicker';
 import { normalize } from '../utils/storage';
-import { Plus, Search, Trash2, Edit2, X, Box, PackageSearch, ShoppingCart, Layers, UserCircle2, Filter, Calendar, Clock, ChevronDown, Calculator, ArrowDownWideNarrow, ArrowUpWideNarrow, TrendingUp, AlertTriangle, Truck, BarChart2, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, Search, Trash2, Edit2, X, Box, UserCircle2, Calendar, AlertTriangle, Truck, BarChart2, ArrowUp, ArrowDown } from 'lucide-react';
+import './ClientProfile.css';
+import './PageUI.css';
+import './ItemManager.css';
 
 interface Props {
   items: Item[];
@@ -28,7 +31,9 @@ type SortOption =
   | 'stock_desc'
   | 'stock_asc'
   | 'profit_desc'
-  | 'profit_asc';
+  | 'profit_asc'
+  | 'revenue_desc'
+  | 'revenue_asc';
 
 const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, onAdd, onUpdate, onDelete, onOpenProfile, onOpenProfileEdit }) => {
   const [isAdding, setIsAdding] = useState(false);
@@ -263,6 +268,8 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
         case 'sales_asc':   return itemStats.salesStats[a.id] - itemStats.salesStats[b.id];
         case 'profit_desc': return (itemStats.profitStats[b.id] || 0) - (itemStats.profitStats[a.id] || 0);
         case 'profit_asc':  return (itemStats.profitStats[a.id] || 0) - (itemStats.profitStats[b.id] || 0);
+        case 'revenue_desc': return (itemStats.revenueStats[b.id] || 0) - (itemStats.revenueStats[a.id] || 0);
+        case 'revenue_asc':  return (itemStats.revenueStats[a.id] || 0) - (itemStats.revenueStats[b.id] || 0);
         case 'stock_desc': return itemStats.stockBalances[b.id] - itemStats.stockBalances[a.id];
         case 'stock_asc': return itemStats.stockBalances[a.id] - itemStats.stockBalances[b.id];
         default: return 0;
@@ -315,228 +322,140 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
     }).slice(0, 8);
   }, [clients, clientSearchQuery]);
 
+  const sortableTh = (label: string, asc: SortOption, desc: SortOption, align: 'l' | 'r' = 'r', extra?: React.ReactNode) => {
+    const active = sortBy === asc || sortBy === desc;
+    return (
+      <th scope="col" aria-sort={sortBy === asc ? 'ascending' : sortBy === desc ? 'descending' : 'none'} className={align === 'r' ? 'r' : undefined}>
+        <button type="button" className="cp-sort" aria-pressed={active} style={{ textAlign: align === 'r' ? 'right' : 'left' }}
+          onClick={() => setSortBy(sortBy === desc ? asc : desc)}>
+          {label} <span className={active ? '' : 'idle'}>{sortBy === asc ? '↑' : sortBy === desc ? '↓' : '↕'}</span>
+        </button>
+        {extra}
+      </th>
+    );
+  };
+
+  const unitsSold = sortedAndFilteredItems.reduce((s, i) => s + (itemStats.salesStats[i.id] || 0), 0);
+
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-slate-900 rounded-[32px] p-8 text-white shadow-xl relative overflow-hidden border-b-8 border-[#D81B60]">
-           <div className="absolute right-0 top-0 p-8 opacity-10"><ShoppingCart size={80} /></div>
-           <div className="relative z-10">
-              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-indigo-400 mb-2">Njësi të shitura ({filterMode === 'all' ? 'Gjithë Kohës' : 'Periudha'}){originFilter !== 'all' ? ` · ${originFilter}` : ''}</p>
-              <div className="flex items-baseline gap-3">
-                 <p className="text-5xl font-black tracking-tighter">{sortedAndFilteredItems.reduce((s, i) => s + (itemStats.salesStats[i.id] || 0), 0).toLocaleString()}</p>
-                 <p className="text-xs font-black text-indigo-300 uppercase tracking-widest">Njësi</p>
-              </div>
-           </div>
+    <div className="pg-wrap it-wrap">
+      <section className="cp-cards it-cards" aria-label="Përmbledhje">
+        <div className="cp-card dark">
+          <span className="cp-label"><BarChart2 size={16} strokeWidth={1.8} color="#D9A93F"/> NJËSI TË SHITURA ({filterMode === 'all' ? 'GJITHË KOHËS' : 'PERIUDHA'}){originFilter !== 'all' ? ` · ${originFilter}` : ''}</span>
+          <span className="cp-num-row"><span className="cp-num it-big">{unitsSold.toLocaleString()}</span><span className="cp-unit">NJËSI</span></span>
         </div>
-
-        <div className="bg-white rounded-[32px] p-8 border border-slate-100 shadow-sm relative overflow-hidden border-b-8 border-slate-200">
-           <div className="absolute right-0 top-0 p-8 opacity-5 text-slate-900"><Layers size={80} /></div>
-           <div className="relative z-10">
-              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400 mb-2">Numri i artikujve (Zëra){originFilter !== 'all' ? ` · ${originFilter}` : ''}</p>
-              <div className="flex items-baseline gap-3">
-                 <p className="text-5xl font-black text-slate-900 tracking-tighter">{sortedAndFilteredItems.length}</p>
-                 <p className="text-xs font-black text-slate-400 uppercase tracking-widest">Artikuj unikë</p>
-              </div>
-           </div>
+        <div className="cp-card">
+          <span className="cp-label"><Box size={16} strokeWidth={1.8}/> NUMRI I ARTIKUJVE (ZËRA){originFilter !== 'all' ? ` · ${originFilter}` : ''}</span>
+          <span className="cp-num-row"><span className="cp-num it-big">{sortedAndFilteredItems.length}</span><span className="cp-unit">ARTIKUJ UNIKË</span></span>
         </div>
-      </div>
+      </section>
 
-      {/* Paneli i Filtrimit dhe Renditjes */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
-        <div className="flex flex-col xl:flex-row gap-4 items-center justify-between">
-           <div className="flex bg-slate-50 p-1 rounded-xl w-full xl:w-auto overflow-x-auto scrollbar-hide">
-              {['all', 'today', 'day', 'month', 'year'].map((mode) => (
-                <button 
-                  key={mode}
-                  onClick={() => setFilterMode(mode as any)}
-                  className={`px-4 py-2 rounded-lg text-[9px] font-black uppercase whitespace-nowrap transition-all ${filterMode === mode ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-                >
-                  {mode === 'all' ? 'Gjithë Kohës' : mode === 'today' ? 'Ditore' : mode === 'day' ? 'Sipas Ditës' : mode === 'month' ? 'Muaji' : 'Viti'}
-                </button>
-              ))}
-           </div>
-
-           <div className="flex items-center gap-3 w-full xl:w-auto">
-              {filterMode !== 'all' && filterMode !== 'today' && (
-                <div className="flex items-center gap-3 bg-slate-100/50 px-4 py-2 rounded-xl border border-slate-100 w-full xl:w-auto justify-center">
-                  {filterMode === 'day' && (
-                    <input type="date" className="bg-transparent outline-none font-black text-[10px] uppercase cursor-pointer" value={selectedDay} onChange={e => setSelectedDay(e.target.value)} />
-                  )}
-                  {filterMode === 'month' && (
-                    <MonthPicker value={selectedMonth} onChange={setSelectedMonth} />
-                  )}
-                  {filterMode === 'year' && (
-                    <select className="bg-transparent outline-none font-black text-[10px] uppercase cursor-pointer min-w-[60px]" value={selectedYear} onChange={e => setSelectedYear(e.target.value)}>
-                      {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
-                    </select>
-                  )}
-                </div>
-              )}
-              {availableOrigins.length > 1 && (
-                <div className="relative min-w-[180px]">
-                  <Truck className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-                  <select
-                    value={originFilter}
-                    onChange={e => setOriginFilter(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none text-[10px] font-black uppercase appearance-none cursor-pointer"
-                  >
-                    <option value="all">Të Gjithë Furnitorët</option>
-                    {availableOrigins.map(o => <option key={o} value={o}>{o}</option>)}
-                  </select>
-                </div>
-              )}
-              <div className="hidden sm:block text-right">
-                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Periudha e Shitjeve</p>
-                <p className="text-[10px] font-black text-indigo-600 uppercase whitespace-nowrap">{getPeriodLabel()}</p>
-              </div>
-           </div>
-        </div>
-
-        <div className="flex flex-col lg:flex-row gap-4 justify-between items-center pt-4 border-t border-slate-50">
-          <div className="flex flex-1 flex-col sm:flex-row gap-4 w-full">
-            <div className="relative flex-1">
-              <PackageSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
-              <input type="text" placeholder="Kërko artikullin..." className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl outline-none transition-all text-sm font-bold uppercase" value={search} onChange={(e) => setSearch(e.target.value)} />
-            </div>
-            
-            <div className="relative min-w-[200px]">
-              <ArrowDownWideNarrow className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-              <select 
-                value={sortBy} 
-                onChange={(e) => setSortBy(e.target.value as SortOption)} 
-                className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl outline-none text-[10px] font-black uppercase appearance-none cursor-pointer"
-              >
-                <option value="name_asc">Emri (A-Z)</option>
-                <option value="name_desc">Emri (Z-A)</option>
-                <option value="price_asc">Çmimi (Ulët &rarr; Lart)</option>
-                <option value="price_desc">Çmimi (Lart &rarr; Ulët)</option>
-                <option value="sales_desc">Shitjet (Më të lartat)</option>
-                <option value="stock_desc">Gjendja (Më e larta)</option>
-                <option value="stock_asc">Gjendja (Më e ulëta)</option>
-              </select>
-            </div>
+      {/* Paneli i filtrimit */}
+      <section className="cp-panel it-filter" aria-label="Filtrat">
+        <div className="it-row">
+          <div className="cp-seg" role="group" aria-label="Periudha">
+            {(['all', 'today', 'day', 'month', 'year'] as const).map(mode => (
+              <button key={mode} type="button" aria-pressed={filterMode === mode} onClick={() => setFilterMode(mode)}>
+                {mode === 'all' ? 'GJITHË KOHËS' : mode === 'today' ? 'DITORE' : mode === 'day' ? 'SIPAS DITËS' : mode === 'month' ? 'MUAJI' : 'VITI'}
+              </button>
+            ))}
           </div>
-          <div className="flex gap-2 w-full md:w-auto">
-            <button onClick={() => setShowReport(r => !r)}
-              className={`flex items-center gap-2 px-5 py-3.5 rounded-2xl font-black transition-all shadow-xl text-xs uppercase tracking-widest active:scale-95 ${showReport ? 'bg-slate-700 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white'}`}>
-              {showReport ? <><X size={15}/> Artikujt</> : <><BarChart2 size={15}/> Raport</>}
-            </button>
-            {!showReport && <button onClick={() => setIsAdding(true)} className="flex-1 md:flex-none bg-[#D81B60] text-white px-8 py-3.5 rounded-2xl font-black transition-all shadow-xl text-xs uppercase tracking-widest active:scale-95">Shto Artikull</button>}
+          <div className="it-row it-right">
+            {filterMode === 'day' && (
+              <label className="pg-select"><Calendar size={15} strokeWidth={1.8}/><input type="date" aria-label="Dita" value={selectedDay} onChange={e => setSelectedDay(e.target.value)}/></label>
+            )}
+            {filterMode === 'month' && (
+              <div className="pg-select pg-month"><Calendar size={15} strokeWidth={1.8}/><MonthPicker value={selectedMonth} onChange={setSelectedMonth}/></div>
+            )}
+            {filterMode === 'year' && (
+              <label className="pg-select"><Calendar size={15} strokeWidth={1.8}/>
+                <select aria-label="Viti" className="caps" value={selectedYear} onChange={e => setSelectedYear(e.target.value)}>
+                  {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
+                </select>
+              </label>
+            )}
+            {availableOrigins.length > 1 && (
+              <label className="pg-select"><Truck size={15} strokeWidth={1.8}/>
+                <select aria-label="Furnitori" className="caps" value={originFilter} onChange={e => setOriginFilter(e.target.value)}>
+                  <option value="all">TË GJITHË FURNITORËT</option>
+                  {availableOrigins.map(o => <option key={o} value={o}>{o}</option>)}
+                </select>
+              </label>
+            )}
+            <span className="it-period"><span className="cp-label">PERIUDHA E SHITJEVE</span><span className="v">{getPeriodLabel().toUpperCase()}</span></span>
           </div>
         </div>
-      </div>
+        <div className="it-row">
+          <label className="cp-search it-search">
+            <Search size={16} strokeWidth={1.8} color="#6E6764"/>
+            <input type="search" aria-label="Kërko artikullin" placeholder="Kërko artikullin..." value={search} onChange={e => setSearch(e.target.value)}/>
+          </label>
+          <button type="button" className="it-btn-line" onClick={() => setShowReport(r => !r)}>
+            {showReport ? <><X size={16} strokeWidth={1.8}/> ARTIKUJT</> : <><BarChart2 size={16} strokeWidth={1.8}/> RAPORT</>}
+          </button>
+          {!showReport && (
+            <button type="button" className="it-add" onClick={() => setIsAdding(true)}><Plus size={16} strokeWidth={1.8}/> SHTO ARTIKULL</button>
+          )}
+        </div>
+      </section>
 
-      {!showReport && <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="bg-slate-50 border-b border-slate-100 text-slate-400 text-[10px] uppercase font-black tracking-widest">
+      {!showReport && <section className="cp-panel" aria-label="Lista e artikujve">
+        <div className="it-total-bar">
+          <span className="a">TOTALI · {sortedAndFilteredItems.length} ARTIKUJ</span>
+          <span className="it-total-stats">
+            <span><span className="l">TOTALI SHITJEVE</span><span className="v">{Math.round(totalRevenue).toLocaleString()} L</span></span>
+            <span className="g"><span className="l">FITIMI</span><span className="v">+{Math.round(totalProfit).toLocaleString()} L</span></span>
+          </span>
+        </div>
+        <div className="cp-table-scroll">
+          <table className="cp-table it-table">
+            <thead>
               <tr>
-                <th className="px-6 py-4">Artikulli</th>
-                <th className="px-4 py-4 text-center">Çmimi Standard</th>
-                <th className="px-4 py-4 text-center cursor-pointer select-none hover:text-indigo-600 transition-colors"
-                  onClick={() => setSortBy(sortBy === 'stock_desc' ? 'stock_asc' : 'stock_desc')}>
-                  <span className="flex items-center justify-center gap-1">
-                    Gjendja (Stock)
-                    <span className="text-[11px]">{sortBy === 'stock_desc' ? '↓' : sortBy === 'stock_asc' ? '↑' : '↕'}</span>
-                  </span>
-                </th>
-                <th className="px-4 py-4 text-center cursor-pointer select-none hover:text-indigo-600 transition-colors"
-                  onClick={() => setSortBy(sortBy === 'sales_desc' ? 'sales_asc' : 'sales_desc')}>
-                  <span className="flex items-center justify-center gap-1">
-                    Shitjet ({filterMode === 'all' ? 'Total' : 'Periudha'})
-                    <span className="text-[11px]">{sortBy === 'sales_desc' ? '↓' : sortBy === 'sales_asc' ? '↑' : '↕'}</span>
-                  </span>
-                </th>
-                <th className="px-4 py-4 text-center">
-                  <div className="flex flex-col items-center gap-0.5">
-                    <span>Totali Shitjeve</span>
-                    <span className="text-[13px] font-black text-indigo-500 normal-case tracking-normal">
-                      {Math.round(totalRevenue).toLocaleString()} L
-                    </span>
-                  </div>
-                </th>
-                <th className="px-4 py-4 text-center cursor-pointer select-none hover:text-indigo-600 transition-colors"
-                  onClick={() => setSortBy(sortBy === 'profit_desc' ? 'profit_asc' : 'profit_desc')}>
-                  <div className="flex flex-col items-center gap-0.5">
-                    <span className="flex items-center gap-1">
-                      Fitimi
-                      <span className="text-[11px]">{sortBy === 'profit_desc' ? '↓' : sortBy === 'profit_asc' ? '↑' : '↕'}</span>
-                    </span>
-                    <span className="text-[13px] font-black text-emerald-500 normal-case tracking-normal">
-                      +{Math.round(totalProfit).toLocaleString()} L
-                    </span>
-                  </div>
-                </th>
-                <th className="px-4 py-4 text-right">Veprime</th>
+                {sortableTh('ARTIKULLI', 'name_asc', 'name_desc', 'l')}
+                {sortableTh('ÇMIMI', 'price_asc', 'price_desc')}
+                {sortableTh('GJENDJA', 'stock_asc', 'stock_desc')}
+                {sortableTh('SHITJET', 'sales_asc', 'sales_desc')}
+                {sortableTh('TOTALI', 'revenue_asc', 'revenue_desc')}
+                {sortableTh('FITIMI', 'profit_asc', 'profit_desc')}
+                <th scope="col" className="r">VEPRIME</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {sortedAndFilteredItems.map(item => {
                 const totalSold = itemStats.salesStats[item.id];
                 const currentStock = itemStats.stockBalances[item.id];
                 const profit = itemStats.profitStats[item.id] || 0;
                 const revenue = itemStats.revenueStats[item.id] || 0;
                 return (
-                  <tr key={item.id} className="hover:bg-slate-50/70 transition-colors group">
-                    <td className="px-6 py-3">
-                      <div className="flex items-center gap-4">
-                        <button
-                          onClick={() => onOpenProfile(item)}
-                          className="bg-white border border-slate-200 p-2.5 rounded-2xl text-slate-400 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 transition-all shadow-sm group/btn"
-                          title="Hap Profilin Analitik"
-                        >
-                          <Box size={20}/>
-                        </button>
-                        <div>
-                           <p className="font-black text-slate-900 uppercase tracking-tighter text-sm leading-none mb-0.5">{item.name}</p>
-                           <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{item.unit}</p>
-                        </div>
-                      </div>
+                  <tr key={item.id}>
+                    <th scope="row">
+                      <button type="button" className="it-name" onClick={() => onOpenProfile(item)} title="Hap profilin analitik">
+                        <span className="ic"><Box size={18} strokeWidth={1.5}/></span>
+                        <span className="tx"><span className="n">{item.name}</span><span className="u">{item.unit}</span></span>
+                      </button>
+                    </th>
+                    <td className="it-b">{item.price.toLocaleString()} L</td>
+                    <td>
+                      <span className={`it-stock ${currentStock <= 0 ? 'neg' : 'pos'}`}>
+                        {currentStock <= 0 && <AlertTriangle size={14} strokeWidth={1.8}/>}
+                        {currentStock.toLocaleString()} {item.unit}
+                      </span>
                     </td>
-                    <td className="px-4 py-3 text-center font-black text-slate-900 text-sm">
-                      {item.price.toLocaleString()} L
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                       <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-sm font-black ${currentStock <= 0 ? 'bg-rose-50 text-rose-600 border border-rose-100' : 'bg-emerald-50 text-emerald-600 border border-emerald-100'}`}>
-                          {currentStock <= 0 && <AlertTriangle size={13} />}
-                          {currentStock.toLocaleString()} {item.unit}
-                       </div>
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                       <span className={`text-xl font-black tracking-tighter ${totalSold > 0 ? 'text-indigo-600' : 'text-slate-300'}`}>
-                          {totalSold.toLocaleString()}
-                       </span>
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                       <span className={`text-base font-black tracking-tighter ${revenue > 0 ? 'text-indigo-600' : 'text-slate-300'}`}>
-                          {Math.round(revenue).toLocaleString()} L
-                       </span>
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                       <span className={`text-base font-black tracking-tighter ${profit > 0 ? 'text-emerald-600' : profit < 0 ? 'text-rose-500' : 'text-slate-300'}`}>
-                          {profit > 0 ? '+' : ''}{Math.round(profit).toLocaleString()} L
-                       </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex justify-end gap-3">
-                        <button onClick={() => (onOpenProfileEdit ?? onOpenProfile)(item)} title="Edito profilin" className="p-2.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-all"><Edit2 size={20}/></button>
-                        <button onClick={() => setConfirmId(item.id)} className="p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all"><Trash2 size={20}/></button>
-                      </div>
+                    <td className={`it-sold${totalSold > 0 ? '' : ' mute'}`}>{totalSold.toLocaleString()}</td>
+                    <td className={`it-b${revenue > 0 ? '' : ' mute'}`}>{Math.round(revenue).toLocaleString()} L</td>
+                    <td className={profit > 0 ? 'cp-pos' : profit < 0 ? 'cp-neg' : 'mute'}>{profit > 0 ? '+' : ''}{Math.round(profit).toLocaleString()} L</td>
+                    <td className="it-actions">
+                      <button type="button" className="pg-ib ink" onClick={() => (onOpenProfileEdit ?? onOpenProfile)(item)} title="Edito profilin" aria-label={`Ndrysho ${item.name}`}><Edit2 size={18} strokeWidth={1.6}/></button>
+                      <button type="button" className="pg-ib del" onClick={() => setConfirmId(item.id)} title="Fshi" aria-label={`Fshi ${item.name}`}><Trash2 size={18} strokeWidth={1.6}/></button>
                     </td>
                   </tr>
                 );
               })}
-              {sortedAndFilteredItems.length === 0 && (
-                <tr>
-                   <td colSpan={5} className="py-24 text-center">
-                      <p className="text-[11px] font-black text-slate-300 uppercase italic tracking-[0.2em]">Nuk u gjet asnjë artikull në këtë listë</p>
-                   </td>
-                </tr>
-              )}
             </tbody>
           </table>
+          {sortedAndFilteredItems.length === 0 && <div className="cp-empty">Nuk u gjet asnjë artikull në këtë listë</div>}
         </div>
-      </div>}
+      </section>}
 
       {showReport && (() => {
         // Llogarit të dhënat e raportit të inventarit
@@ -703,166 +622,109 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
 
         return (
           <>
-            {/* Tab switcher */}
-            <div className="flex gap-2">
-              <button onClick={() => setReportTab('artikuj')} className={`px-5 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${reportTab === 'artikuj' ? 'bg-indigo-600 text-white shadow-lg' : 'bg-white border border-slate-200 text-slate-500 hover:border-indigo-300'}`}>
-                Artikuj
-              </button>
-              <button onClick={() => setReportTab('furnitoret')} className={`px-5 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${reportTab === 'furnitoret' ? 'bg-indigo-600 text-white shadow-lg' : 'bg-white border border-slate-200 text-slate-500 hover:border-indigo-300'}`}>
-                Furnitorë
-              </button>
+            <div className="cp-seg it-report-tabs" role="group" aria-label="Lloji i raportit">
+              <button type="button" aria-pressed={reportTab === 'artikuj'} onClick={() => setReportTab('artikuj')}>ARTIKUJ</button>
+              <button type="button" aria-pressed={reportTab === 'furnitoret'} onClick={() => setReportTab('furnitoret')}>FURNITORË</button>
             </div>
 
             {reportTab === 'artikuj' && <>
-            {/* Summary stats */}
-            <div className="grid grid-cols-3 gap-4">
-              <div className="bg-emerald-50 rounded-2xl p-4 border border-emerald-100 text-center">
-                <p className="text-[9px] font-black uppercase tracking-widest text-emerald-500 mb-1">Hyrje Totale</p>
-                <p className="text-2xl font-black text-emerald-700">{totalHyrje.toLocaleString()}</p>
-                <p className="text-[9px] font-black text-emerald-400 uppercase">njësi · {getPeriodLabel()}</p>
+            <section className="cp-cards it-cards3" aria-label="Përmbledhja e raportit">
+              <div className="cp-card green">
+                <span className="cp-label">HYRJE TOTALE</span>
+                <span className="cp-num-row"><span className="cp-num">{totalHyrje.toLocaleString()}</span></span>
+                <span className="cp-hint">njësi · {getPeriodLabel()}</span>
               </div>
-              <div className="bg-rose-50 rounded-2xl p-4 border border-rose-100 text-center">
-                <p className="text-[9px] font-black uppercase tracking-widest text-rose-500 mb-1">Dalje Totale</p>
-                <p className="text-2xl font-black text-rose-700">{totalDalje.toLocaleString()}</p>
-                <p className="text-[9px] font-black text-rose-400 uppercase">njësi · {getPeriodLabel()}</p>
+              <div className="cp-card it-neg">
+                <span className="cp-label">DALJE TOTALE</span>
+                <span className="cp-num-row"><span className="cp-num">{totalDalje.toLocaleString()}</span></span>
+                <span className="cp-hint">njësi · {getPeriodLabel()}</span>
               </div>
-              <div className="bg-indigo-50 rounded-2xl p-4 border border-indigo-100 text-center">
-                <p className="text-[9px] font-black uppercase tracking-widest text-indigo-500 mb-1">Vlera Gjendjes</p>
-                <p className="text-2xl font-black text-indigo-700">{Math.round(totalVlera).toLocaleString()}</p>
-                <p className="text-[9px] font-black text-indigo-400 uppercase">lekë · {range ? `deri ${range.end}` : 'aktuale'}</p>
+              <div className="cp-card it-blue">
+                <span className="cp-label">VLERA GJENDJES</span>
+                <span className="cp-num-row"><span className="cp-num">{Math.round(totalVlera).toLocaleString()}</span></span>
+                <span className="cp-hint">lekë · {range ? `deri ${range.end}` : 'aktuale'}</span>
               </div>
-            </div>
+            </section>
 
-            {/* Tabela artikuj */}
-            <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead className="bg-slate-50 border-b border-slate-100 text-slate-400 text-[9px] uppercase font-black tracking-widest">
+            <section className="cp-panel">
+              <div className="cp-table-scroll">
+                <table className="cp-table it-table it-report-table">
+                  <thead>
                     <tr>
-                      <th className="px-6 py-4">Artikulli</th>
-                      <th className="px-4 py-4 text-center text-emerald-500">Hyrje</th>
-                      <th className="px-4 py-4 text-center text-rose-500">Dalje</th>
-                      <th className="px-4 py-4 text-center text-indigo-500">Ndryshimi</th>
-                      <th className="px-4 py-4 text-center">Gjendja</th>
-                      <th className="px-4 py-4 text-right">Vlera Gjendjes</th>
+                      <th scope="col">ARTIKULLI</th>
+                      <th scope="col" className="r">HYRJE</th>
+                      <th scope="col" className="r">DALJE</th>
+                      <th scope="col" className="r">NDRYSHIMI</th>
+                      <th scope="col" className="r">GJENDJA</th>
+                      <th scope="col" className="r">VLERA GJENDJES</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {reportItems.length === 0 ? (
-                      <tr><td colSpan={6} className="py-24 text-center text-[11px] font-black text-slate-300 uppercase italic tracking-[0.2em]">Nuk ka të dhëna për këtë periudhë</td></tr>
-                    ) : reportItems.map(({ item, hyrje, dalje, gjendja, vlera }) => {
+                  <tbody>
+                    {reportItems.map(({ item, hyrje, dalje, gjendja, vlera }) => {
                       const ndryshimi = hyrje - dalje;
                       return (
-                        <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="px-6 py-3">
-                            <p className="font-black text-slate-900 uppercase tracking-tighter text-sm leading-none">{item.name}</p>
-                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mt-0.5">{item.unit}</p>
-                          </td>
-                          <td className="px-4 py-3 text-center">
-                            {hyrje > 0 ? <span className="inline-flex items-center gap-1 text-emerald-600 font-black text-sm"><ArrowUp size={12}/>{hyrje.toLocaleString()}</span> : <span className="text-slate-200 font-black text-sm">—</span>}
-                          </td>
-                          <td className="px-4 py-3 text-center">
-                            {dalje > 0 ? <span className="inline-flex items-center gap-1 text-rose-500 font-black text-sm"><ArrowDown size={12}/>{dalje.toLocaleString()}</span> : <span className="text-slate-200 font-black text-sm">—</span>}
-                          </td>
-                          <td className="px-4 py-3 text-center">
-                            <span className={`font-black text-sm ${ndryshimi > 0 ? 'text-emerald-600' : ndryshimi < 0 ? 'text-rose-500' : 'text-slate-400'}`}>
-                              {ndryshimi > 0 ? '+' : ''}{ndryshimi !== 0 ? ndryshimi.toLocaleString() : '—'}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-center">
-                            <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-xl text-sm font-black ${gjendja <= 0 ? 'bg-rose-50 text-rose-600 border border-rose-100' : 'bg-emerald-50 text-emerald-600 border border-emerald-100'}`}>
-                              {gjendja <= 0 && <AlertTriangle size={11}/>}
+                        <tr key={item.id}>
+                          <th scope="row"><span className="tx"><span className="n">{item.name}</span><span className="u">{item.unit}</span></span></th>
+                          <td>{hyrje > 0 ? <span className="cp-pos it-arrow"><ArrowUp size={13}/>{hyrje.toLocaleString()}</span> : <span className="mute">—</span>}</td>
+                          <td>{dalje > 0 ? <span className="cp-neg it-arrow"><ArrowDown size={13}/>{dalje.toLocaleString()}</span> : <span className="mute">—</span>}</td>
+                          <td className={ndryshimi > 0 ? 'cp-pos' : ndryshimi < 0 ? 'cp-neg' : 'mute'}>{ndryshimi > 0 ? '+' : ''}{ndryshimi !== 0 ? ndryshimi.toLocaleString() : '—'}</td>
+                          <td>
+                            <span className={`it-stock ${gjendja <= 0 ? 'neg' : 'pos'}`}>
+                              {gjendja <= 0 && <AlertTriangle size={13} strokeWidth={1.8}/>}
                               {gjendja.toLocaleString()} {item.unit}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-right font-black text-slate-700 text-sm">
-                            {gjendja > 0 ? `${Math.round(vlera).toLocaleString()} L` : <span className="text-slate-200">—</span>}
-                          </td>
+                          <td className="it-b">{gjendja > 0 ? `${Math.round(vlera).toLocaleString()} L` : <span className="mute">—</span>}</td>
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
+                {reportItems.length === 0 && <div className="cp-empty">Nuk ka të dhëna për këtë periudhë</div>}
               </div>
-            </div>
+            </section>
             </>}
 
             {reportTab === 'furnitoret' && <>
-            {/* Summary stats furnitorë */}
-            <div className="grid grid-cols-5 gap-3">
-              <div className="bg-emerald-50 rounded-2xl p-3 border border-emerald-100 text-center">
-                <p className="text-[9px] font-black uppercase tracking-widest text-emerald-500 mb-1">Hyrje</p>
-                <p className="text-xl font-black text-emerald-700">{supTotalHyrje.toLocaleString()}</p>
-                <p className="text-[9px] font-black text-emerald-400 uppercase">njësi</p>
-              </div>
-              <div className="bg-rose-50 rounded-2xl p-3 border border-rose-100 text-center">
-                <p className="text-[9px] font-black uppercase tracking-widest text-rose-500 mb-1">Dalje</p>
-                <p className="text-xl font-black text-rose-700">{supTotalDalje.toLocaleString()}</p>
-                <p className="text-[9px] font-black text-rose-400 uppercase">njësi</p>
-              </div>
-              <div className="bg-indigo-50 rounded-2xl p-3 border border-indigo-100 text-center">
-                <p className="text-[9px] font-black uppercase tracking-widest text-indigo-500 mb-1">Inventar</p>
-                <p className="text-xl font-black text-indigo-700">{Math.round(supTotalInventar).toLocaleString()}</p>
-                <p className="text-[9px] font-black text-indigo-400 uppercase">lekë</p>
-              </div>
-              <div className="bg-amber-50 rounded-2xl p-3 border border-amber-100 text-center">
-                <p className="text-[9px] font-black uppercase tracking-widest text-amber-500 mb-1">Shitje</p>
-                <p className="text-xl font-black text-amber-700">{Math.round(supTotalShitje).toLocaleString()}</p>
-                <p className="text-[9px] font-black text-amber-400 uppercase">lekë</p>
-              </div>
-              <div className="bg-teal-50 rounded-2xl p-3 border border-teal-100 text-center">
-                <p className="text-[9px] font-black uppercase tracking-widest text-teal-500 mb-1">Fitimi</p>
-                <p className="text-xl font-black text-teal-700">{Math.round(supTotalFitimi).toLocaleString()}</p>
-                <p className="text-[9px] font-black text-teal-400 uppercase">lekë</p>
-              </div>
-            </div>
+            <section className="cp-cards it-cards5" aria-label="Përmbledhja e furnitorëve">
+              <div className="cp-card green"><span className="cp-label">HYRJE</span><span className="cp-num-row"><span className="cp-num">{supTotalHyrje.toLocaleString()}</span></span><span className="cp-hint">njësi</span></div>
+              <div className="cp-card it-neg"><span className="cp-label">DALJE</span><span className="cp-num-row"><span className="cp-num">{supTotalDalje.toLocaleString()}</span></span><span className="cp-hint">njësi</span></div>
+              <div className="cp-card it-blue"><span className="cp-label">INVENTAR</span><span className="cp-num-row"><span className="cp-num">{Math.round(supTotalInventar).toLocaleString()}</span></span><span className="cp-hint">lekë</span></div>
+              <div className="cp-card amber"><span className="cp-label">SHITJE</span><span className="cp-num-row"><span className="cp-num">{Math.round(supTotalShitje).toLocaleString()}</span></span><span className="cp-hint">lekë</span></div>
+              <div className="cp-card green"><span className="cp-label">FITIMI</span><span className="cp-num-row"><span className="cp-num">{Math.round(supTotalFitimi).toLocaleString()}</span></span><span className="cp-hint">lekë</span></div>
+            </section>
 
-            {/* Tabela furnitorë */}
-            <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead className="bg-slate-50 border-b border-slate-100 text-slate-400 text-[9px] uppercase font-black tracking-widest">
+            <section className="cp-panel">
+              <div className="cp-table-scroll">
+                <table className="cp-table it-table it-report-table">
+                  <thead>
                     <tr>
-                      <th className="px-6 py-4">Furnitori</th>
-                      <th className="px-4 py-4 text-center text-emerald-500">Hyrje</th>
-                      <th className="px-4 py-4 text-center text-rose-500">Dalje</th>
-                      <th className="px-4 py-4 text-right text-indigo-500">Vlera Inventar</th>
-                      <th className="px-4 py-4 text-right text-amber-500">Vlera Shitje</th>
-                      <th className="px-4 py-4 text-right text-teal-500">Fitimi</th>
+                      <th scope="col">FURNITORI</th>
+                      <th scope="col" className="r">HYRJE</th>
+                      <th scope="col" className="r">DALJE</th>
+                      <th scope="col" className="r">VLERA INVENTAR</th>
+                      <th scope="col" className="r">VLERA SHITJE</th>
+                      <th scope="col" className="r">FITIMI</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {supplierRows.length === 0 ? (
-                      <tr><td colSpan={6} className="py-24 text-center text-[11px] font-black text-slate-300 uppercase italic tracking-[0.2em]">Nuk ka të dhëna për këtë periudhë</td></tr>
-                    ) : supplierRows.map(row => (
-                      <tr key={row.name} className={`hover:bg-slate-50/70 transition-colors ${row.name === PA_FURNITOR ? 'opacity-70' : ''}`}>
-                        <td className="px-6 py-3">
-                          <p className="font-black text-slate-900 uppercase tracking-tighter text-sm leading-none">{row.name}</p>
-                          {row.name === PA_FURNITOR && <p className="text-[9px] font-black text-slate-400 tracking-widest mt-0.5">Arti, çorape, posta, zbritje...</p>}
-                        </td>
-                        <td className="px-4 py-3 text-center">
-                          {row.hyrjeQty > 0 ? <span className="inline-flex items-center gap-1 text-emerald-600 font-black text-sm"><ArrowUp size={12}/>{row.hyrjeQty.toLocaleString()}</span> : <span className="text-slate-200 font-black text-sm">—</span>}
-                        </td>
-                        <td className="px-4 py-3 text-center">
-                          {row.daljeQty > 0 ? <span className="inline-flex items-center gap-1 text-rose-500 font-black text-sm"><ArrowDown size={12}/>{row.daljeQty.toLocaleString()}</span> : <span className="text-slate-200 font-black text-sm">—</span>}
-                        </td>
-                        <td className="px-4 py-3 text-right font-black text-indigo-700 text-sm">
-                          {row.vleraInventar > 0 ? `${Math.round(row.vleraInventar).toLocaleString()} L` : <span className="text-slate-200">—</span>}
-                        </td>
-                        <td className="px-4 py-3 text-right font-black text-amber-700 text-sm">
-                          {row.vleraShitje > 0 ? `${Math.round(row.vleraShitje).toLocaleString()} L` : <span className="text-slate-200">—</span>}
-                        </td>
-                        <td className="px-4 py-3 text-right font-black text-sm">
-                          <span className={row.fitimi >= 0 ? 'text-teal-600' : 'text-rose-500'}>
-                            {row.fitimi !== 0 ? `${Math.round(row.fitimi).toLocaleString()} L` : <span className="text-slate-200">—</span>}
-                          </span>
-                        </td>
+                  <tbody>
+                    {supplierRows.map(row => (
+                      <tr key={row.name} className={row.name === PA_FURNITOR ? 'it-muted-row' : ''}>
+                        <th scope="row">
+                          <span className="tx"><span className="n">{row.name}</span>{row.name === PA_FURNITOR && <span className="u">Arti, çorape, posta, zbritje...</span>}</span>
+                        </th>
+                        <td>{row.hyrjeQty > 0 ? <span className="cp-pos it-arrow"><ArrowUp size={13}/>{row.hyrjeQty.toLocaleString()}</span> : <span className="mute">—</span>}</td>
+                        <td>{row.daljeQty > 0 ? <span className="cp-neg it-arrow"><ArrowDown size={13}/>{row.daljeQty.toLocaleString()}</span> : <span className="mute">—</span>}</td>
+                        <td className="it-b">{row.vleraInventar > 0 ? `${Math.round(row.vleraInventar).toLocaleString()} L` : <span className="mute">—</span>}</td>
+                        <td className="it-b">{row.vleraShitje > 0 ? `${Math.round(row.vleraShitje).toLocaleString()} L` : <span className="mute">—</span>}</td>
+                        <td className={row.fitimi > 0 ? 'cp-pos' : row.fitimi < 0 ? 'cp-neg' : 'mute'}>{row.fitimi !== 0 ? `${Math.round(row.fitimi).toLocaleString()} L` : '—'}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+                {supplierRows.length === 0 && <div className="cp-empty">Nuk ka të dhëna për këtë periudhë</div>}
               </div>
-            </div>
+            </section>
             </>}
           </>
         );
@@ -969,3 +831,4 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
 };
 
 export default ItemManager;
+

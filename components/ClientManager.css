@@ -1,0 +1,49 @@
+/* Klientët – shtesa mbi .cp-* dhe .pg-* */
+.cm-cards { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+.cm-cards .cp-card { min-height: 124px; padding: 22px 24px; }
+.cm-cards .cp-num { font-size: 40px; line-height: 44px; }
+.cp-card.dark .cp-num.cm-neg-dark { color: #FF8F87; }
+
+.cm-filter { padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 12px; }
+.cm-search { flex: 999 1 240px; height: 48px; }
+.cm-select { flex: 1 1 200px; height: 48px; }
+.pg-wrap .cm-btn-line {
+  flex: none; height: 48px; padding: 0 20px; border: 1px solid var(--cp-ink); border-radius: 2px; background: var(--cp-paper); color: var(--cp-ink);
+  display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em;
+}
+.pg-wrap .cm-btn-line:hover { background: var(--cp-stone); }
+.pg-wrap .cm-btn-line.on { background: var(--cp-ink); color: #fff; }
+.pg-wrap .cm-add {
+  flex: none; height: 48px; padding: 0 20px; border: 0; border-radius: 2px; background: var(--cp-red); color: #fff;
+  display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em;
+}
+.pg-wrap .cm-add:hover { filter: brightness(.88); }
+
+.cm-report-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 14px 24px; background: var(--cp-bg); border-bottom: 1px solid var(--cp-line); }
+.cm-check { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: transparent; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: var(--cp-muted); }
+.cm-check .box { width: 16px; height: 16px; border: 1px solid var(--cp-line); background: #fff; display: grid; place-items: center; }
+.cm-check.on { color: var(--cp-ink); }
+.cm-check.on .box { background: var(--cp-ink); border-color: var(--cp-ink); color: #fff; }
+.cm-close { margin-left: auto; }
+
+.cm-table { min-width: 900px; }
+.cm-table thead th.r { padding-left: 8px; }
+.cm-table tbody th { padding: 14px 8px 14px 0; text-align: left; }
+.cm-table tbody td { padding: 14px 0 14px 8px; font-size: 16px; font-weight: 600; }
+.cm-total-row th, .cm-total-row td { background: var(--cp-bg); }
+.cm-total-row th { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; }
+.cm-total-row td { font-size: 17px; }
+.cm-name { padding: 0; border: 0; background: transparent; display: flex; align-items: center; gap: 14px; text-align: left; color: var(--cp-ink); }
+.cm-name .ic { flex: none; width: 44px; height: 44px; border: 1px solid var(--cp-line); background: var(--cp-bg); display: grid; place-items: center; overflow: hidden; }
+.cm-name .ic img { width: 100%; height: 100%; object-fit: cover; }
+.cm-name .tx { display: flex; flex-direction: column; }
+.cm-name .n { font-size: 15px; line-height: 22px; font-weight: 600; text-transform: uppercase; text-decoration: underline; text-decoration-color: var(--cp-line); text-underline-offset: 4px; }
+.cm-name:hover .n { color: var(--cp-red); text-decoration-color: var(--cp-red); }
+.cm-name .c { display: flex; align-items: center; gap: 4px; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--cp-muted); text-transform: uppercase; }
+.cm-actions { white-space: nowrap; text-align: right; }
+.cm-actions > * { vertical-align: middle; }
+.pg-wrap .cm-profile {
+  height: 40px; padding: 0 14px; margin-right: 6px; border: 0; border-radius: 2px; background: var(--cp-ink); color: #fff;
+  display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em;
+}
+.pg-wrap .cm-profile:hover { background: var(--cp-red); }

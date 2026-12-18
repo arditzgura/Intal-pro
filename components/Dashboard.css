@@ -1,0 +1,61 @@
+/* Paneli – shtesa mbi stilet e përbashkëta (.cp-* nga ClientProfile.css dhe .pg-* nga PageUI.css) */
+
+.db-hero { background: var(--cp-ink); color: #fff; padding: clamp(20px, 3vw, 32px); display: flex; flex-direction: column; gap: 24px; }
+.db-hero-head { display: flex; align-items: center; gap: 14px; }
+.db-hero-icon { flex: none; width: 44px; height: 44px; border: 1px solid var(--cp-dark-line); display: grid; place-items: center; color: var(--cp-gold); }
+.db-hero-title { display: flex; flex-direction: column; min-width: 0; }
+.db-hero-title h2 { margin: 0; font-family: var(--cp-display); font-weight: 700; font-size: 22px; line-height: 28px; letter-spacing: -0.015em; }
+.db-hero-title span { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; color: var(--cp-line-hover); }
+.db-hero-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; }
+.db-hero-box { padding: 20px; border: 1px solid var(--cp-dark-line); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.db-hero-box .lbl { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; color: var(--cp-line-hover); }
+.db-hero-box .val { font-family: var(--cp-display); font-weight: 700; font-size: 32px; line-height: 36px; letter-spacing: -0.015em; font-variant-numeric: proportional-nums; color: #fff; overflow-wrap: anywhere; }
+.db-hero-box .note { font-size: 13px; line-height: 18px; color: var(--cp-line-hover); }
+.db-hero-box.green .lbl, .db-hero-box.green .val { color: #8FD3AC; }
+.db-hero-box.gold .lbl, .db-hero-box.gold .val { color: var(--cp-gold); }
+.db-hero-box.neg .lbl, .db-hero-box.neg .val { color: #FF8F87; }
+.db-hero-box.click { cursor: pointer; }
+.db-hero-box.click:hover { border-color: var(--cp-line-hover); }
+
+.db-filter { background: var(--cp-paper); border: 1px solid var(--cp-line); padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.db-filter-right { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px 16px; }
+.db-filter .pg-select { height: 48px; }
+.db-period { display: flex; flex-direction: column; align-items: flex-end; }
+.db-period .v { font-size: 14px; font-weight: 600; letter-spacing: 0.06em; }
+
+.db-cards .cp-card { min-height: 124px; padding: 22px 24px; }
+.db-cards .cp-num { font-size: 32px; line-height: 36px; }
+.cp-card.amber { border-color: var(--cp-amber-line); }
+.cp-card.amber .cp-label, .cp-card.amber .cp-num, .cp-card.amber .cp-unit { color: var(--cp-amber); }
+
+.db-table { min-width: 520px; }
+.db-table thead th { height: 48px; padding-bottom: 0; }
+.db-table thead th.pl { padding-left: 8px; }
+.db-table thead th.pl-lg { padding-left: 24px; }
+.db-table thead th.r { padding-left: 8px; }
+.db-table tbody th { white-space: nowrap; padding: 14px 0; font-size: 15px; }
+.db-table tbody td { padding: 14px 0 14px 8px; }
+.db-table tbody td.l.pl-lg { padding-left: 24px; }
+.db-client { max-width: 240px; overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 600; text-transform: uppercase; }
+.db-total { font-weight: 600; }
+.db-today { margin-left: 8px; font-size: 11px; line-height: 18px; vertical-align: middle; }
+
+.db-side-head { padding: 20px 24px; border-bottom: 1px solid var(--cp-stone); display: flex; flex-direction: column; gap: 2px; }
+.db-side-head .cp-label { padding-left: 28px; font-size: 11px; }
+.db-side-body { padding: 20px 24px; display: flex; flex-direction: column; gap: 20px; }
+.db-meter { display: flex; flex-direction: column; gap: 8px; }
+.db-meter .top { display: flex; justify-content: space-between; align-items: baseline; }
+.db-meter .top .cp-label { font-size: 11px; }
+.db-meter .top b { font-size: 13px; font-weight: 600; }
+
+.db-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.db-tile { padding: 14px; border: 1px solid var(--cp-line); background: var(--cp-paper); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.db-tile .t { font-size: 10px; line-height: 14px; font-weight: 600; letter-spacing: 0.12em; }
+.db-tile b { font-size: 19px; line-height: 24px; font-weight: 600; overflow-wrap: anywhere; }
+.db-tile small { font-size: 12px; line-height: 16px; color: var(--cp-muted); }
+.db-tile.red   { border-color: #F0B8B1; background: #FBE9E7; color: var(--cp-neg); }
+.db-tile.amber { border-color: var(--cp-amber-line); background: #FBF6EA; color: var(--cp-amber); }
+.db-tile.blue  { border-color: #B8C6E3; background: #E8EEF9; color: #1F4FA3; }
+.db-tile.green { border-color: var(--cp-green-line); background: var(--cp-green-bg); color: var(--cp-green); }
+.db-tile.plain { color: var(--cp-muted); }
+.db-foot { margin: 0; font-size: 12px; line-height: 18px; color: var(--cp-muted); }
