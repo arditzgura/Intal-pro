@@ -49,13 +49,13 @@
 .pg-ib.ink { color: var(--cp-ink); }
 .pg-ib.del:hover { color: var(--cp-red); }
 
-.pg-btn-ink {
+.pg-wrap .pg-btn-ink {
   height: 44px; padding: 0 20px; border: 0; background: var(--cp-ink); color: #fff;
   display: flex; align-items: center; gap: 10px; white-space: nowrap;
   font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
 }
-.pg-btn-ink:hover { filter: brightness(.88); }
-.pg-btn-red { background: var(--cp-red); }
+.pg-wrap .pg-btn-ink:hover { filter: brightness(.88); }
+.pg-wrap .pg-btn-red { background: var(--cp-red); }
 .pg-btn-line {
   height: 40px; padding: 0 14px; border: 1px solid var(--cp-ink); background: var(--cp-paper); color: var(--cp-ink);
   display: flex; align-items: center; gap: 8px; white-space: nowrap;
