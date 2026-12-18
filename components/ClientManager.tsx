@@ -397,7 +397,7 @@ const ClientManager: React.FC<Props> = ({ clients, items, invoices, onAdd, onUpd
               {sortedAndFilteredClients.map(client => {
                 const fin = clientFinancials[client.id];
                 return (
-                  <tr key={client.id}>
+                  <tr key={client.id} className="pg-row-click" onClick={e => { if (!(e.target as HTMLElement).closest('button, a, input, select, textarea, label')) onOpenProfile(client); }}>
                     <th scope="row">
                       <button type="button" className="cm-name" onClick={() => onOpenProfile(client)}>
                         <span className="ic">

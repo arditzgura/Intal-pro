@@ -544,7 +544,7 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
                 const fmt = (v: number) => curr === 'EUR' ? (v * 100).toLocaleString() : v.toLocaleString();
 
                 return (
-                  <tr key={inv.id} className={`${isArkëtuar ? 'ih-arketuar' : ''}${isPasuar ? ' ih-pasuar' : ''}`}>
+                  <tr key={inv.id} className={`pg-row-click ${isArkëtuar ? 'ih-arketuar' : ''}${isPasuar ? ' ih-pasuar' : ''}`} onClick={e => { if (!(e.target as HTMLElement).closest('button, a, input, select, textarea, label')) onPreview(inv); }}>
                     <th scope="row">#{inv.invoiceNumber}</th>
 
                     <td className="l ih-date">

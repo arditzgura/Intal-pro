@@ -115,3 +115,5 @@
 .pg-wrap .fixed button.text-rose-500 { color: #f43f5e; }
 .pg-wrap .fixed button.hover\:text-slate-900:hover { color: #0f172a; }
 .pg-wrap .fixed button.hover\:text-rose-500:hover, .pg-wrap .fixed button.hover\:text-rose-600:hover { color: #e11d48; }
+
+.pg-wrap tr.pg-row-click { cursor: pointer; }

@@ -427,7 +427,7 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
                 const profit = itemStats.profitStats[item.id] || 0;
                 const revenue = itemStats.revenueStats[item.id] || 0;
                 return (
-                  <tr key={item.id}>
+                  <tr key={item.id} className="pg-row-click" onClick={e => { if (!(e.target as HTMLElement).closest('button, a, input, select, textarea, label')) onOpenProfile(item); }}>
                     <th scope="row">
                       <button type="button" className="it-name" onClick={() => onOpenProfile(item)} title="Hap profilin analitik">
                         <span className="ic"><Box size={18} strokeWidth={1.5}/></span>
