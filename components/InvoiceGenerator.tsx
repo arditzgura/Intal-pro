@@ -3,6 +3,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Client, Item, Invoice, InvoiceItem, BusinessConfig } from '../types';
 import { Plus, Hash, Trash2, CheckCircle2, Calculator, RotateCcw, CheckCheck, MessageSquareText, MapPin, Coins, Wallet, X, Users, Search, ChevronDown, Box, Package, Tag, ArrowRight, PackageSearch, Save, Clock, Pencil, Star } from 'lucide-react';
 import { loadData, saveData, STORAGE_KEYS, clearData, normalize } from '../utils/storage';
+import './InvoiceGenerator.css';
 
 interface Props {
   clients: Client[];
@@ -510,514 +511,464 @@ const InvoiceGenerator: React.FC<Props> = ({ clients, items, invoices, onSubmit,
     setPaymentDate(initialData.paymentDate || '');
   };
 
+  const currSymbol = currency === 'EUR' ? '€' : 'L';
+
   return (
     <>
-    <div className="bg-white p-4 md:p-8 rounded-2xl border border-slate-200 shadow-xl min-h-screen relative animate-in fade-in duration-300">
+    <div className="ig-wrap">
 
-      {/* Edit Labels Panel */}
+      {/* Edit Labels Panel – pa ndryshim funksional, stil i adapturuar */}
       {editLabels && (
-        <div className="mb-6 bg-indigo-50 border border-indigo-200 rounded-2xl p-5 animate-in fade-in duration-200">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-[10px] font-black text-indigo-600 uppercase tracking-widest flex items-center gap-2"><Pencil size={12}/> Edito Tekstet e Faturës</p>
-            <div className="flex gap-2">
-              <button onClick={() => setEditLabels(false)} className="px-3 py-1.5 text-[9px] font-black uppercase tracking-widest text-slate-500 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-all">Anulo</button>
-              <button onClick={saveLabelEdit} className="px-4 py-1.5 text-[9px] font-black uppercase tracking-widest text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-all flex items-center gap-1.5"><Save size={11}/> Ruaj</button>
+        <div style={{ marginBottom: 24, background: '#EEF2FF', border: '1px solid #C7D2FE', padding: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', color: '#4338CA', textTransform: 'uppercase' }}>Edito Tekstet e Faturës</span>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button onClick={() => setEditLabels(false)} style={{ padding: '6px 12px', fontSize: 11, fontWeight: 600, background: '#fff', border: '1px solid #D9D2CA', cursor: 'pointer' }}>Anulo</button>
+              <button onClick={saveLabelEdit} style={{ padding: '6px 14px', fontSize: 11, fontWeight: 600, background: '#4338CA', color: '#fff', border: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><Save size={11}/> Ruaj</button>
             </div>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(160px,1fr))', gap: 12 }}>
             {([
-              ['name',              'Emri i Biznesit'],
-              ['labelFature',       'Titulli Faturës'],
-              ['labelKlienti',      'Etiketa Klienti'],
-              ['labelArtikulli',    'Etiketa Artikulli'],
-              ['labelSasia',        'Etiketa Sasia'],
-              ['labelCmimi',        'Etiketa Çmimi'],
-              ['labelTotali',       'Etiketa Totali'],
-              ['labelNentotali',    'Etiketa Nëntotali'],
-              ['labelGjendja',      'Etiketa Gjendja'],
-              ['labelPaguar',       'Etiketa Paguar'],
-              ['labelDetyrimi',     'Etiketa Detyrimi'],
-              ['labelTeprica',      'Etiketa Teprica'],
-              ['labelFaleminderit', 'Teksti Faleminderit'],
+              ['name','Emri i Biznesit'],['labelFature','Titulli Faturës'],['labelKlienti','Etiketa Klienti'],
+              ['labelArtikulli','Etiketa Artikulli'],['labelSasia','Etiketa Sasia'],['labelCmimi','Etiketa Çmimi'],
+              ['labelTotali','Etiketa Totali'],['labelNentotali','Etiketa Nëntotali'],['labelGjendja','Etiketa Gjendja'],
+              ['labelPaguar','Etiketa Paguar'],['labelDetyrimi','Etiketa Detyrimi'],['labelTeprica','Etiketa Teprica'],
+              ['labelFaleminderit','Teksti Faleminderit'],
             ] as [keyof BusinessConfig, string][]).map(([key, label]) => (
               <div key={key}>
-                <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">{label}</p>
-                <input
-                  className="w-full px-2 py-1.5 text-[11px] font-black bg-white border border-indigo-200 rounded-lg outline-none focus:border-indigo-500 transition-all"
-                  value={ld(key)}
-                  onChange={e => setLabelDraft(d => ({ ...d, [key]: e.target.value }))}
-                />
+                <p style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.14em', color: '#6E6764', textTransform: 'uppercase', marginBottom: 4 }}>{label}</p>
+                <input style={{ width: '100%', boxSizing: 'border-box', padding: '6px 8px', fontSize: 12, background: '#fff', border: '1px solid #C7D2FE', outline: 'none' }} value={ld(key)} onChange={e => setLabelDraft(d => ({ ...d, [key]: e.target.value }))} />
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* Header Fature */}
-      <div className="flex flex-col md:flex-row justify-between items-start mb-8 md:mb-12 gap-6">
-        <div className="w-full md:w-1/2">
-           <div className="border-l-4 border-[#D81B60] bg-slate-50 p-4 md:p-6 rounded-r-lg">
-              <div className="flex items-center gap-2">
-                <p className="font-black text-slate-800 uppercase tracking-tighter text-lg md:text-xl">{business?.name || 'Intal Albania'}</p>
-                {onUpdateBusiness && !editLabels && (
-                  <button onClick={enterLabelEdit} className="p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-all" title="Edito tekstet">
-                    <Pencil size={13}/>
-                  </button>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2 mt-1">
-                <p className="text-slate-600 text-[10px] md:text-xs font-bold uppercase tracking-widest flex items-center gap-1.5">
-                  <Clock size={12} className="text-slate-400" /> Faturë: {formatDateDisplay(invoiceDate)}
-                </p>
-                {lastSaved && !initialData && (
-                   <span className="flex items-center gap-1.5 text-[9px] font-black uppercase text-emerald-600 bg-emerald-50 px-3 py-0.5 rounded-full border border-emerald-100 shadow-sm animate-pulse">
-                     <Save size={10} /> {lastSaved}
-                   </span>
-                )}
-              </div>
-           </div>
-        </div>
-        <div className="w-full md:text-right flex flex-col items-start md:items-end gap-3">
-          <div className="flex items-center gap-3 w-full justify-between md:justify-end">
-            {initialData ? (
-              <div className="flex items-center gap-2 w-full justify-between md:justify-end">
-                <button
-                  onClick={handleUndo}
-                  className="flex items-center gap-2 px-4 py-2 bg-amber-50 border border-amber-300 text-amber-700 rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-amber-100 transition-all active:scale-95"
-                >
-                  <RotateCcw size={13} /> Undo
-                </button>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => handleSaveInvoice(false, true)}
-                    className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-slate-700 transition-all active:scale-95"
-                  >
-                    <Save size={13} /> Ruaj
-                  </button>
-                  <h1 className="text-2xl md:text-4xl font-black text-slate-900 tracking-tighter uppercase">Faturë</h1>
-                </div>
-              </div>
-            ) : (
-              <>
-                <button onClick={handleClearForm} className="flex items-center gap-2 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all"><RotateCcw size={14} /> PASTRO</button>
-                <h1 className="text-2xl md:text-4xl font-black text-slate-900 tracking-tighter uppercase">Faturë</h1>
-              </>
-            )}
-          </div>
-          <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-            <div className="inline-flex items-center bg-slate-100 p-1 rounded-lg">
-              <button 
-                onClick={() => setCurrency('Lek')} 
-                className={`px-3 py-1.5 rounded-md text-[10px] font-black uppercase transition-all ${currency === 'Lek' ? 'bg-slate-900 text-white shadow-md' : 'text-slate-400 hover:text-slate-600'}`}
-              >
-                Lek
-              </button>
-              <button 
-                onClick={() => setCurrency('EUR')} 
-                className={`px-3 py-1.5 rounded-md text-[10px] font-black uppercase transition-all ${currency === 'EUR' ? 'bg-slate-900 text-white shadow-md' : 'text-slate-400 hover:text-slate-600'}`}
-              >
-                EUR
-              </button>
-            </div>
-            
-            <div className="inline-flex items-center bg-slate-900 rounded-lg overflow-hidden h-10">
-               <div className="bg-slate-800 px-3 flex items-center h-full text-slate-400"><Hash size={14} /></div>
-               <input className="px-3 py-2 w-20 md:w-32 text-right outline-none font-black text-white bg-slate-900 text-sm" value={invoiceNumber} onChange={e => setInvoiceNumber(e.target.value)} />
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* ── Fleta e bardhë ── */}
+      <div className="ig-sheet">
 
-      {/* Seksioni Klienti */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 mb-8">
-        <div className="md:col-span-8 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2 relative">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center justify-between">Klienti {selectedClientId && <CheckCircle2 size={12} className="text-emerald-500" />}</label>
-              <textarea 
-                className={`w-full p-4 border-2 rounded-xl outline-none h-20 md:h-24 resize-none text-sm font-bold transition-all ${selectedClientId ? 'border-emerald-100 bg-emerald-50/30' : 'border-slate-100 focus:border-indigo-500'}`} 
-                placeholder="Emri i klientit..." 
-                value={clientName} 
+        {/* Koka */}
+        <section className="ig-head">
+          <div className="ig-head-left">
+            <label className="ig-company-row">
+              <input
+                type="text"
+                aria-label="Emri i kompanisë"
+                className="ig-company-input"
+                value={business?.name || 'INTAL ALBANIA'}
+                onChange={e => onUpdateBusiness?.({ name: e.target.value })}
+              />
+              {onUpdateBusiness && !editLabels && (
+                <button onClick={enterLabelEdit} title="Edito tekstet" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer' }}>
+                  <Pencil size={16} className="ig-company-edit-icon" />
+                </button>
+              )}
+            </label>
+            <div className="ig-date-line">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#CB2030" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <span>FATURË: {formatDateDisplay(invoiceDate)}</span>
+              {lastSaved && !initialData && (
+                <span style={{ fontSize: 11, fontWeight: 700, color: '#1F6B45', background: '#ECFDF5', padding: '2px 10px', border: '1px solid #A9CBB8' }}>{lastSaved}</span>
+              )}
+            </div>
+          </div>
+
+          <div className="ig-head-right">
+            <div className="ig-top-actions">
+              {initialData ? (
+                <>
+                  <button onClick={handleUndo} className="ig-btn-clear">
+                    <RotateCcw size={15}/> UNDO
+                  </button>
+                  <button onClick={() => handleSaveInvoice(false, true)} className="ig-btn-clear" style={{ background: '#1C1A1A', color: '#fff' }}>
+                    <Save size={14}/> RUAJ
+                  </button>
+                </>
+              ) : (
+                <button onClick={handleClearForm} className="ig-btn-clear">
+                  <RotateCcw size={15}/> PASTRO
+                </button>
+              )}
+              <h2 className="ig-h2">FATURË</h2>
+            </div>
+
+            <div className="ig-controls">
+              <div className="ig-currency" role="group" aria-label="Monedha">
+                <button type="button" className="ig-currency-btn" aria-pressed={currency === 'Lek'} onClick={() => setCurrency('Lek')}>LEK</button>
+                <button type="button" className="ig-currency-btn" aria-pressed={currency === 'EUR'} onClick={() => setCurrency('EUR')}>EUR</button>
+              </div>
+              <label className="ig-nr-box">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  aria-label="Numri i faturës"
+                  className="ig-nr-input"
+                  value={invoiceNumber}
+                  onChange={e => setInvoiceNumber(e.target.value)}
+                />
+              </label>
+            </div>
+          </div>
+        </section>
+
+        {/* Klienti / Kontakti / Data */}
+        <section className="ig-meta-grid">
+          <label className="ig-field">
+            <span className="ig-label">KLIENTI {selectedClientId && <CheckCircle2 size={12} style={{ display: 'inline', color: '#1F6B45', marginLeft: 6 }}/>}</span>
+            <div style={{ position: 'relative' }}>
+              <textarea
+                className={`ig-textarea${selectedClientId ? ' ig-sel' : ''}`}
+                placeholder="Emri i klientit..."
+                value={clientName}
                 onChange={e => { setClientName(e.target.value); if (selectedClientId) { setSelectedClientId(null); setSelectedClientCode(undefined); } setIsClientSearchActive(true); }}
                 onFocus={() => setIsClientSearchActive(true)}
                 onKeyDown={handleClientKeyDown}
               />
               {isClientSearchActive && filteredClients.length > 0 && (
-                <div className="absolute top-full left-0 w-full min-w-[320px] bg-white border-2 border-indigo-600 shadow-2xl z-[9999] rounded-2xl mt-2 py-2 animate-in fade-in duration-200">
-                  <div className="px-4 py-2 border-b border-slate-100 mb-1 flex items-center gap-2">
-                    <Users size={14} className="text-indigo-600" />
-                    <span className="text-[10px] font-black text-indigo-400 uppercase tracking-widest">Zgjidh Klientin</span>
+                <div style={{ position: 'absolute', top: '100%', left: 0, minWidth: 320, width: '100%', background: '#fff', border: '2px solid #CB2030', boxShadow: '0 8px 32px rgba(0,0,0,.14)', zIndex: 9999, marginTop: 4 }}>
+                  <div style={{ padding: '8px 16px', borderBottom: '1px solid #ECE7E0', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Users size={14} style={{ color: '#CB2030' }}/>
+                    <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.16em', color: '#CB2030', textTransform: 'uppercase' }}>Zgjidh Klientin</span>
                   </div>
-                  {filteredClients.map((c, idx) => (
-                    <button key={c.id} onMouseDown={() => selectClient(c)} onMouseEnter={() => setHighlightedClientIdx(idx)} className={`w-full text-left px-5 py-3 flex flex-col transition-all border-l-4 ${highlightedClientIdx === idx ? 'bg-indigo-600 text-white border-white' : 'hover:bg-slate-50 border-transparent'}`}>
-                      <span className="text-sm font-black uppercase tracking-tight">{c.name}</span>
-                      <span className={`text-[10px] font-bold uppercase ${highlightedClientIdx === idx ? 'text-indigo-100' : 'text-slate-400'}`}>{c.city || '---'}</span>
+                  {filteredClients.map((c, cidx) => (
+                    <button key={c.id} onMouseDown={() => selectClient(c)} onMouseEnter={() => setHighlightedClientIdx(cidx)}
+                      style={{ width: '100%', textAlign: 'left', padding: '10px 16px', border: 0, display: 'flex', flexDirection: 'column', cursor: 'pointer', background: highlightedClientIdx === cidx ? '#CB2030' : '#fff', color: highlightedClientIdx === cidx ? '#fff' : '#1C1A1A' }}>
+                      <span style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase' }}>{c.name}</span>
+                      <span style={{ fontSize: 11, color: highlightedClientIdx === cidx ? 'rgba(255,255,255,.75)' : '#6E6764' }}>{c.city || '---'}</span>
                     </button>
                   ))}
                 </div>
               )}
             </div>
-            <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Kontakti</label>
-              <textarea className="w-full p-4 border-2 border-slate-100 rounded-xl outline-none h-20 md:h-24 resize-none text-sm focus:border-indigo-500 transition-all" value={shipTo} onChange={e => setShipTo(e.target.value)} />
-            </div>
-          </div>
-        </div>
-        <div className="md:col-span-4 bg-slate-50 p-6 rounded-2xl border border-slate-100 space-y-4">
-           <div>
-             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Data e Faturës</label>
-             <input type="date" className="w-full bg-transparent text-sm font-bold outline-none h-10 cursor-pointer" value={invoiceDate.split('T')[0]} onChange={e => setInvoiceDate(`${e.target.value}T00:00:00`)} />
-           </div>
-           {initialData && (
-             <div>
-               <label className="text-[10px] font-black text-emerald-600 uppercase tracking-widest flex items-center gap-1.5">
-                 <CheckCircle2 size={11} className="text-emerald-500" /> Data e Pagesës
-               </label>
-               <input
-                 type="date"
-                 className="w-full bg-white border border-emerald-200 rounded-xl px-3 py-2 text-sm font-bold outline-none focus:border-emerald-500 transition-all mt-1 cursor-pointer text-emerald-700"
-                 value={paymentDate}
-                 onChange={e => setPaymentDate(e.target.value)}
-               />
-               {paymentDate && (
-                 <button onClick={() => setPaymentDate('')} className="text-[9px] text-slate-400 hover:text-rose-500 font-bold uppercase mt-1 flex items-center gap-1 transition-all">
-                   <X size={10} /> Hiq datën
-                 </button>
-               )}
-             </div>
-           )}
-        </div>
-      </div>
+          </label>
 
-      {/* Tabela e Artikujve */}
-      <div className="mb-6 relative">
-        <div className="overflow-x-auto overflow-y-visible pb-4 custom-scrollbar">
-          <div className="min-w-[850px]">
-            <div className="grid grid-cols-12 bg-slate-900 text-white py-4 px-6 rounded-t-xl text-[10px] font-black uppercase tracking-widest relative z-[2]">
-              <div className="col-span-6">Artikulli</div>
-              <div className="col-span-2 text-center">Sasia</div>
-              <div className="col-span-2 text-center">Çmimi ({currency === 'EUR' ? '€' : 'L'})</div>
-              <div className="col-span-1.5 text-right flex-1 text-right">Shuma</div>
-              <div className="col-span-0.5 text-right"></div>
-            </div>
-            <div className="border-x border-b border-slate-100 rounded-b-xl divide-y divide-slate-100 bg-white relative z-[20]">
-               {invoiceItems.map((item, idx) => (
-                 <div key={idx} className={`grid grid-cols-12 px-4 py-3 md:px-6 items-center gap-4 relative transition-all group ${activeItemSearchIdx === idx ? 'z-[1000] bg-indigo-50/10' : 'z-0 hover:bg-slate-50/50'}`}>
-                    <div className="col-span-6 relative">
-                      {(() => {
-                        const isRegistered = !item.name.trim() || items.some(i => normalize(i.name.trim()) === normalize(item.name.trim()));
-                        return (
-                          <div className={`px-1 py-1 border-b-2 transition-all ${activeItemSearchIdx === idx ? 'border-indigo-600' : !isRegistered ? 'border-rose-400' : 'border-transparent'}`}>
-                            <input
-                              ref={el => { itemInputRefs.current[idx] = el; }}
-                              className={`w-full text-sm font-black outline-none uppercase bg-transparent placeholder:text-slate-300 placeholder:font-normal ${!isRegistered && item.name.trim() ? 'text-rose-500' : ''}`}
-                              value={item.name}
-                              onChange={e => { updateItem(idx, { name: e.target.value, itemId: 'm-' + Date.now() }); setActiveItemSearchIdx(idx); setHighlightedItemIdx(0); }}
-                              onFocus={(e) => { setActiveItemSearchIdx(idx); (e.target as HTMLInputElement).select(); }}
-                              onBlur={() => setTimeout(() => { if (activeItemSearchIdx === idx) setActiveItemSearchIdx(null); }, 200)}
-                              onKeyDown={e => handleItemKeyDown(e, idx)}
-                              placeholder="Kërko artikullin..."
-                            />
-                            {!isRegistered && item.name.trim() && (
-                              <p className="text-[9px] text-rose-400 font-bold uppercase mt-0.5">⚠ Artikull i paregjistruar</p>
-                            )}
-                          </div>
-                        );
-                      })()}
+          <label className="ig-field">
+            <span className="ig-label">KONTAKTI</span>
+            <textarea className="ig-textarea" value={shipTo} onChange={e => setShipTo(e.target.value)} />
+          </label>
 
-                      {activeItemSearchIdx === idx && item.name.trim() !== '' && dropdownPos && (
-                        <div style={{ position: 'fixed', top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width, zIndex: 9999999 }} className="bg-white border-2 border-indigo-600 shadow-[0_20px_50px_rgba(0,0,0,0.2)] rounded-2xl py-2 overflow-hidden ring-4 ring-indigo-600/10 animate-in fade-in slide-in-from-top-2 duration-200 pointer-events-auto">
-                          <div className="px-4 py-2 bg-indigo-50 border-b border-indigo-100 flex items-center justify-between">
-                             <div className="flex items-center gap-2">
-                                <PackageSearch size={14} className="text-indigo-600" />
-                                <span className="text-[10px] font-black text-indigo-600 uppercase tracking-[0.2em]">Zgjidh Artikullin</span>
-                             </div>
-                             <span className="text-[9px] font-bold text-indigo-400 uppercase">Shtyp Enter për të zgjedhur</span>
-                          </div>
-                          
-                          <div className="flex flex-col max-h-[350px] overflow-y-auto custom-scrollbar">
-                            {getFilteredItemsSorted(item.name).map((i, sIdx) => (
-                              <button 
-                                key={i.id} 
-                                onMouseDown={(e) => { e.preventDefault(); selectItemForInvoice(idx, i); }} 
-                                onMouseEnter={() => setHighlightedItemIdx(sIdx)} 
-                                className={`w-full text-left px-5 py-3 flex justify-between items-center transition-all border-b border-slate-50 last:border-none ${highlightedItemIdx === sIdx ? 'bg-indigo-600 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}`}
-                              >
-                                <div className="flex flex-col">
-                                   <span className="text-sm font-black uppercase truncate tracking-tight">{i.name}</span>
-                                   <span className={`text-[10px] font-bold uppercase ${highlightedItemIdx === sIdx ? 'text-indigo-200' : 'text-slate-400'}`}>{i.unit}</span>
+          <label className="ig-field">
+            <span className="ig-label">DATA E FATURËS</span>
+            <input type="date" className="ig-date-input" value={invoiceDate.split('T')[0]} onChange={e => setInvoiceDate(`${e.target.value}T00:00:00`)} />
+          </label>
+
+          {/* Data e pagesës – vetëm kur edito faturë ekzistuese */}
+          {initialData && (
+            <label className="ig-field">
+              <span className="ig-label" style={{ color: '#1F6B45' }}>DATA E PAGESËS</span>
+              <input type="date" className="ig-date-input" style={{ borderColor: '#A9CBB8', color: '#1F6B45' }} value={paymentDate} onChange={e => setPaymentDate(e.target.value)} />
+              {paymentDate && (
+                <button onClick={() => setPaymentDate('')} style={{ fontSize: 11, color: '#6E6764', background: 'none', border: 0, cursor: 'pointer', textAlign: 'left', padding: 0 }}>× Hiq datën</button>
+              )}
+            </label>
+          )}
+        </section>
+
+        {/* Tabela */}
+        <section className="ig-table-wrap">
+          <table className="ig-table">
+            <thead>
+              <tr>
+                <th style={{ width: '48%', paddingLeft: 14 }}>ARTIKULLI</th>
+                <th className="ig-th-r" style={{ width: '14%' }}>SASIA</th>
+                <th className="ig-th-r" style={{ width: '16%' }}>ÇMIMI ({currSymbol})</th>
+                <th className="ig-th-r" style={{ width: '16%' }}>SHUMA</th>
+                <th style={{ width: '6%' }} aria-label="Fshi"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {invoiceItems.map((item, idx) => (
+                <tr key={idx}>
+                  <td style={{ paddingLeft: 0 }}>
+                    {(() => {
+                      const isRegistered = !item.name.trim() || items.some(i => normalize(i.name.trim()) === normalize(item.name.trim()));
+                      return (
+                        <div style={{ position: 'relative' }}>
+                          <input
+                            ref={el => { itemInputRefs.current[idx] = el; }}
+                            className="ig-item-input"
+                            style={!isRegistered && item.name.trim() ? { color: '#CB2030' } : undefined}
+                            value={item.name}
+                            placeholder="KËRKO ARTIKULLIN..."
+                            onChange={e => { updateItem(idx, { name: e.target.value, itemId: 'm-' + Date.now() }); setActiveItemSearchIdx(idx); setHighlightedItemIdx(0); }}
+                            onFocus={e => { setActiveItemSearchIdx(idx); (e.target as HTMLInputElement).select(); }}
+                            onBlur={() => setTimeout(() => { if (activeItemSearchIdx === idx) setActiveItemSearchIdx(null); }, 200)}
+                            onKeyDown={e => handleItemKeyDown(e, idx)}
+                          />
+                          {!isRegistered && item.name.trim() && (
+                            <p style={{ fontSize: 9, color: '#CB2030', fontWeight: 700, margin: '2px 0 0 14px', textTransform: 'uppercase' }}>⚠ Artikull i paregjistruar</p>
+                          )}
+                          {/* Dropdown artikujt – position:fixed për të mos u prerë */}
+                          {activeItemSearchIdx === idx && item.name.trim() !== '' && dropdownPos && (
+                            <div style={{ position: 'fixed', top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width, zIndex: 9999999, background: '#fff', border: '2px solid #CB2030', boxShadow: '0 20px 50px rgba(0,0,0,.18)', overflow: 'hidden' }}>
+                              <div style={{ padding: '8px 16px', background: '#FEF2F2', borderBottom: '1px solid #FECACA', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                  <PackageSearch size={14} style={{ color: '#CB2030' }}/>
+                                  <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.2em', color: '#CB2030', textTransform: 'uppercase' }}>Zgjidh Artikullin</span>
                                 </div>
-                                <div className="text-right">
-                                   <p className={`text-[9px] font-bold uppercase ${highlightedItemIdx === sIdx ? 'text-indigo-200' : 'text-slate-400'}`}>Çmimi</p>
-                                   <p className={`text-sm font-black whitespace-nowrap ${highlightedItemIdx === sIdx ? 'text-white' : 'text-indigo-600'}`}>
-                                      {i.price.toLocaleString()} L
-                                   </p>
-                                </div>
-                              </button>
-                            ))}
-                          </div>
-                          
-                          {getFilteredItemsSorted(item.name).length === 0 && (
-                            <div className="px-4 py-6 text-center bg-slate-50/50 space-y-3">
-                              <p className="text-[10px] font-black text-slate-400 uppercase italic tracking-widest">Ky artikull nuk ekziston</p>
-                              {onAddItem && (
-                                <button
-                                  onMouseDown={(e) => { e.preventDefault(); setQuickAddItem({ name: item.name, idx }); setQuickAddForm({ unit: 'copë', price: 0, purchasePrice: 0 }); setActiveItemSearchIdx(null); }}
-                                  className="flex items-center gap-2 mx-auto bg-[#D81B60] text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#AD1457] transition-all"
-                                >
-                                  <Plus size={14} /> Ta shtojmë?
-                                </button>
-                              )}
+                                <span style={{ fontSize: 9, color: '#6E6764' }}>Enter për të zgjedhur</span>
+                              </div>
+                              <div style={{ maxHeight: 350, overflowY: 'auto' }}>
+                                {getFilteredItemsSorted(item.name).map((i, sIdx) => (
+                                  <button key={i.id} onMouseDown={e => { e.preventDefault(); selectItemForInvoice(idx, i); }} onMouseEnter={() => setHighlightedItemIdx(sIdx)}
+                                    style={{ width: '100%', textAlign: 'left', padding: '10px 16px', border: 0, borderBottom: '1px solid #FAF8F5', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', background: highlightedItemIdx === sIdx ? '#CB2030' : '#fff', color: highlightedItemIdx === sIdx ? '#fff' : '#1C1A1A' }}>
+                                    <div>
+                                      <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase' }}>{i.name}</div>
+                                      <div style={{ fontSize: 10, color: highlightedItemIdx === sIdx ? 'rgba(255,255,255,.7)' : '#6E6764' }}>{i.unit}</div>
+                                    </div>
+                                    <div style={{ textAlign: 'right' }}>
+                                      <div style={{ fontSize: 9, color: highlightedItemIdx === sIdx ? 'rgba(255,255,255,.7)' : '#6E6764', textTransform: 'uppercase' }}>Çmimi</div>
+                                      <div style={{ fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>{i.price.toLocaleString()} L</div>
+                                    </div>
+                                  </button>
+                                ))}
+                                {getFilteredItemsSorted(item.name).length === 0 && (
+                                  <div style={{ padding: '20px 16px', textAlign: 'center' }}>
+                                    <p style={{ fontSize: 11, color: '#6E6764', fontStyle: 'italic', marginBottom: 12 }}>Ky artikull nuk ekziston</p>
+                                    {onAddItem && (
+                                      <button onMouseDown={e => { e.preventDefault(); setQuickAddItem({ name: item.name, idx }); setQuickAddForm({ unit: 'copë', price: 0, purchasePrice: 0 }); setActiveItemSearchIdx(null); }}
+                                        style={{ background: '#CB2030', color: '#fff', border: 0, padding: '8px 16px', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                        <Plus size={13}/> Ta shtojmë?
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
                             </div>
                           )}
                         </div>
-                      )}
-                    </div>
+                      );
+                    })()}
+                  </td>
 
-                    <div className="col-span-2 px-2">
-                      <input
-                        ref={el => { qtyInputRefs.current[idx] = el; }}
-                        type="number"
-                        className="w-full text-center font-black outline-none bg-slate-50 rounded-lg py-1 border-b-2 border-transparent focus:border-indigo-400 transition-all shadow-inner"
-                        value={item.quantity === 0 ? '' : item.quantity}
-                        onFocus={(e) => (e.target as HTMLInputElement).select()}
-                        onChange={e => updateItem(idx, { quantity: parseFloat(e.target.value) || 0 })}
-                        onKeyDown={(e) => handleNumericKeyDown(e, idx, 'qty')}
-                        placeholder="0"
-                      />
-                    </div>
+                  <td style={{ width: '14%' }}>
+                    <input
+                      ref={el => { qtyInputRefs.current[idx] = el; }}
+                      type="number"
+                      className="ig-num-input"
+                      value={item.quantity === 0 ? '' : item.quantity}
+                      placeholder="0"
+                      onFocus={e => (e.target as HTMLInputElement).select()}
+                      onChange={e => updateItem(idx, { quantity: parseFloat(e.target.value) || 0 })}
+                      onKeyDown={e => handleNumericKeyDown(e, idx, 'qty')}
+                    />
+                  </td>
 
-                    <div className="col-span-2 px-2 relative">
-                      {/* Dot toggle: shfaq/mos shfaq çmimin real kur çmimi është ndryshuar */}
-                      {(() => {
+                  <td style={{ width: '16%', position: 'relative' }}>
+                    {/* Dot toggle çmimi real */}
+                    {(() => {
+                      const catalogItem = items.find(i => i.id === item.itemId);
+                      if (!catalogItem) return null;
+                      const prefPrice = catalogItem?.preferentialPrices?.find(p => p.clientId === selectedClientId);
+                      const catalogPrice = prefPrice ? prefPrice.price : catalogItem.price;
+                      const hasPref = !!(prefPrice && prefPrice.price !== catalogItem.price);
+                      const priceChanged = item.price > 0 && item.price !== catalogPrice;
+                      if (!hasPref && !priceChanged) return null;
+                      const isActive = !!(item.originalPrice && item.originalPrice !== item.price);
+                      return (
+                        <button type="button" title={isActive ? 'Mos shfaq çmimin real' : 'Shfaq çmimin real në faturë'}
+                          onClick={() => updateItem(idx, { originalPrice: isActive ? undefined : catalogPrice })}
+                          style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', width: 8, height: 8, borderRadius: '50%', background: isActive ? '#4f46e5' : '#D9D2CA', border: 'none', cursor: 'pointer', padding: 0, zIndex: 1, boxShadow: isActive ? '0 0 0 3px rgba(79,70,229,0.2)' : 'none' }}
+                        />
+                      );
+                    })()}
+                    <input
+                      ref={el => { priceInputRefs.current[idx] = el; }}
+                      type="number"
+                      className="ig-num-input"
+                      value={item.price === 0 ? '' : item.price}
+                      placeholder="0.00"
+                      onFocus={e => (e.target as HTMLInputElement).select()}
+                      onChange={e => {
+                        const newPrice = parseFloat(e.target.value) || 0;
                         const catalogItem = items.find(i => i.id === item.itemId);
-                        if (!catalogItem) return null;
                         const prefPrice = catalogItem?.preferentialPrices?.find(p => p.clientId === selectedClientId);
-                        const catalogPrice = prefPrice ? prefPrice.price : catalogItem.price;
-                        // shfaq dot nëse ka çmim preferencial OSE çmimi është ndryshuar manualisht
-                        const hasPref = !!(prefPrice && prefPrice.price !== catalogItem.price);
-                        const priceChanged = item.price > 0 && item.price !== catalogPrice;
-                        if (!hasPref && !priceChanged) return null;
-                        const isActive = !!(item.originalPrice && item.originalPrice !== item.price);
-                        return (
-                          <button
-                            type="button"
-                            title={isActive ? 'Mos shfaq çmimin real' : 'Shfaq çmimin real në faturë'}
-                            onClick={() => {
-                              updateItem(idx, { originalPrice: isActive ? undefined : catalogPrice });
-                            }}
-                            className="transition-all duration-200 rounded-full focus:outline-none absolute left-0 top-1/2 -translate-y-1/2"
-                            style={{
-                              width: '8px', height: '8px',
-                              background: isActive ? '#4f46e5' : '#cbd5e1',
-                              boxShadow: isActive ? '0 0 0 3px rgba(79,70,229,0.2)' : 'none',
-                              border: 'none', cursor: 'pointer', padding: 0, zIndex: 1
-                            }}
-                          />
-                        );
-                      })()}
-                      <input
-                        ref={el => { priceInputRefs.current[idx] = el; }}
-                        type="number"
-                        className="w-full text-center font-black text-indigo-600 outline-none bg-indigo-50/50 rounded-lg py-1 border-b-2 border-transparent focus:border-indigo-400 transition-all shadow-inner"
-                        value={item.price === 0 ? '' : item.price}
-                        onFocus={(e) => (e.target as HTMLInputElement).select()}
-                        onChange={e => {
-                          const newPrice = parseFloat(e.target.value) || 0;
-                          const catalogItem = items.find(i => i.id === item.itemId);
-                          const prefPrice = catalogItem?.preferentialPrices?.find(p => p.clientId === selectedClientId);
-                          const catalogPrice = prefPrice ? prefPrice.price : catalogItem?.price;
-                          // nëse çmimi u kthye tek katalogi, hiq originalPrice
-                          const newOriginal = (catalogPrice && newPrice !== catalogPrice && item.originalPrice)
-                            ? item.originalPrice
-                            : (newPrice === catalogPrice ? undefined : item.originalPrice);
-                          updateItem(idx, { price: newPrice, originalPrice: newOriginal });
-                        }}
-                        onKeyDown={(e) => handleNumericKeyDown(e, idx, 'price')}
-                        placeholder="0.00"
-                      />
-                    </div>
+                        const catalogPrice = prefPrice ? prefPrice.price : catalogItem?.price;
+                        const newOriginal = (catalogPrice && newPrice !== catalogPrice && item.originalPrice) ? item.originalPrice : (newPrice === catalogPrice ? undefined : item.originalPrice);
+                        updateItem(idx, { price: newPrice, originalPrice: newOriginal });
+                      }}
+                      onKeyDown={e => handleNumericKeyDown(e, idx, 'price')}
+                    />
+                  </td>
 
-                    <div className="col-span-1.5 text-right font-black text-slate-900 text-sm flex-1">
-                      {item.total.toLocaleString()}
-                    </div>
-                    <div className="col-span-0.5 text-right">
-                      <button onClick={() => removeItem(idx)} className="p-1.5 text-slate-200 hover:text-rose-500 transition-all active:scale-90">
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                 </div>
-               ))}
+                  <td className="ig-row-total">{item.total.toLocaleString()}</td>
+
+                  <td style={{ textAlign: 'right' }}>
+                    <button className="ig-btn-del" onClick={() => removeItem(idx)} aria-label="Fshi rreshtin">
+                      <Trash2 size={18}/>
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        {/* Zona poshtë */}
+        <section className="ig-bottom">
+
+          {/* Kolona majtas */}
+          <div className="ig-left-col">
+            <button className="ig-btn-add-row" onClick={addRow}>
+              <Plus size={16}/> SHTO RRESHT TË RI
+            </button>
+
+            <div className="ig-notes-wrap">
+              <span className="ig-notes-label">
+                <MessageSquareText size={16}/>
+                SHËNIME PËR KËTË FATURË
+              </span>
+              <textarea
+                className="ig-notes-textarea"
+                placeholder="Shkruaj shënime shtesë këtu..."
+                value={notes}
+                onChange={e => setNotes(e.target.value)}
+              />
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* Kontrollet dhe Permbledhja */}
-      <div className="flex flex-col lg:flex-row justify-between items-start gap-10 relative z-[1] pb-24">
-        
-        <div className="flex-1 w-full space-y-6">
-           <button 
-             onClick={addRow} 
-             className="flex items-center gap-2 px-6 py-3 border-2 border-indigo-600 text-indigo-600 rounded-2xl font-black uppercase text-xs hover:bg-indigo-50 transition-all shadow-sm active:scale-95"
-           >
-             <Plus size={18} strokeWidth={3} /> Shto Rresht të Ri
-           </button>
+          {/* Kolona djathtas */}
+          <div className="ig-right-col">
+            <h3 className="ig-calc-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18"/><path d="M8.5 7h7M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg>
+              LLOGARITJA FINALE
+            </h3>
 
-           <div className="bg-slate-50 p-6 rounded-[32px] border border-slate-100 shadow-inner">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2 mb-3">
-                <MessageSquareText size={16} className="text-[#D81B60]" /> Shënime për këtë faturë
+            {/* Nëntotali */}
+            <div className="ig-trow">
+              <span className="ig-trow-label">NËNTOTALI:</span>
+              <span className="ig-trow-value">{subtotal.toLocaleString()} {currSymbol}</span>
+            </div>
+
+            {/* Gjendja */}
+            <div className="ig-trow-input">
+              <label className="ig-trow-input-label amber" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Coins size={17}/>
+                <input
+                  className="bg-transparent border-none outline-none text-xs font-semibold uppercase"
+                  style={{ color: 'var(--ig-amber)', letterSpacing: '0.12em', width: 'auto' }}
+                  value={prevBalanceLabel}
+                  onChange={e => setPrevBalanceLabel(e.target.value)}
+                />
               </label>
-              <textarea 
-                className="w-full h-32 bg-white border border-slate-200 rounded-2xl p-4 outline-none text-sm font-medium focus:border-[#D81B60] transition-all shadow-sm resize-none" 
-                value={notes} 
-                onChange={e => setNotes(e.target.value)} 
-                placeholder="Shkruaj shënime shtesë këtu..." 
+              <input
+                type="number"
+                className="ig-field-input amber"
+                placeholder="0"
+                value={previousBalance}
+                onFocus={e => (e.target as HTMLInputElement).select()}
+                onChange={e => setPreviousBalance(e.target.value)}
               />
-           </div>
-        </div>
-        
-        <div className="w-full md:w-[420px] bg-white p-10 rounded-[48px] border border-slate-200 shadow-2xl space-y-8 relative overflow-hidden shrink-0">
-           <div className="absolute -right-12 -top-12 bg-slate-50 w-48 h-48 rounded-full blur-3xl opacity-50"></div>
-           <div className="flex items-center gap-3 text-[#D81B60] relative z-10">
-              <Calculator size={24} strokeWidth={3} />
-              <h3 className="text-xs font-black uppercase tracking-[0.2em]">Llogaritja Finale</h3>
-           </div>
-           
-           <div className="space-y-6 relative z-10">
-              <div className="bg-slate-50 p-6 rounded-3xl flex justify-between items-center text-xs font-black uppercase border border-slate-100">
-                <span className="text-slate-400 tracking-widest">Nëntotali:</span>
-                <span className="text-slate-900 text-base">{subtotal.toLocaleString()} {currency === 'EUR' ? '€' : 'L'}</span>
-              </div>
-              
-              <div className="bg-amber-50/50 p-6 rounded-3xl space-y-2 border border-amber-100 shadow-sm">
-                <div className="flex items-center gap-2">
-                  <Coins size={16} className="text-amber-600" />
-                  <input className="bg-transparent border-none text-[10px] font-black text-amber-600 uppercase outline-none w-full" value={prevBalanceLabel} onChange={e => setPrevBalanceLabel(e.target.value)} />
-                </div>
-                <input type="number" className="w-full bg-white px-5 py-4 rounded-2xl font-black text-amber-700 outline-none text-lg shadow-inner border border-amber-100 focus:border-amber-400 transition-all" value={previousBalance} onFocus={(e) => (e.target as HTMLInputElement).select()} onChange={e => setPreviousBalance(e.target.value)} />
-              </div>
-              
-              <div className="bg-emerald-50/50 p-6 rounded-3xl space-y-2 border border-emerald-100 shadow-sm">
-                <div className="flex items-center gap-2">
-                  <Wallet size={16} className="text-emerald-600" />
-                  <input className="bg-transparent border-none text-[10px] font-black text-emerald-600 uppercase outline-none w-full" value={amountPaidLabel} onChange={e => setAmountPaidLabel(e.target.value)} />
-                </div>
-                <input type="number" className="w-full bg-white px-5 py-4 rounded-2xl font-black text-emerald-700 outline-none text-lg shadow-inner border border-emerald-100 focus:border-emerald-400 transition-all" value={amountPaid} onFocus={(e) => (e.target as HTMLInputElement).select()} onChange={e => setAmountPaid(e.target.value)} />
-              </div>
+            </div>
 
-              {/* Banner: gjendja e pikeve kur fatura e fundit ka pasur zbritje */}
-              {!isRetailClient && lastInvoicePointsUsed > 0 && clientAvailablePoints >= 0 && !usePoints && (
-                <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex items-center gap-3">
-                  <Star size={16} className="text-amber-500 shrink-0" fill="currentColor" />
-                  <div>
-                    <p className="text-[9px] font-black text-amber-600 uppercase tracking-widest">Pikë të zbritura në faturën e fundit: <span className="text-amber-800">{lastInvoicePointsUsed}</span></p>
-                    <p className="text-[9px] font-black text-slate-600 uppercase tracking-widest mt-0.5">Gjendja e pikeve: <span className="text-slate-900">{clientAvailablePoints} pikë</span></p>
-                  </div>
-                </div>
-              )}
+            {/* Paguar */}
+            <div className="ig-trow-input" style={{ borderBottom: 0 }}>
+              <label className="ig-trow-input-label green" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Wallet size={17}/>
+                <input
+                  className="bg-transparent border-none outline-none text-xs font-semibold uppercase"
+                  style={{ color: 'var(--ig-green)', letterSpacing: '0.12em', width: 'auto' }}
+                  value={amountPaidLabel}
+                  onChange={e => setAmountPaidLabel(e.target.value)}
+                />
+              </label>
+              <input
+                type="number"
+                className="ig-field-input green"
+                placeholder="0"
+                value={amountPaid}
+                onFocus={e => (e.target as HTMLInputElement).select()}
+                onChange={e => setAmountPaid(e.target.value)}
+              />
+            </div>
 
-              {/* Pikat e Besnikërisë */}
-              {!isRetailClient && clientAvailablePoints > 0 && (() => {
-                const pointsNum = Number(pointsToUse) || 0;
-                const pointsExceed = usePoints && pointsNum > clientAvailablePoints;
-                const remainingPoints = clientAvailablePoints - Math.min(pointsNum, clientAvailablePoints);
-                return (
-                <div className={`rounded-3xl border transition-all ${pointsExceed ? 'bg-rose-50 border-rose-300' : usePoints ? 'bg-amber-50 border-amber-200' : 'bg-slate-50 border-slate-100'}`}>
-                  <div className="flex items-center justify-between p-4 cursor-pointer" onClick={() => setUsePoints(u => !u)}>
-                    <div className="flex items-center gap-2">
-                      <Star size={16} className={usePoints ? (pointsExceed ? 'text-rose-500' : 'text-amber-500') : 'text-slate-400'} fill={usePoints ? 'currentColor' : 'none'}/>
-                      <span className={`text-[10px] font-black uppercase tracking-widest ${pointsExceed ? 'text-rose-700' : 'text-amber-700'}`}>Pikë Besnikërie</span>
-                      <span className={`px-2 py-0.5 rounded-lg text-[9px] font-black ${pointsExceed ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}`}>{clientAvailablePoints} pikë</span>
+            {/* Pikat e besnikërisë */}
+            {!isRetailClient && lastInvoicePointsUsed > 0 && clientAvailablePoints >= 0 && !usePoints && (
+              <div style={{ marginTop: 8, padding: '10px 14px', border: '1px solid #DFC78F', background: '#FFFBEB', display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Star size={15} style={{ color: '#8A5A07', flexShrink: 0 }} fill="currentColor"/>
+                <div>
+                  <p style={{ fontSize: 10, fontWeight: 700, color: '#8A5A07', textTransform: 'uppercase', letterSpacing: '0.1em', margin: 0 }}>Pikë të zbritura: {lastInvoicePointsUsed} · Gjendja: {clientAvailablePoints} pikë</p>
+                </div>
+              </div>
+            )}
+
+            {!isRetailClient && clientAvailablePoints > 0 && (() => {
+              const pointsNum = Number(pointsToUse) || 0;
+              const pointsExceed = usePoints && pointsNum > clientAvailablePoints;
+              const remainingPoints = clientAvailablePoints - Math.min(pointsNum, clientAvailablePoints);
+              return (
+                <div className="ig-points-wrap" style={{ marginTop: 8, borderColor: pointsExceed ? '#FECACA' : usePoints ? '#DFC78F' : '#D9D2CA' }}>
+                  <div className="ig-points-header" onClick={() => setUsePoints(u => !u)}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <Star size={15} style={{ color: usePoints ? (pointsExceed ? '#CB2030' : '#8A5A07') : '#6E6764' }} fill={usePoints ? 'currentColor' : 'none'}/>
+                      <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: pointsExceed ? '#CB2030' : '#8A5A07' }}>Pikë Besnikërie</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', background: pointsExceed ? '#FECACA' : '#FEF3C7', color: pointsExceed ? '#CB2030' : '#8A5A07' }}>{clientAvailablePoints} pikë</span>
                     </div>
-                    <div className={`w-10 h-5 rounded-full transition-colors flex items-center px-0.5 ${usePoints ? (pointsExceed ? 'bg-rose-500' : 'bg-amber-500') : 'bg-slate-300'}`}>
-                      <div className={`w-4 h-4 bg-white rounded-full shadow transition-transform ${usePoints ? 'translate-x-5' : 'translate-x-0'}`}/>
+                    <div style={{ width: 36, height: 20, borderRadius: 10, background: usePoints ? (pointsExceed ? '#CB2030' : '#8A5A07') : '#D9D2CA', display: 'flex', alignItems: 'center', padding: '0 2px', flexShrink: 0 }}>
+                      <div style={{ width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'transform .2s', transform: usePoints ? 'translateX(16px)' : 'translateX(0)' }}/>
                     </div>
                   </div>
                   {usePoints && (
-                    <div className="px-4 pb-4 space-y-2">
-                      <div className="flex gap-2">
-                        <div className="flex-1">
-                          <label className={`text-[9px] font-black uppercase tracking-widest ${pointsExceed ? 'text-rose-600' : 'text-amber-600'}`}>Pikë për shlyerje</label>
-                          <input type="number" min={1}
-                            className={`w-full bg-white px-3 py-2 rounded-xl font-black outline-none text-sm mt-1 transition-all ${pointsExceed ? 'border-2 border-rose-400 text-rose-700 focus:border-rose-500' : 'border border-amber-200 text-amber-700 focus:border-amber-400'}`}
-                            placeholder="0"
-                            value={pointsToUse}
-                            onChange={e => setPointsToUse(e.target.value === '' ? '' : Number(e.target.value))}
-                          />
+                    <div className="ig-points-body">
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <div style={{ flex: 1 }}>
+                          <label style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', color: pointsExceed ? '#CB2030' : '#8A5A07', textTransform: 'uppercase' }}>Pikë për shlyerje</label>
+                          <input type="number" min={1} className="ig-points-input" style={{ marginTop: 4, borderColor: pointsExceed ? '#FECACA' : undefined, color: pointsExceed ? '#CB2030' : undefined }} placeholder="0" value={pointsToUse} onChange={e => setPointsToUse(e.target.value === '' ? '' : Number(e.target.value))}/>
                         </div>
-                        <div className="w-24">
-                          <label className="text-[9px] font-black text-amber-600 uppercase tracking-widest">1 Pikë = L</label>
-                          <input type="number" min={1}
-                            className="w-full bg-white px-3 py-2 rounded-xl font-black text-amber-700 outline-none text-sm border border-amber-200 focus:border-amber-400 mt-1"
-                            value={pointsRate}
-                            onChange={e => setPointsRate(Number(e.target.value) || 1)}
-                          />
+                        <div style={{ width: 88 }}>
+                          <label style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.12em', color: '#8A5A07', textTransform: 'uppercase' }}>1 Pikë = L</label>
+                          <input type="number" min={1} className="ig-points-input" style={{ marginTop: 4 }} value={pointsRate} onChange={e => setPointsRate(Number(e.target.value) || 1)}/>
                         </div>
                       </div>
-                      {pointsExceed && (
-                        <div className="flex items-center gap-2 bg-rose-100 border border-rose-300 rounded-xl px-3 py-2">
-                          <span className="text-rose-600 font-black text-lg leading-none">⚠</span>
-                          <span className="text-[9px] font-black text-rose-700 uppercase tracking-widest">Tejkalon gjendjen! Maks: {clientAvailablePoints} pikë</span>
-                        </div>
-                      )}
+                      {pointsExceed && <p style={{ fontSize: 11, fontWeight: 700, color: '#CB2030', margin: 0 }}>⚠ Tejkalon gjendjen! Maks: {clientAvailablePoints} pikë</p>}
                       {!pointsExceed && pointsValue > 0 && (
-                        <div className="flex justify-between items-center bg-amber-100 rounded-xl px-3 py-2">
-                          <span className="text-[9px] font-black text-amber-700 uppercase tracking-widest">Zbritje nga pikat:</span>
-                          <span className="text-sm font-black text-amber-700">-{pointsValue.toLocaleString()} L</span>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700, color: '#8A5A07' }}>
+                          <span>Zbritje nga pikat:</span><span>-{pointsValue.toLocaleString()} L</span>
                         </div>
                       )}
                       {usePoints && pointsNum > 0 && !pointsExceed && (
-                        <div className="flex justify-between items-center bg-white border border-amber-100 rounded-xl px-3 py-2">
-                          <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Pikë mbetëse:</span>
-                          <span className="text-sm font-black text-slate-700">{remainingPoints} pikë</span>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 600, color: '#6E6764' }}>
+                          <span>Pikë mbetëse:</span><span>{remainingPoints} pikë</span>
                         </div>
                       )}
                     </div>
                   )}
                 </div>
-                );
-              })()}
+              );
+            })()}
 
-              <div className={`p-10 rounded-[40px] text-white shadow-2xl relative overflow-hidden transition-all duration-500 transform hover:scale-[1.02] ${isSurplus ? 'bg-amber-500 border-b-8 border-amber-700' : 'bg-slate-900 border-b-8 border-rose-600'}`}>
-                <div className="absolute top-0 right-0 p-8 opacity-10">
-                   {isSurplus ? <Coins size={80} /> : <Calculator size={80} />}
-                </div>
-                <div className="relative z-10">
-                  <span className="text-[11px] font-black uppercase tracking-[0.3em] opacity-80 mb-3 block">{isSurplus ? 'TEPRICA NË FAVOR' : 'DETYRIMI PËRFUNDIMTAR'}</span>
-                  <div className="flex justify-baseline gap-2 items-baseline">
-                     <span className="text-5xl font-black tracking-tighter">{Math.abs(balanceDue).toLocaleString()}</span>
-                     <span className="text-sm font-black opacity-50 uppercase tracking-widest">{currency === 'EUR' ? 'EUR' : 'LEK'}</span>
-                  </div>
+            {/* Blloku i detyrimit */}
+            <div className={`ig-due-block${isSurplus ? ' surplus' : ''}`}>
+              <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <span className="ig-due-label-sm">{isSurplus ? 'TEPRICA NË FAVOR' : 'DETYRIMI PËRFUNDIMTAR'}</span>
+                <div className="ig-due-amount-row" aria-live="polite">
+                  <span className="ig-due-amount">{Math.abs(balanceDue).toLocaleString()}</span>
+                  <span className="ig-due-currency">{currency === 'EUR' ? 'EUR' : 'LEK'}</span>
                 </div>
               </div>
+              <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#6E6764" strokeWidth="1.1" strokeLinecap="round" aria-hidden="true" style={{ flexShrink: 0 }}><rect x="5" y="3" width="14" height="18"/><path d="M8.5 7h7M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg>
+            </div>
 
-              {(() => {
-                const pointsExceedSave = usePoints && (Number(pointsToUse) || 0) > clientAvailablePoints;
-                return (
-                <div className="flex flex-col gap-4 pt-4">
-                  <button
-                    onClick={() => !pointsExceedSave && handleSaveInvoice(false)}
-                    disabled={pointsExceedSave}
-                    className={`w-full text-white py-8 rounded-[40px] font-black uppercase tracking-[0.15em] shadow-xl flex items-center justify-center gap-4 transition-all active:scale-95 group ${pointsExceedSave ? 'bg-slate-300 cursor-not-allowed shadow-none' : 'bg-[#D81B60] hover:bg-[#AD1457] shadow-[#D81B60]/20'}`}
-                  >
-                    <CheckCircle2 size={24} className="group-hover:scale-110 transition-transform" /> Ruaj Faturën
+            {/* Butonat */}
+            {(() => {
+              const pointsExceedSave = usePoints && (Number(pointsToUse) || 0) > clientAvailablePoints;
+              return (
+                <div className="ig-actions">
+                  <button className={`ig-btn-save red`} disabled={pointsExceedSave} onClick={() => !pointsExceedSave && handleSaveInvoice(false)}>
+                    <CheckCircle2 size={19}/> RUAJ FATURËN
                   </button>
-                  <button
-                    onClick={() => !pointsExceedSave && handleSaveInvoice(true)}
-                    disabled={pointsExceedSave}
-                    className={`w-full text-white py-8 rounded-[40px] font-black uppercase tracking-[0.15em] shadow-xl flex items-center justify-center gap-4 transition-all active:scale-95 group ${pointsExceedSave ? 'bg-slate-300 cursor-not-allowed shadow-none' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20'}`}
-                  >
-                    <CheckCheck size={24} className="group-hover:scale-110 transition-transform" /> Ruaj si të Paguar
+                  <button className={`ig-btn-save green`} disabled={pointsExceedSave} onClick={() => !pointsExceedSave && handleSaveInvoice(true)}>
+                    <CheckCheck size={20}/> RUAJ SI TË PAGUAR
                   </button>
                 </div>
-                );
-              })()}
-           </div>
-        </div>
-      </div>
-    </div>
-    {/* Quick-add artikull */}
+              );
+            })()}
+          </div>
+        </section>
+      </div>{/* /ig-sheet */}
+    </div>{/* /ig-wrap */}
+
+    {/* Quick-add artikull – pa ndryshim */}
     {quickAddItem && (
       <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
         <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4">
@@ -1036,10 +987,7 @@ const InvoiceGenerator: React.FC<Props> = ({ clients, items, invoices, onSubmit,
             <div>
               <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-1">Njësia</label>
               <select className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-black text-sm outline-none" value={quickAddForm.unit} onChange={e => setQuickAddForm(f => ({ ...f, unit: e.target.value }))}>
-                <option value="copë">Copë</option>
-                <option value="kg">Kg</option>
-                <option value="litër">Litër</option>
-                <option value="pako">Pako</option>
+                <option value="copë">Copë</option><option value="kg">Kg</option><option value="litër">Litër</option><option value="pako">Pako</option>
               </select>
             </div>
             <div>
@@ -1053,16 +1001,7 @@ const InvoiceGenerator: React.FC<Props> = ({ clients, items, invoices, onSubmit,
           </div>
           <div className="flex gap-3 pt-2">
             <button onClick={() => setQuickAddItem(null)} className="flex-1 py-3 text-[10px] font-black uppercase tracking-widest text-slate-400 bg-slate-50 rounded-xl hover:bg-slate-100 transition-all">Anulo</button>
-            <button
-              onClick={() => {
-                if (!quickAddItem || !onAddItem) return;
-                const newItem: Item = { id: Date.now().toString(), name: quickAddItem.name, unit: quickAddForm.unit, price: quickAddForm.price, purchasePrice: quickAddForm.purchasePrice, preferentialPrices: [] };
-                onAddItem(newItem);
-                selectItemForInvoice(quickAddItem.idx, newItem);
-                setQuickAddItem(null);
-              }}
-              className="flex-1 bg-[#D81B60] text-white py-3 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#AD1457] transition-all"
-            >
+            <button onClick={() => { if (!quickAddItem || !onAddItem) return; const newItem: Item = { id: Date.now().toString(), name: quickAddItem.name, unit: quickAddForm.unit, price: quickAddForm.price, purchasePrice: quickAddForm.purchasePrice, preferentialPrices: [] }; onAddItem(newItem); selectItemForInvoice(quickAddItem.idx, newItem); setQuickAddItem(null); }} className="flex-1 bg-[#D81B60] text-white py-3 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-[#AD1457] transition-all">
               Shto &amp; Zgjidh
             </button>
           </div>
