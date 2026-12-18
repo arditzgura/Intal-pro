@@ -1,5 +1,8 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Plus, Trash2, Wallet, ArrowUpRight, X, TrendingDown, ArrowDownLeft, Pencil, ChevronUp, ChevronDown, Search, Filter } from 'lucide-react';
+import { Plus, Trash2, Wallet, ArrowUpRight, X, TrendingDown, ArrowDownLeft, Pencil, Search, Filter, Calendar } from 'lucide-react';
+import './ClientProfile.css';
+import './PageUI.css';
+import './Arka.css';
 import { Invoice, CashEntry, StockEntry } from '../types';
 import MonthPicker from './MonthPicker';
 import { normalize } from '../utils/storage';
@@ -201,10 +204,10 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
     if (entry.invoiceAmount && entry.paidAmount && entry.paidAmount < entry.invoiceAmount) return 'Pjesshme';
     return 'Pagesë';
   };
-  const entryColor = (entry: CashEntry) => {
-    if (entry.type === 'terheqje') return 'text-blue-600 bg-blue-50 border-blue-100';
-    if (entry.invoiceAmount && entry.paidAmount && entry.paidAmount < entry.invoiceAmount) return 'text-rose-600 bg-rose-50 border-rose-100';
-    return 'text-emerald-600 bg-emerald-50 border-emerald-100';
+  const entryChip = (entry: CashEntry): 'green' | 'blue' | 'red' => {
+    if (entry.type === 'terheqje') return 'blue';
+    if (entry.invoiceAmount && entry.paidAmount && entry.paidAmount < entry.invoiceAmount) return 'red';
+    return 'green';
   };
 
   const availableYears = useMemo(() => {
@@ -223,292 +226,246 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
     { id: 'all',   label: 'Gjithë' },
   ];
 
-  const SortIcon = ({ col }: { col: SortCol }) => (
-    <span className="inline-flex flex-col ml-1 opacity-40">
-      <ChevronUp size={8} className={sortCol === col && sortAsc ? 'opacity-100 text-indigo-600' : ''}/>
-      <ChevronDown size={8} className={sortCol === col && !sortAsc ? 'opacity-100 text-indigo-600' : ''}/>
-    </span>
-  );
+  const sortHead = (col: SortCol, label: string, align: 'left' | 'right') => {
+    const active = sortCol === col;
+    return (
+      <th scope="col" aria-sort={active ? (sortAsc ? 'ascending' : 'descending') : 'none'} style={{ padding: 0, borderBottom: '1px solid var(--cp-ink)', textAlign: align }}>
+        <button type="button" className="cp-sort ar-th-btn" aria-pressed={active} onClick={() => handleSort(col)} style={{ textAlign: align }}>
+          {label}{active ? (sortAsc ? ' ↑' : ' ↓') : <span className="idle"> ↕</span>}
+        </button>
+      </th>
+    );
+  };
+
+  const invoiceInputPartial = form.paidAmount && parseFloat(form.paidAmount) < parseFloat(form.invoiceAmount);
 
   return (
-    <div className="space-y-6">
+    <div className="pg-wrap ar-wrap">
 
       {/* Kartat */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center"><ArrowDownLeft size={15} className="text-emerald-600"/></div>
-            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Arketime</span>
+      <section className="cp-cards" aria-label="Përmbledhje">
+        <div className="cp-card green">
+          <span className="cp-label"><ArrowDownLeft size={16} strokeWidth={1.8}/> ARKËTIME</span>
+          <span className="cp-num-row"><span className="cp-num">{periodCollected.toLocaleString('sq-AL')}</span><span className="cp-unit">L</span></span>
+        </div>
+        <div className="cp-card">
+          <span className="cp-label ar-neg-label"><ArrowUpRight size={16} strokeWidth={1.8}/> {typeFilter === 'terheqje' ? 'TËRHEQJE' : 'PAGESA'}</span>
+          <span className="cp-num-row"><span className="cp-num">{periodPaymentsCard.toLocaleString('sq-AL')}</span><span className="cp-unit">L</span></span>
+        </div>
+        <div className="cp-card dark">
+          <span className="cp-label"><Wallet size={16} strokeWidth={1.8}/> GJENDJA</span>
+          <span className="cp-num-row"><span className={`cp-num${gjendja < 0 ? ' ar-neg-dark' : ''}`}>{gjendja.toLocaleString('sq-AL')}</span><span className="cp-unit">L</span></span>
+        </div>
+      </section>
+
+      {/* Filtrat */}
+      <section className="ar-filters" aria-label="Filtrat">
+        <div className="ar-row">
+          <div className="cp-seg" role="group" aria-label="Periudha">
+            {filterButtons.map(btn => (
+              <button key={btn.id} type="button" aria-pressed={filterMode === btn.id} onClick={() => setFilterMode(btn.id)}>{btn.label.toUpperCase()}</button>
+            ))}
           </div>
-          <p className="text-2xl font-black text-slate-800 tracking-tight">{periodCollected.toLocaleString('sq-AL')} <span className="text-slate-300 text-base font-bold">L</span></p>
-        </div>
-        <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-8 h-8 rounded-xl bg-rose-100 flex items-center justify-center"><ArrowUpRight size={15} className="text-rose-500"/></div>
-            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">
-              {typeFilter === 'all' ? 'Pagesa' : typeFilter === 'pagese' ? 'Pagesa' : 'Tërheqje'}
-            </span>
+          {filterMode === 'day' && (
+            <label className="pg-select"><Calendar size={16} strokeWidth={1.8}/><input type="date" aria-label="Dita" value={selectedDay} onChange={e => setSelectedDay(e.target.value)}/></label>
+          )}
+          {filterMode === 'month' && (
+            <div className="pg-select pg-month"><Calendar size={16} strokeWidth={1.8}/><MonthPicker value={selectedMonth} onChange={setSelectedMonth}/></div>
+          )}
+          {filterMode === 'year' && (
+            <label className="pg-select"><Calendar size={16} strokeWidth={1.8}/>
+              <select aria-label="Viti" value={selectedYear} onChange={e => setSelectedYear(e.target.value)}>
+                {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
+              </select>
+            </label>
+          )}
+          <div className="cp-seg" role="group" aria-label="Tipi">
+            {(['all', 'pagese', 'terheqje'] as TypeFilter[]).map(t => (
+              <button key={t} type="button" aria-pressed={typeFilter === t} onClick={() => setTypeFilter(t)}>
+                {t === 'all' ? 'TË GJITHA' : t === 'pagese' ? 'PAGESA' : 'TËRHEQJE'}
+              </button>
+            ))}
           </div>
-          <p className="text-2xl font-black text-slate-800 tracking-tight">{periodPaymentsCard.toLocaleString('sq-AL')} <span className="text-slate-300 text-base font-bold">L</span></p>
-        </div>
-        <div className={`rounded-3xl p-6 shadow-sm border ${gjendja >= 0 ? 'bg-slate-900 border-slate-800' : 'bg-rose-900 border-rose-800'}`}>
-          <div className="flex items-center gap-2 mb-3">
-            <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${gjendja >= 0 ? 'bg-slate-700' : 'bg-rose-700'}`}><Wallet size={15} className="text-white"/></div>
-            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Gjendja</span>
-          </div>
-          <p className="text-2xl font-black text-white tracking-tight">{gjendja.toLocaleString('sq-AL')} <span className="text-slate-500 text-base font-bold">L</span></p>
-        </div>
-      </div>
-
-      {/* Toolbar */}
-      <div className="bg-white border border-slate-100 rounded-2xl p-3 flex flex-wrap items-center gap-2 shadow-sm">
-        {/* Filtri kohor */}
-        <div className="flex gap-1 flex-wrap">
-          {filterButtons.map(btn => (
-            <button key={btn.id} onClick={() => setFilterMode(btn.id)}
-              className={`px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${filterMode === btn.id ? 'bg-slate-900 text-white shadow' : 'text-slate-500 hover:bg-slate-100'}`}>
-              {btn.label}
-            </button>
-          ))}
-        </div>
-        {filterMode === 'day' && <input type="date" value={selectedDay} onChange={e => setSelectedDay(e.target.value)} className="border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-indigo-400"/>}
-        {filterMode === 'month' && <MonthPicker value={selectedMonth} onChange={setSelectedMonth}/>}
-        {filterMode === 'year' && (
-          <select value={selectedYear} onChange={e => setSelectedYear(e.target.value)} className="border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-indigo-400">
-            {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
-          </select>
-        )}
-
-        {/* Ndarësi */}
-        <div className="w-px h-5 bg-slate-200 mx-1 hidden sm:block"/>
-
-        {/* Filtri i tipit */}
-        <div className="flex gap-1">
-          {(['all', 'pagese', 'terheqje'] as TypeFilter[]).map(t => (
-            <button key={t} onClick={() => setTypeFilter(t)}
-              className={`px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all ${typeFilter === t
-                ? t === 'pagese' ? 'bg-rose-600 text-white' : t === 'terheqje' ? 'bg-amber-500 text-white' : 'bg-indigo-600 text-white'
-                : 'text-slate-500 hover:bg-slate-100'}`}>
-              {t === 'all' ? 'Të gjitha' : t === 'pagese' ? 'Pagesa' : 'Tërheqje'}
-            </button>
-          ))}
-        </div>
-
-        {/* Search */}
-        <div className="relative flex-1 min-w-[160px]">
-          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            placeholder="Kërko..."
-            className="w-full pl-8 pr-8 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:border-indigo-400 bg-slate-50"
-          />
-          {searchQuery && <button onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"><X size={12}/></button>}
-        </div>
-
-        <div className="ml-auto">
-          <button onClick={() => { setEditingId(null); setForm({ type: 'pagese', description: '', note: '', amount: '', date: todayStr() }); setShowForm(true); }}
-            className="flex items-center gap-2 bg-slate-900 hover:bg-slate-700 text-white px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-md active:scale-95">
-            <Plus size={13} strokeWidth={3}/> Dalje Cash
+          <button type="button" className="pg-btn-ink ar-new" onClick={() => { setEditingId(null); setForm({ type: 'pagese', description: '', note: '', amount: '', date: todayStr() }); setShowForm(true); }}>
+            <Plus size={14} strokeWidth={1.8}/> Dalje Cash
           </button>
         </div>
-      </div>
 
-      {/* Filter dropdown me emërtimet */}
-      {uniqueDescriptions.length > 0 && (
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <select
-              value={descFilter}
-              onChange={e => setDescFilter(e.target.value)}
-              className="appearance-none pl-4 pr-10 py-2.5 rounded-2xl border-2 border-slate-200 text-[10px] font-black uppercase tracking-widest text-slate-700 bg-white focus:outline-none focus:border-indigo-400 cursor-pointer shadow-sm transition-all">
-              <option value="all">TË GJITHË EMËRTIMET</option>
-              {uniqueDescriptions.map(d => (
-                <option key={d.key} value={d.key}>{d.label.toUpperCase()}</option>
-              ))}
-            </select>
-            <ChevronDown size={13} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"/>
-          </div>
+        <div className="ar-row">
+          <label className="cp-search ar-search">
+            <Search size={16} strokeWidth={1.8} color="#6E6764"/>
+            <input type="search" aria-label="Kërko te daljet" placeholder="Kërko..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)}/>
+          </label>
+          {uniqueDescriptions.length > 0 && (
+            <label className="pg-select">
+              <Filter size={15} strokeWidth={1.8}/>
+              <select className="caps" aria-label="Emërtimi" value={descFilter} onChange={e => setDescFilter(e.target.value)}>
+                <option value="all">TË GJITHË EMËRTIMET</option>
+                {uniqueDescriptions.map(d => (
+                  <option key={d.key} value={d.key}>{d.label.toUpperCase()}</option>
+                ))}
+              </select>
+            </label>
+          )}
           {descFilter !== 'all' && (() => {
             const sel = uniqueDescriptions.find(d => d.key === descFilter);
             return sel ? (
-              <div className="flex items-center gap-3 bg-indigo-50 border border-indigo-100 rounded-2xl px-4 py-2">
-                <span className="text-[9px] font-black text-indigo-600 uppercase tracking-widest">{sel.count} veprime</span>
-                <span className="text-sm font-black text-rose-600">−{sel.total.toLocaleString('sq-AL')} L</span>
-                <button onClick={() => setDescFilter('all')} className="text-slate-400 hover:text-slate-700 ml-1"><X size={13}/></button>
+              <div className="ar-selected">
+                <span>{sel.count} veprime</span>
+                <b>−{sel.total.toLocaleString('sq-AL')} L</b>
+                <button type="button" className="pg-ib" onClick={() => setDescFilter('all')} aria-label="Hiq filtrin e emërtimit" style={{ width: 32, height: 32 }}><X size={14}/></button>
               </div>
             ) : null;
           })()}
         </div>
-      )}
+      </section>
 
       {/* Forma */}
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-3xl p-6 shadow-lg space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-slate-700 uppercase tracking-widest">{editingId ? 'Ndrysho Dalje' : 'Regjistro Dalje'}</span>
-            <button type="button" onClick={closeForm} className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-all"><X size={16}/></button>
+        <form onSubmit={handleSubmit} className="cp-form-panel">
+          <div className="cp-form-title ar-form-head">
+            <span>{(editingId ? 'Ndrysho Dalje' : 'Regjistro Dalje').toUpperCase()}</span>
+            <button type="button" className="pg-ib" onClick={closeForm} aria-label="Mbyll formën"><X size={16}/></button>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            {(['pagese', 'terheqje'] as const).map(t => (
-              <button key={t} type="button" onClick={() => setForm(f => ({ ...f, type: t }))}
-                className={`py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border-2 ${form.type === t ? (t === 'pagese' ? 'bg-rose-600 border-rose-600 text-white' : 'bg-amber-500 border-amber-500 text-white') : 'border-slate-200 text-slate-500 hover:border-slate-300'}`}>
-                {t === 'pagese' ? 'Pagesë' : 'Tërheqje'}
-              </button>
-            ))}
-          </div>
-          <div className="space-y-3">
-            {/* Emërtimi me autocomplete furnitorësh */}
-            <div ref={descRef} className="relative">
-              <input type="text" placeholder="Emërtimi (p.sh. Furnitor, Qira...)"
-                value={form.description}
-                onChange={e => { setForm(f => ({ ...f, description: e.target.value })); setShowSuggestions(true); }}
-                onFocus={() => setShowSuggestions(true)}
-                required className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/>
-              {showSuggestions && filteredSuggestions.length > 0 && (
-                <div className="absolute top-full left-0 right-0 mt-1 z-50 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden max-h-48 overflow-y-auto">
-                  {filteredSuggestions.map(s => (
-                    <button key={s} type="button"
-                      onMouseDown={() => { setForm(f => ({ ...f, description: s })); setShowSuggestions(false); }}
-                      className="w-full text-left px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition-colors">
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              )}
+          <div className="cp-form-body">
+            <div className="cp-seg" role="group" aria-label="Lloji" style={{ alignSelf: 'flex-start' }}>
+              {(['pagese', 'terheqje'] as const).map(t => (
+                <button key={t} type="button" aria-pressed={form.type === t} onClick={() => setForm(f => ({ ...f, type: t }))}>
+                  {t === 'pagese' ? 'PAGESË' : 'TËRHEQJE'}
+                </button>
+              ))}
             </div>
-            {form.type === 'pagese' ? (
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest pl-1">Shuma e Faturës</label>
-                    <input type="number" placeholder="0" value={form.invoiceAmount} onChange={e => setForm(f => ({ ...f, invoiceAmount: e.target.value }))}
-                      min="1" required className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest pl-1">Paguar <span className="text-slate-300 normal-case font-medium">(lër bosh = e plotë)</span></label>
-                    <input type="number" placeholder="Lër bosh = e plotë" value={form.paidAmount} onChange={e => setForm(f => ({ ...f, paidAmount: e.target.value }))}
-                      min="1" className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/>
-                  </div>
-                </div>
-                {/* Preview statusi */}
-                {form.invoiceAmount && (
-                  <div className={`flex items-center gap-3 px-4 py-2.5 rounded-2xl border ${
-                    form.paidAmount && parseFloat(form.paidAmount) < parseFloat(form.invoiceAmount)
-                      ? 'bg-rose-50 border-rose-100'
-                      : 'bg-emerald-50 border-emerald-100'
-                  }`}>
-                    <span className={`text-[9px] font-black uppercase tracking-widest ${
-                      form.paidAmount && parseFloat(form.paidAmount) < parseFloat(form.invoiceAmount)
-                        ? 'text-rose-600' : 'text-emerald-600'
-                    }`}>
-                      {form.paidAmount && parseFloat(form.paidAmount) < parseFloat(form.invoiceAmount)
-                        ? `Pagesë e pjesshme — mbetet ${(parseFloat(form.invoiceAmount) - parseFloat(form.paidAmount)).toLocaleString('sq-AL')} L`
-                        : 'Pagesë e plotë'}
-                    </span>
+
+            <div className="cp-field">
+              <span className="lab">EMËRTIMI</span>
+              <div ref={descRef} style={{ position: 'relative' }}>
+                <input type="text" className="cp-input" placeholder="Emërtimi (p.sh. Furnitor, Qira...)"
+                  value={form.description}
+                  onChange={e => { setForm(f => ({ ...f, description: e.target.value })); setShowSuggestions(true); }}
+                  onFocus={() => setShowSuggestions(true)}
+                  required />
+                {showSuggestions && filteredSuggestions.length > 0 && (
+                  <div className="ar-suggest">
+                    {filteredSuggestions.map(s => (
+                      <button key={s} type="button" onMouseDown={() => { setForm(f => ({ ...f, description: s })); setShowSuggestions(false); }}>{s}</button>
+                    ))}
                   </div>
                 )}
-                <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
-                  required className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/>
               </div>
+            </div>
+
+            {form.type === 'pagese' ? (
+              <>
+                <div className="cp-form-row">
+                  <label className="cp-field">
+                    <span className="lab">SHUMA E FATURËS</span>
+                    <input type="number" className="cp-input" placeholder="0" value={form.invoiceAmount} onChange={e => setForm(f => ({ ...f, invoiceAmount: e.target.value }))} min="1" required />
+                  </label>
+                  <label className="cp-field">
+                    <span className="lab">PAGUAR (LËR BOSH = E PLOTË)</span>
+                    <input type="number" className="cp-input" placeholder="Lër bosh = e plotë" value={form.paidAmount} onChange={e => setForm(f => ({ ...f, paidAmount: e.target.value }))} min="1" />
+                  </label>
+                </div>
+                {form.invoiceAmount && (
+                  <div className={`ar-status${invoiceInputPartial ? ' partial' : ''}`}>
+                    {invoiceInputPartial
+                      ? `Pagesë e pjesshme — mbetet ${(parseFloat(form.invoiceAmount) - parseFloat(form.paidAmount)).toLocaleString('sq-AL')} L`
+                      : 'Pagesë e plotë'}
+                  </div>
+                )}
+                <label className="cp-field">
+                  <span className="lab">DATA</span>
+                  <input type="date" className="cp-input" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} required />
+                </label>
+              </>
             ) : (
-              <div className="grid grid-cols-2 gap-3">
-                <input type="number" placeholder="Shuma (L)" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
-                  min="1" required className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/>
-                <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
-                  required className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"/>
+              <div className="cp-form-row">
+                <label className="cp-field">
+                  <span className="lab">SHUMA (L)</span>
+                  <input type="number" className="cp-input" placeholder="Shuma (L)" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} min="1" required />
+                </label>
+                <label className="cp-field">
+                  <span className="lab">DATA</span>
+                  <input type="date" className="cp-input" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} required />
+                </label>
               </div>
             )}
-            {/* Shënime opsionale */}
-            <textarea placeholder="Shënime (opsionale)..." value={form.note} onChange={e => setForm(f => ({ ...f, note: e.target.value }))} rows={2}
-              className="w-full border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-600 focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 resize-none placeholder:text-slate-300"/>
+
+            <label className="cp-field">
+              <span className="lab">SHËNIME (OPSIONALE)</span>
+              <textarea className="cp-textarea" placeholder="Shënime (opsionale)..." value={form.note} onChange={e => setForm(f => ({ ...f, note: e.target.value }))} rows={2} />
+            </label>
+
+            <button type="submit" className="cp-btn-primary">
+              {(editingId ? 'Ruaj Ndryshimet' : 'Regjistro').toUpperCase()}
+            </button>
           </div>
-          <button type="submit" className="w-full bg-slate-900 hover:bg-slate-700 text-white py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all">
-            {editingId ? 'Ruaj Ndryshimet' : 'Regjistro'}
-          </button>
         </form>
       )}
 
       {/* Tabela */}
-      <div className="bg-white rounded-3xl border border-slate-100 overflow-hidden shadow-sm">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Daljet Cash</span>
-          <span className="text-[9px] font-black text-slate-300 uppercase tracking-widest">{visibleEntries.length} rekorde</span>
+      <section className="cp-panel">
+        <div className="cp-panel-head">
+          <h2 className="cp-h3"><ArrowUpRight size={18} strokeWidth={1.7} color="#B42318"/> DALJET CASH</h2>
+          <span className="ar-count">{visibleEntries.length} rekorde</span>
         </div>
 
         {visibleEntries.length === 0 ? (
-          <div className="py-16 text-center">
-            <TrendingDown size={32} className="text-slate-200 mx-auto mb-3"/>
-            <p className="text-slate-400 text-sm font-bold">Nuk ka dalje cash për këtë periudhë</p>
+          <div className="cp-empty">
+            <TrendingDown size={28} style={{ margin: '0 auto 12px', color: 'var(--cp-line)' }}/>
+            Nuk ka dalje cash për këtë periudhë
           </div>
         ) : (
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-slate-100">
-                <th className="px-6 py-3 text-left">
-                  <button onClick={() => handleSort('description')} className="flex items-center text-[9px] font-black text-slate-400 uppercase tracking-widest hover:text-slate-700 transition-colors">
-                    Emërtimi <SortIcon col="description"/>
-                  </button>
-                </th>
-                <th className="px-4 py-3 text-left">
-                  <button onClick={() => handleSort('date')} className="flex items-center text-[9px] font-black text-slate-400 uppercase tracking-widest hover:text-slate-700 transition-colors">
-                    Data <SortIcon col="date"/>
-                  </button>
-                </th>
-                <th className="px-4 py-3 text-left">
-                  <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Tipi</span>
-                </th>
-                <th className="px-6 py-3 text-right">
-                  <button onClick={() => handleSort('amount')} className="flex items-center justify-end gap-0 text-[9px] font-black text-slate-400 uppercase tracking-widest hover:text-slate-700 transition-colors ml-auto">
-                    Vlera <SortIcon col="amount"/>
-                  </button>
-                </th>
-                <th className="px-4 py-3"/>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {visibleEntries.map(entry => (
-                <tr key={entry.id} className="hover:bg-slate-50 transition-colors group">
-                  <td className="px-6 py-3">
-                    <p className="text-sm font-black text-slate-800">{entry.description}</p>
-                    {entry.note && <p className="text-[10px] text-slate-400 font-medium mt-0.5">{entry.note}</p>}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="text-xs font-bold text-slate-500 whitespace-nowrap">{entry.date.split('-').reverse().join('/')}</span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`text-[8px] font-black px-2 py-1 rounded-full uppercase tracking-wide border ${entryColor(entry)}`}>{entryLabel(entry)}</span>
-                  </td>
-                  <td className="px-6 py-3 text-right">
-                    <div className="text-right">
-                      <span className="text-sm font-black text-rose-500 whitespace-nowrap">−{entry.amount.toLocaleString('sq-AL')} L</span>
-                      {entry.invoiceAmount && entry.paidAmount && entry.paidAmount < entry.invoiceAmount && (
-                        <p className="text-[9px] text-slate-400 font-bold mt-0.5">/{entry.invoiceAmount.toLocaleString('sq-AL')} L</p>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1 justify-end transition-all">
-                      <button onClick={() => openEdit(entry)} className="p-1.5 text-slate-300 hover:text-indigo-500 hover:bg-indigo-50 rounded-xl transition-all"><Pencil size={13}/></button>
-                      <button onClick={() => setConfirmDelete(entry.id)} className="p-1.5 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-all"><Trash2 size={13}/></button>
-                    </div>
-                  </td>
+          <div className="cp-table-scroll">
+            <table className="cp-table ar-table">
+              <thead>
+                <tr>
+                  {sortHead('description', 'EMËRTIMI', 'left')}
+                  {sortHead('date', 'DATA', 'left')}
+                  <th scope="col" style={{ paddingLeft: 8 }}>TIPI</th>
+                  {sortHead('amount', 'VLERA', 'right')}
+                  <th scope="col"><span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Veprime</span></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {visibleEntries.map(entry => (
+                  <tr key={entry.id}>
+                    <th scope="row" style={{ whiteSpace: 'nowrap' }}>
+                      <span className="ar-desc">
+                        <b>{entry.description}</b>
+                        {entry.note && <small>{entry.note}</small>}
+                      </span>
+                    </th>
+                    <td className="date">{entry.date.split('-').reverse().join('/')}</td>
+                    <td className="l chip-cell" style={{ paddingLeft: 8 }}><span className={`pg-chip ${entryChip(entry)}`}>{entryLabel(entry).toUpperCase()}</span></td>
+                    <td>
+                      <span className="ar-amount">
+                        <b>−{entry.amount.toLocaleString('sq-AL')} L</b>
+                        {entry.invoiceAmount && entry.paidAmount && entry.paidAmount < entry.invoiceAmount && (
+                          <small>nga {entry.invoiceAmount.toLocaleString('sq-AL')} L</small>
+                        )}
+                      </span>
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <button type="button" className="pg-ib ink" onClick={() => openEdit(entry)} title="Ndrysho" aria-label={`Ndrysho ${entry.description}`}><Pencil size={16} strokeWidth={1.6}/></button>
+                      <button type="button" className="pg-ib del" onClick={() => setConfirmDelete(entry.id)} title="Fshi" aria-label={`Fshi ${entry.description}`}><Trash2 size={16} strokeWidth={1.6}/></button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-      </div>
+      </section>
 
       {/* Confirm delete */}
       {confirmDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl p-8 shadow-2xl max-w-xs w-full mx-4">
-            <p className="text-sm font-black text-slate-800 mb-6 text-center">Fshij këtë regjistrim?</p>
-            <div className="flex gap-3">
-              <button onClick={() => setConfirmDelete(null)} className="flex-1 py-3 rounded-2xl border border-slate-200 text-[10px] font-black text-slate-600 uppercase tracking-widest hover:bg-slate-50 transition-all">Anulo</button>
-              <button onClick={() => { onDelete(confirmDelete); setConfirmDelete(null); }} className="flex-1 py-3 rounded-2xl bg-rose-600 text-white text-[10px] font-black uppercase tracking-widest hover:bg-rose-700 transition-all">Fshij</button>
+        <div className="ar-modal" role="dialog" aria-modal="true">
+          <div className="ar-modal-box">
+            <p>Fshij këtë regjistrim?</p>
+            <div className="ar-modal-actions">
+              <button type="button" onClick={() => setConfirmDelete(null)}>Anulo</button>
+              <button type="button" className="danger" onClick={() => { onDelete(confirmDelete); setConfirmDelete(null); }}>Fshij</button>
             </div>
           </div>
         </div>

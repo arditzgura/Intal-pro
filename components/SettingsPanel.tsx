@@ -1,7 +1,10 @@
 
 import React, { useRef, useState, useCallback } from 'react';
 import { BusinessConfig, Invoice } from '../types';
-import { Save, Download, Upload, Info, Building2, Phone, Mail, Globe, MapPin, Tag, ImageIcon, Trash2, FileText, Play, X, Layers, Printer } from 'lucide-react';
+import { Download, Upload, Info, Building2, Trash2, FileText, Play, X, Layers, Printer, QrCode, Zap, RefreshCw, Cloud, Monitor, LayoutGrid, Check, Type } from 'lucide-react';
+import './ClientProfile.css';
+import './PageUI.css';
+import './SettingsPanel.css';
 import { local } from '../utils/localDb';
 
 const SAMPLE_INVOICE: Invoice = {
@@ -337,6 +340,41 @@ const CloudPushButton: React.FC<{ onCloudPush: () => Promise<void>; label?: stri
   );
 };
 
+const TplHead = ({ dark = true, children }: { dark?: boolean; children?: React.ReactNode }) => (
+  <span className="ln" style={{ background: dark ? '#1C1A1A' : '#ECE7E0', color: dark ? '#fff' : undefined, fontWeight: 700 }}>{children}</span>
+);
+
+const templatePreview = (id: 1 | 2 | 3 | 4 | 5 | 6): React.ReactNode => {
+  const names = ['ARTIKULL A', 'ARTIKULL B', 'ARTIKULL C'];
+  if (id === 1) return <>
+    <TplHead><span>ARTIKULLI</span><span>TOTALI</span></TplHead>
+    {names.map(n => <span key={n} className="ln"><span>{n}</span><span>1,200 L</span></span>)}
+  </>;
+  if (id === 2) return <>
+    <TplHead dark={false}><span>ARTIKULLI</span><span>TOT</span></TplHead>
+    {names.map(n => <span key={n} className="ln" style={{ padding: '1px 6px', borderBottom: '1px solid #ECE7E0' }}><span>{n}</span><span>1,200 L</span></span>)}
+  </>;
+  if (id === 3) return <>
+    {names.map(n => (
+      <span key={n} className="ln" style={{ borderBottom: '1px solid #D9D2CA' }}>
+        <span><b>{n}</b><br /><span style={{ color: '#6E6764' }}>2 × 600 L</span></span><b>1,200 L</b>
+      </span>
+    ))}
+  </>;
+  if (id === 4) return <>
+    <TplHead><span>ARTIKULLI</span><span>TOTALI</span></TplHead>
+    {names.map((n, i) => <span key={n} className="ln" style={{ background: i % 2 === 0 ? '#ECE7E0' : undefined }}><span>{n}</span><span>1,200 L</span></span>)}
+  </>;
+  if (id === 5) return <>
+    {names.map(n => <span key={n} className="ln" style={{ borderLeft: '2px solid #1C1A1A', margin: '3px 0' }}><span>{n}</span><span>1,200 L</span></span>)}
+  </>;
+  return <>
+    <span style={{ display: 'block', background: '#CB2030', color: '#fff', padding: '3px 6px', fontWeight: 700 }}>FATURË · NR. 001</span>
+    <span className="ln" style={{ background: '#1C1A1A', color: '#fff', padding: '2px 6px', fontWeight: 700, marginTop: 2 }}><span>ARTIKULLI</span><span>SHUMA</span></span>
+    {names.slice(0, 2).map(n => <span key={n} className="ln"><span>{n}</span><span>1,200 L</span></span>)}
+  </>;
+};
+
 const SettingsPanel: React.FC<Props> = ({ config, onUpdate, onExport, onExportDemo, onImport, onRestoreAutoBackup, onQRSync }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -345,6 +383,7 @@ const SettingsPanel: React.FC<Props> = ({ config, onUpdate, onExport, onExportDe
   const [showPreview, setShowPreview] = useState(false);
   const [importStatus, setImportStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [importError, setImportError] = useState('');
+  const [settingsTab, setSettingsTab] = useState<'settings' | 'template'>('settings');
 
   const handleWatermarkUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -388,582 +427,360 @@ const SettingsPanel: React.FC<Props> = ({ config, onUpdate, onExport, onExportDe
     onUpdate({ ...config, qrCodeUrl: undefined });
   };
 
+  const autoBackupRaw = local.getAutoBackup();
+  const autoBackupLabel = (() => { try { const b = local.getAutoBackup(); if (!b) return 'Nuk ka backup'; const d = JSON.parse(b); const ts = d.savedAt || d.date || d.timestamp; if (!ts) return 'Nuk ka backup'; const dt = new Date(ts); if (isNaN(dt.getTime())) return 'Nuk ka backup'; return 'Ruajtur: ' + dt.toLocaleString('sq-AL'); } catch { return 'Nuk ka backup'; } })();
+
   return (
     <>
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-      <div className="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm space-y-6">
-        <div className="flex items-center gap-3 pb-4 border-b border-slate-50">
-           <div className="bg-blue-50 p-2 rounded-lg text-blue-600"><Building2 size={24}/></div>
-           <h3 className="font-black text-slate-800 text-xl">Profili i Biznesit</h3>
-        </div>
+    <div className="pg-wrap st-wrap">
+      <div className="st-box">
+        <nav className="st-tabs" aria-label="Seksionet e cilësimeve">
+          <button type="button" className="st-tab" aria-pressed={settingsTab === 'settings'} onClick={() => setSettingsTab('settings')}>Cilësime</button>
+          <button type="button" className="st-tab" aria-pressed={settingsTab === 'template'} onClick={() => setSettingsTab('template')}>Template</button>
+        </nav>
 
-        {/* Logo Upload Section */}
-        <div className="space-y-2">
-          <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Logo e Biznesit (Për Faturat)</label>
-          <div className="flex items-center gap-6 p-4 bg-slate-50 border border-dashed border-slate-200 rounded-xl">
-            <div className="w-24 h-24 bg-white rounded-lg border border-slate-100 flex items-center justify-center overflow-hidden shrink-0">
-              {config.logoUrl ? (
-                <img src={config.logoUrl} alt="Logo Preview" className="w-full h-full object-contain p-2" />
-              ) : (
-                <ImageIcon size={32} className="text-slate-200" />
-              )}
+        {settingsTab === 'settings' ? (
+          <section className="st-cols">
+            <div className="st-col st-panel">
+              <h2 className="st-panel-head"><Building2 size={18} strokeWidth={1.7} color="#CB2030" /> Profili i biznesit</h2>
+              <div className="st-panel-body">
+                <div className="st-field full">
+                  <span className="cp-label">LOGO E BIZNESIT (PËR FATURAT)</span>
+                  <div className="st-drop">
+                    <div className="st-thumb">
+                      {config.logoUrl ? <img src={config.logoUrl} alt="Logo Preview" /> : 'Logo'}
+                    </div>
+                    <div className="st-drop-side">
+                      <div className="st-drop-btns">
+                        <button type="button" className="pg-btn-line" onClick={() => logoInputRef.current?.click()}>
+                          <Upload size={15} strokeWidth={1.8} /> Ngarko logo
+                        </button>
+                        {config.logoUrl && (
+                          <button type="button" className="st-btn-del" onClick={removeLogo}>
+                            <Trash2 size={14} strokeWidth={1.8} /> Hiqe logon
+                          </button>
+                        )}
+                      </div>
+                      <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={handleLogoUpload} />
+                      <span className="st-hint">Rekomandohet PNG ose JPG, max 1MB.</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="st-field full">
+                  <span className="cp-label">QR KOD (PËR FATURAT 80MM)</span>
+                  <div className="st-drop">
+                    <div className="st-thumb">
+                      {config.qrCodeUrl ? <img src={config.qrCodeUrl} alt="QR Preview" /> : <QrCode size={30} strokeWidth={1.3} />}
+                    </div>
+                    <div className="st-drop-side">
+                      <div className="st-drop-btns">
+                        <button type="button" className="pg-btn-line" onClick={() => qrInputRef.current?.click()}>
+                          <Upload size={15} strokeWidth={1.8} /> Ngarko QR kod
+                        </button>
+                        {config.qrCodeUrl && (
+                          <button type="button" className="st-btn-del" onClick={removeQr}>
+                            <Trash2 size={14} strokeWidth={1.8} /> Hiqe QR kodin
+                          </button>
+                        )}
+                      </div>
+                      <input type="file" ref={qrInputRef} className="hidden" accept="image/*" onChange={handleQrUpload} />
+                      <span className="st-hint">Ky kod do të shfaqet në fund të faturës termale.</span>
+                    </div>
+                  </div>
+                </div>
+
+                <label className="st-field full">
+                  <span className="cp-label">EMRI I BIZNESIT (TË SHFAQET NË FATURË)</span>
+                  <input name="name" className="st-input strong" value={config.name} onChange={handleChange} />
+                </label>
+                <div className="st-row">
+                  <label className="st-field">
+                    <span className="cp-label">NIPT / NUDS</span>
+                    <input name="nipt" className="st-input" value={config.nipt} onChange={handleChange} />
+                  </label>
+                  <label className="st-field">
+                    <span className="cp-label">TELEFONI</span>
+                    <input name="phone" className="st-input" value={config.phone} onChange={handleChange} />
+                  </label>
+                </div>
+                <label className="st-field full">
+                  <span className="cp-label">ADRESA ZYRTARE</span>
+                  <textarea name="address" rows={2} className="st-textarea" value={config.address} onChange={handleChange} />
+                </label>
+                <div className="st-row">
+                  <label className="st-field">
+                    <span className="cp-label">EMAIL</span>
+                    <input name="email" className="st-input" value={config.email} onChange={handleChange} />
+                  </label>
+                  <label className="st-field">
+                    <span className="cp-label">WEBSITE</span>
+                    <input name="website" className="st-input" value={config.website} onChange={handleChange} />
+                  </label>
+                </div>
+                <label className="st-field full">
+                  <span className="cp-label">SLLOGANI / SHËNIM NË FUND TË FATURËS</span>
+                  <input name="slogan" className="st-input em" placeholder="Psh: Faleminderit që na besuat!" value={config.slogan} onChange={handleChange} />
+                </label>
+              </div>
             </div>
-            <div className="space-y-2">
-              <button 
-                onClick={() => logoInputRef.current?.click()}
-                className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-xs font-bold hover:bg-slate-50 transition-all shadow-sm"
-              >
-                <Upload size={14} /> Ngarko Logo
-              </button>
-              {config.logoUrl && (
-                <button 
-                  onClick={removeLogo}
-                  className="flex items-center gap-2 px-4 py-2 text-red-500 hover:text-red-600 text-[10px] font-bold uppercase"
-                >
-                  <Trash2 size={12} /> Hiqe Logon
+
+            <div className="st-col stack">
+              <div className="st-dark">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <h2 className="st-panel-head"><Info size={18} strokeWidth={1.7} /> Menaxhimi i të dhënave</h2>
+                  <p>Ky program i ruan të dhënat lokalisht në pajisjen tuaj. Për siguri maksimale, rekomandohet të bëni backup rregullisht.</p>
+                </div>
+
+                <div className="st-tiles">
+                  <button type="button" onClick={onExport} className="st-tile">
+                    <Download size={24} strokeWidth={1.6} />
+                    <b>Eksporto backup</b>
+                    <small>Ruaj në disk (.json)</small>
+                  </button>
+
+                  <button type="button" onClick={onExportDemo} className="st-tile">
+                    <Download size={24} strokeWidth={1.6} />
+                    <b>Demo backup</b>
+                    <small>Artikujt + 20 fatura</small>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { setImportStatus('idle'); setImportError(''); fileInputRef.current?.click(); }}
+                    disabled={importStatus === 'loading'}
+                    className={`st-tile${importStatus === 'error' ? ' red' : importStatus === 'success' ? ' green' : ''}`}
+                  >
+                    <Upload size={24} strokeWidth={1.6} />
+                    <b>{importStatus === 'loading' ? 'Duke importuar...' : importStatus === 'success' ? '✓ U importua!' : importStatus === 'error' ? '✗ Dështoi' : 'Importo backup'}</b>
+                    <small>{importStatus === 'error' ? importError : 'Rikthe të dhënat'}</small>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!autoBackupRaw}
+                    onClick={() => {
+                      const ok = onRestoreAutoBackup();
+                      if (!ok) alert('❌ Nuk ka auto-backup të ruajtur.');
+                    }}
+                    className="st-tile gold"
+                  >
+                    <Zap size={24} strokeWidth={1.6} />
+                    <b>Rikthe nga auto-backup</b>
+                    <small>{autoBackupLabel}</small>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.serviceWorker?.getRegistration().then(reg => reg?.update()).then(() => {
+                        setTimeout(() => window.location.reload(), 500);
+                      }).catch(() => window.location.reload());
+                    }}
+                    className="st-tile"
+                  >
+                    <RefreshCw size={24} strokeWidth={1.6} />
+                    <b>Përditëso app</b>
+                    <small>Merr versionin e ri</small>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const regs = await navigator.serviceWorker?.getRegistrations();
+                        if (regs) for (const r of regs) await r.unregister();
+                        const keys = await caches.keys();
+                        for (const k of keys) await caches.delete(k);
+                      } catch {}
+                      window.location.reload();
+                    }}
+                    className="st-tile red"
+                  >
+                    <Trash2 size={24} strokeWidth={1.6} />
+                    <b>Pastro cache</b>
+                    <small>Fshi SW + cache</small>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await onForceSyncToCloud();
+                      alert('✅ Të dhënat u dërguan në cloud!');
+                    }}
+                    className="st-tile green"
+                  >
+                    <Cloud size={24} strokeWidth={1.6} />
+                    <b>Dërgo në cloud</b>
+                    <small>Sync lokal → cloud</small>
+                  </button>
+
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    className="hidden"
+                    accept=".json,application/json,text/plain"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setImportStatus('loading');
+                      try {
+                        const ok = await onImport(file);
+                        if (ok) {
+                          setImportStatus('success');
+                        } else {
+                          setImportStatus('error');
+                          setImportError('Skedari i pavlefshëm');
+                        }
+                      } catch (err: any) {
+                        setImportStatus('error');
+                        setImportError(err?.message || 'Gabim i panjohur');
+                      }
+                      // reset input so same file can be re-selected
+                      e.target.value = '';
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="st-panel plain">
+                <h2 className="st-panel-head"><Monitor size={18} strokeWidth={1.7} /> Përdorimi offline</h2>
+                <p className="st-text">Ky aplikacion është i instaluar lokalisht. Mund ta përdorni edhe pa internet. Ikonën do ta gjeni në Desktop ose në listën e aplikacioneve tuaja.</p>
+                <p className="st-tip"><strong>Këshillë:</strong> Nëse keni shumë artikuj, importojini ato përmes backup-it për të kursyer kohë.</p>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <>
+            <section className="st-sec first">
+              <div className="st-sec-head">
+                <h2><LayoutGrid size={18} strokeWidth={1.7} color="#CB2030" /> Zgjidhni templatein</h2>
+                <button type="button" className="st-btn-red" onClick={() => setShowPreview(true)}>
+                  <Play size={14} strokeWidth={1.8} /> Provo
                 </button>
-              )}
-              <input 
-                type="file" 
-                ref={logoInputRef} 
-                className="hidden" 
-                accept="image/*"
-                onChange={handleLogoUpload}
-              />
-              <p className="text-[10px] text-slate-400">Rekomandohet format PNG ose JPG, max 1MB.</p>
-            </div>
-          </div>
-        </div>
+              </div>
+              <div className="st-tpl-grid" role="group" aria-label="Templatet e faturës">
+                {TEMPLATES.map(t => {
+                  const active = (config.invoiceTemplate || 1) === t.id;
+                  return (
+                    <button key={t.id} type="button" className="st-tpl" aria-pressed={active} onClick={() => onUpdate({ ...config, invoiceTemplate: t.id })}>
+                      <span className="st-tpl-prev" aria-hidden="true">{templatePreview(t.id)}</span>
+                      <span className="st-tpl-name"><b>{t.label}</b><small>{t.desc}</small></span>
+                      {active && <span className="st-check"><Check size={12} strokeWidth={2.5} /></span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
 
-        {/* QR Code Upload Section */}
-        <div className="space-y-2">
-          <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">QR Kod (Për Faturat 80mm)</label>
-          <div className="flex items-center gap-6 p-4 bg-slate-50 border border-dashed border-slate-200 rounded-xl">
-            <div className="w-24 h-24 bg-white rounded-lg border border-slate-100 flex items-center justify-center overflow-hidden shrink-0">
-              {config.qrCodeUrl ? (
-                <img src={config.qrCodeUrl} alt="QR Preview" className="w-full h-full object-contain p-2" />
-              ) : (
-                <div className="bg-slate-100 p-3 rounded-lg text-slate-300">QR</div>
-              )}
-            </div>
-            <div className="space-y-2">
-              <button 
-                onClick={() => qrInputRef.current?.click()}
-                className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-xs font-bold hover:bg-slate-50 transition-all shadow-sm"
-              >
-                <Upload size={14} /> Ngarko QR Kod
-              </button>
-              {config.qrCodeUrl && (
-                <button 
-                  onClick={removeQr}
-                  className="flex items-center gap-2 px-4 py-2 text-red-500 hover:text-red-600 text-[10px] font-bold uppercase"
-                >
-                  <Trash2 size={12} /> Hiqe QR Kodin
-                </button>
-              )}
-              <input 
-                type="file" 
-                ref={qrInputRef} 
-                className="hidden" 
-                accept="image/*"
-                onChange={handleQrUpload}
-              />
-              <p className="text-[10px] text-slate-400">Ky kod do të shfaqet në fund të faturës termale.</p>
-            </div>
-          </div>
-        </div>
+            <section className="st-sec">
+              <div className="st-sec-head"><h2><Type size={18} strokeWidth={1.7} /> Shkronjat e artikujve</h2></div>
+              <div className="st-two">
+                <label className="st-field">
+                  <span className="cp-label">FONTI I ARTIKUJVE</span>
+                  <select className="st-select" value={config.itemFont || 'Inter, sans-serif'} onChange={e => onUpdate({ ...config, itemFont: e.target.value })}>
+                    {FONTS.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
+                  </select>
+                </label>
+                <label className="st-field st-range">
+                  <span className="cp-label">MADHËSIA E SHKRONJAVE — ARTIKUJT: <span className="st-range-val">{config.itemFontSize || 10}PT</span></span>
+                  <input type="range" min={7} max={16} step={0.5} value={config.itemFontSize || 10} onChange={e => onUpdate({ ...config, itemFontSize: parseFloat(e.target.value) })} />
+                  <span className="st-range-ends"><span>7pt (shumë i vogël)</span><span>16pt (shumë i madh)</span></span>
+                </label>
+              </div>
+              <div className="st-sample" style={{ fontFamily: config.itemFont || 'Inter, sans-serif', fontSize: `${config.itemFontSize || 10}pt` }} aria-label="Shembull i shkronjave">
+                <b>KËMISHË MESHKUJ</b><span>10 × 800 L</span><b>8,000 L</b>
+              </div>
+            </section>
 
-        <div className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Emri i Biznesit (Të shfaqet në faturë)</label>
-            <input 
-              name="name"
-              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none font-bold"
-              value={config.name}
-              onChange={handleChange}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">NIPT / NUDS</label>
-              <input 
-                name="nipt"
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none"
-                value={config.nipt}
-                onChange={handleChange}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Telefoni</label>
-              <input 
-                name="phone"
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none"
-                value={config.phone}
-                onChange={handleChange}
-              />
-            </div>
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Adresa Zyrtare</label>
-            <textarea 
-              name="address"
-              rows={2}
-              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none"
-              value={config.address}
-              onChange={handleChange}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Email</label>
-              <input 
-                name="email"
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm"
-                value={config.email}
-                onChange={handleChange}
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Website</label>
-              <input 
-                name="website"
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm"
-                value={config.website}
-                onChange={handleChange}
-              />
-            </div>
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Sllogani / Shënim në fund të faturës</label>
-            <input 
-              name="slogan"
-              placeholder="Psh: Faleminderit që na besuat!"
-              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none italic text-slate-500"
-              value={config.slogan}
-              onChange={handleChange}
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-8">
-         <div className="bg-slate-900 text-white p-8 rounded-2xl shadow-xl shadow-slate-900/20 space-y-6">
-            <div className="flex items-center gap-3">
-               <div className="bg-amber-500/20 p-2 rounded-lg text-amber-500"><Info size={24}/></div>
-               <h3 className="font-black text-xl">Menaxhimi i të Dhënave</h3>
-            </div>
-            <p className="text-slate-400 text-sm leading-relaxed">
-              Ky program i ruan të dhënat lokalisht në pajisjen tuaj. Për siguri maksimale, rekomandohet të bëni Backup rregullisht.
-            </p>
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-               <button
-                 onClick={onExport}
-                 className="flex flex-col items-center gap-3 p-6 bg-slate-800 rounded-2xl border border-slate-700 hover:bg-slate-700 transition-all group"
-               >
-                  <Download className="text-blue-400 group-hover:scale-110 transition-transform" size={32} />
-                  <div className="text-center">
-                    <span className="block font-bold">Eksporto Backup</span>
-                    <span className="text-[10px] text-slate-500 uppercase font-bold tracking-widest">Ruaj në Disk (.json)</span>
-                  </div>
-               </button>
-
-               <button
-                 onClick={onExportDemo}
-                 className="flex flex-col items-center gap-3 p-6 bg-slate-800 rounded-2xl border border-violet-700/40 hover:bg-slate-700 transition-all group"
-               >
-                  <Download className="text-violet-400 group-hover:scale-110 transition-transform" size={32} />
-                  <div className="text-center">
-                    <span className="block font-bold text-violet-300">Demo Backup</span>
-                    <span className="text-[10px] text-slate-500 uppercase font-bold tracking-widest">Artikujt + 20 Fatura</span>
-                  </div>
-               </button>
-
-               <button
-                 onClick={() => { setImportStatus('idle'); setImportError(''); fileInputRef.current?.click(); }}
-                 disabled={importStatus === 'loading'}
-                 className="flex flex-col items-center gap-3 p-6 bg-slate-800 rounded-2xl border border-slate-700 hover:bg-slate-700 transition-all group disabled:opacity-60"
-               >
-                  <Upload className={`group-hover:scale-110 transition-transform ${importStatus === 'error' ? 'text-rose-400' : importStatus === 'success' ? 'text-emerald-300' : 'text-emerald-400'}`} size={32} />
-                  <div className="text-center">
-                    <span className="block font-bold">
-                      {importStatus === 'loading' ? 'Duke importuar...' : importStatus === 'success' ? '✓ U importua!' : importStatus === 'error' ? '✗ Dështoi' : 'Importo Backup'}
-                    </span>
-                    <span className="text-[10px] text-slate-500 uppercase font-bold tracking-widest">
-                      {importStatus === 'error' ? importError : 'Rikthe të dhënat'}
-                    </span>
-                  </div>
-               </button>
-               <button
-                 onClick={() => {
-                   const ok = onRestoreAutoBackup();
-                   if (!ok) alert('❌ Nuk ka auto-backup të ruajtur.');
-                 }}
-                 className="flex flex-col items-center gap-3 p-6 bg-slate-800 rounded-2xl border border-amber-700/40 hover:bg-slate-700 transition-all group"
-               >
-                  <span className="text-amber-400 text-2xl group-hover:scale-110 transition-transform">⚡</span>
-                  <div className="text-center">
-                    <span className="block font-bold text-amber-300">Rikthe nga Auto-Backup</span>
-                    <span className="text-[10px] text-slate-500 uppercase font-bold tracking-widest">
-                      {(() => { try { const b = local.getAutoBackup(); if (!b) return 'Nuk ka backup'; const d = JSON.parse(b); const ts = d.savedAt || d.date || d.timestamp; if (!ts) return 'Nuk ka backup'; const dt = new Date(ts); if (isNaN(dt.getTime())) return 'Nuk ka backup'; return 'Ruajtur: ' + dt.toLocaleString('sq-AL'); } catch { return 'Nuk ka backup'; } })()}
-                    </span>
-                  </div>
-               </button>
-
-
-
-               <button
-                 onClick={() => {
-                   navigator.serviceWorker?.getRegistration().then(reg => reg?.update()).then(() => {
-                     setTimeout(() => window.location.reload(), 500);
-                   }).catch(() => window.location.reload());
-                 }}
-                 className="flex flex-col items-center gap-3 p-6 bg-slate-800 rounded-2xl border border-indigo-700/40 hover:bg-slate-700 transition-all group"
-               >
-                  <span className="text-indigo-400 text-2xl group-hover:scale-110 transition-transform">🔄</span>
-                  <div className="text-center">
-                    <span className="block font-bold text-indigo-300">Përditëso App</span>
-                    <span className="text-[10px] text-slate-500 uppercase font-bold tracking-widest">Merr versionin e ri</span>
-                  </div>
-               </button>
-
-               <button
-                 onClick={async () => {
-                   try {
-                     const regs = await navigator.serviceWorker?.getRegistrations();
-                     if (regs) for (const r of regs) await r.unregister();
-                     const keys = await caches.keys();
-                     for (const k of keys) await caches.delete(k);
-                   } catch {}
-                   window.location.reload();
-                 }}
-                 className="flex flex-col items-center gap-3 p-6 bg-rose-900/30 rounded-2xl border border-rose-700/40 hover:bg-rose-900/50 transition-all group"
-               >
-                  <span className="text-rose-400 text-2xl group-hover:scale-110 transition-transform">🗑️</span>
-                  <div className="text-center">
-                    <span className="block font-bold text-rose-300">Pastro Cache</span>
-                    <span className="text-[10px] text-slate-500 uppercase font-bold tracking-widest">Fshi SW + cache</span>
-                  </div>
-               </button>
-
-               <button
-                 onClick={async () => {
-                   await onForceSyncToCloud();
-                   alert('✅ Të dhënat u dërguan në cloud!');
-                 }}
-                 className="flex flex-col items-center gap-3 p-6 bg-emerald-900/30 rounded-2xl border border-emerald-700/40 hover:bg-emerald-900/50 transition-all group"
-               >
-                  <span className="text-emerald-400 text-2xl group-hover:scale-110 transition-transform">☁️</span>
-                  <div className="text-center">
-                    <span className="block font-bold text-emerald-300">Dërgo në Cloud</span>
-                    <span className="text-[10px] text-slate-500 uppercase font-bold tracking-widest">Sync lokal → cloud</span>
-                  </div>
-               </button>
-
-               <input
-                 type="file"
-                 ref={fileInputRef}
-                 className="hidden"
-                 accept=".json,application/json,text/plain"
-                 onChange={async (e) => {
-                   const file = e.target.files?.[0];
-                   if (!file) return;
-                   setImportStatus('loading');
-                   try {
-                     const ok = await onImport(file);
-                     if (ok) {
-                       setImportStatus('success');
-                     } else {
-                       setImportStatus('error');
-                       setImportError('Skedari i pavlefshëm');
-                     }
-                   } catch (err: any) {
-                     setImportStatus('error');
-                     setImportError(err?.message || 'Gabim i panjohur');
-                   }
-                   // reset input so same file can be re-selected
-                   e.target.value = '';
-                 }}
-               />
-            </div>
-         </div>
-
-         <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
-            <h4 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
-               <Tag size={18} className="text-[#D81B60]" /> Përdorimi Offline
-            </h4>
-            <p className="text-sm text-slate-500 mb-4">
-               Ky aplikacion është i instaluar lokalisht. Mund ta përdorni edhe pa internet. Ikonën do ta gjeni në Desktop ose në listën e aplikacioneve tuaja.
-            </p>
-            <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl">
-               <p className="text-xs text-blue-700 font-medium">
-                  <strong>Këshillë:</strong> Nëse keni shumë artikuj, importojini ato përmes backup-it për të kursyer kohë.
-               </p>
-            </div>
-         </div>
-      </div>
-
-      {/* Template Picker - full width */}
-      <div className="lg:col-span-2 bg-white p-8 rounded-2xl border border-slate-100 shadow-sm space-y-6">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-50">
-          <div className="flex items-center gap-3">
-            <div className="bg-indigo-50 p-2 rounded-lg text-indigo-600"><FileText size={24}/></div>
-            <h3 className="font-black text-slate-800 text-xl">Pamja e Faturës — Stili i Artikujve</h3>
-          </div>
-          <button
-            onClick={() => setShowPreview(true)}
-            className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest transition-all shadow-lg shadow-indigo-600/20 active:scale-95"
-          >
-            <Play size={14} strokeWidth={3}/> Provo
-          </button>
-        </div>
-
-        {/* template cards */}
-        <div>
-          <label className="block text-xs font-black text-slate-400 uppercase tracking-widest mb-4">Zgjidhni Templatein</label>
-          <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-            {TEMPLATES.map(t => {
-              const active = (config.invoiceTemplate || 1) === t.id;
-              return (
-                <button
-                  key={t.id}
-                  onClick={() => onUpdate({ ...config, invoiceTemplate: t.id })}
-                  className={`relative rounded-2xl border-2 p-4 text-left transition-all hover:shadow-md ${active ? 'border-indigo-600 bg-indigo-50 shadow-lg shadow-indigo-600/10' : 'border-slate-100 hover:border-slate-300'}`}
-                >
-                  {active && <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-indigo-600" />}
-                  {/* Mini items preview */}
-                  <div className="mb-3 space-y-0.5 pointer-events-none select-none">
-                    {t.id === 1 && (
-                      <div className="text-[6px]">
-                        <div className="bg-slate-800 text-white px-1 py-0.5 flex justify-between font-black uppercase">
-                          <span>ARTIKULLI</span><span>TOTALI</span>
-                        </div>
-                        {['ARTIKULL A','ARTIKULL B','ARTIKULL C'].map((n,i)=>(
-                          <div key={i} className="flex justify-between px-1 py-0.5 border-b border-slate-100">
-                            <span className="font-black uppercase">{n}</span><span>1,200 L</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {t.id === 2 && (
-                      <div className="text-[5.5px] leading-tight">
-                        <div className="bg-slate-200 px-1 py-0.5 flex justify-between font-black uppercase">
-                          <span>ARTIKULLI</span><span>TOT</span>
-                        </div>
-                        {['ARTIKULL A','ARTIKULL B','ARTIKULL C'].map((n,i)=>(
-                          <div key={i} className="flex justify-between px-1 border-b border-slate-50">
-                            <span className="uppercase">{n}</span><span>1,200 L</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {t.id === 3 && (
-                      <div className="text-[5.5px] leading-tight space-y-0.5">
-                        {['ARTIKULL A','ARTIKULL B','ARTIKULL C'].map((n,i)=>(
-                          <div key={i} className="border-b border-slate-100 pb-0.5">
-                            <div className="font-black uppercase">{n}</div>
-                            <div className="flex justify-between text-slate-500"><span>2 x 600 L</span><span className="font-black">1,200 L</span></div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {t.id === 4 && (
-                      <div className="text-[5.5px] leading-tight">
-                        <div className="bg-slate-800 text-white px-1 py-0.5 flex justify-between font-black uppercase">
-                          <span>ARTIKULLI</span><span>TOTALI</span>
-                        </div>
-                        {['ARTIKULL A','ARTIKULL B','ARTIKULL C'].map((n,i)=>(
-                          <div key={i} className={`flex justify-between px-1 py-0.5 ${i%2===0?'bg-slate-50':''}`}>
-                            <span className="uppercase font-black">{n}</span><span>1,200 L</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {t.id === 5 && (
-                      <div className="text-[5.5px] leading-tight space-y-0.5">
-                        {['ARTIKULL A','ARTIKULL B','ARTIKULL C'].map((n,i)=>(
-                          <div key={i} className="flex justify-between pl-1.5 py-0.5 border-l-2 border-indigo-500">
-                            <span className="font-black uppercase">{n}</span><span className="text-slate-500">1,200 L</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    {t.id === 6 && (
-                      <div className="text-[5.5px] leading-tight">
-                        <div className="bg-[#CB2030] text-white px-1 py-1 font-black text-[6px]">FATURË · NR. 001</div>
-                        <div className="bg-[#8F1521] text-white px-1 py-0.5 text-[4.5px]">Rr. "5 Maji" Tregu Industrial</div>
-                        <div className="bg-black text-white px-1 py-0.5 flex justify-between font-black uppercase mt-0.5">
-                          <span>ARTIKULLI</span><span>SHUMA</span>
-                        </div>
-                        {['ARTIKULL A','ARTIKULL B'].map((n,i)=>(
-                          <div key={i} className="flex justify-between px-1 py-0.5 border-b border-slate-100">
-                            <span className="font-bold">{n}</span><span>1,200 L</span>
-                          </div>
-                        ))}
-                      </div>
+            <section className="st-sec">
+              <div className="st-sec-head"><h2><Layers size={18} strokeWidth={1.7} color="#CB2030" /> Watermark (vulë / logo mbi faturë)</h2></div>
+              <div className="st-drop sm">
+                <div className="st-thumb sm">
+                  {config.watermarkUrl
+                    ? <img src={config.watermarkUrl} alt="Watermark" style={{ opacity: (config.watermarkOpacity ?? 20) / 100 }} />
+                    : <Layers size={30} strokeWidth={1.3} />}
+                </div>
+                <div className="st-drop-side">
+                  <div className="st-drop-btns">
+                    <button type="button" className="pg-btn-line" style={{ height: 44, padding: '0 18px' }} onClick={() => watermarkInputRef.current?.click()}>
+                      <Upload size={16} strokeWidth={1.8} /> Ngarko watermark
+                    </button>
+                    {config.watermarkUrl && (
+                      <button type="button" className="st-btn-del" onClick={() => onUpdate({ ...config, watermarkUrl: undefined })}>
+                        <Trash2 size={14} strokeWidth={1.8} /> Hiqe watermark
+                      </button>
                     )}
                   </div>
-                  <p className={`text-[10px] font-black uppercase tracking-wider ${active ? 'text-indigo-600' : 'text-slate-700'}`}>{t.label}</p>
-                  <p className="text-[9px] text-slate-400 mt-0.5 leading-tight">{t.desc}</p>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Font & Size */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-slate-50">
-          <div className="space-y-2">
-            <label className="block text-xs font-black text-slate-400 uppercase tracking-widest">Fonti i Artikujve</label>
-            <select
-              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none text-sm font-bold focus:border-indigo-500 transition-all"
-              value={config.itemFont || 'Inter, sans-serif'}
-              onChange={e => onUpdate({ ...config, itemFont: e.target.value })}
-            >
-              {FONTS.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
-            </select>
-          </div>
-          <div className="space-y-2">
-            <label className="block text-xs font-black text-slate-400 uppercase tracking-widest">
-              Madhësia e Shkronjave — Artikujt: <span className="text-indigo-600">{config.itemFontSize || 10}pt</span>
-            </label>
-            <input
-              type="range" min={7} max={16} step={0.5}
-              value={config.itemFontSize || 10}
-              onChange={e => onUpdate({ ...config, itemFontSize: parseFloat(e.target.value) })}
-              className="w-full accent-indigo-600"
-            />
-            <div className="flex justify-between text-[9px] text-slate-400 font-bold">
-              <span>7pt (Shumë i vogël)</span><span>16pt (Shumë i madh)</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Watermark */}
-        <div className="pt-6 border-t border-slate-100 space-y-5">
-          <div className="flex items-center gap-3">
-            <div className="bg-violet-50 p-2 rounded-lg text-violet-600"><Layers size={18}/></div>
-            <h4 className="font-black text-slate-700 text-sm uppercase tracking-widest">Watermark (Vulë / Logo mbi Faturë)</h4>
-          </div>
-
-          <div className="flex items-center gap-6 p-5 bg-slate-50 border border-dashed border-slate-200 rounded-2xl">
-            <div className="w-20 h-20 bg-white rounded-xl border border-slate-100 flex items-center justify-center overflow-hidden shrink-0">
-              {config.watermarkUrl
-                ? <img src={config.watermarkUrl} alt="Watermark" className="w-full h-full object-contain p-2" style={{ opacity: (config.watermarkOpacity ?? 20) / 100 }} />
-                : <Layers size={28} className="text-slate-200" />
-              }
-            </div>
-            <div className="space-y-2">
-              <button onClick={() => watermarkInputRef.current?.click()}
-                className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold hover:bg-slate-50 transition-all shadow-sm">
-                <Upload size={14}/> Ngarko Watermark
-              </button>
+                  <input ref={watermarkInputRef} type="file" accept="image/*" className="hidden" onChange={handleWatermarkUpload} />
+                  <span className="st-hint">Rekomandohet PNG me sfond transparent.</span>
+                </div>
+              </div>
               {config.watermarkUrl && (
-                <button onClick={() => onUpdate({ ...config, watermarkUrl: undefined })}
-                  className="flex items-center gap-2 px-4 py-2 text-rose-500 hover:text-rose-600 text-[10px] font-bold uppercase">
-                  <Trash2 size={12}/> Hiqe Watermark
-                </button>
+                <div className="st-two">
+                  <label className="st-field st-range">
+                    <span className="cp-label">MADHËSIA: <span className="st-range-val">{config.watermarkSize ?? 60}%</span></span>
+                    <input type="range" min={10} max={100} step={5} value={config.watermarkSize ?? 60} onChange={e => onUpdate({ ...config, watermarkSize: parseInt(e.target.value) })} />
+                    <span className="st-range-ends"><span>10% (e vogël)</span><span>100% (e madhe)</span></span>
+                  </label>
+                  <label className="st-field st-range">
+                    <span className="cp-label">OPACITY: <span className="st-range-val">{config.watermarkOpacity ?? 20}%</span></span>
+                    <input type="range" min={5} max={80} step={5} value={config.watermarkOpacity ?? 20} onChange={e => onUpdate({ ...config, watermarkOpacity: parseInt(e.target.value) })} />
+                    <span className="st-range-ends"><span>5% (shumë transparente)</span><span>80% (e dukshme)</span></span>
+                  </label>
+                </div>
               )}
-              <input ref={watermarkInputRef} type="file" accept="image/*" className="hidden" onChange={handleWatermarkUpload} />
-              <p className="text-[10px] text-slate-400">Rekomandohet PNG me sfond transparent.</p>
-            </div>
-          </div>
+            </section>
 
-          {config.watermarkUrl && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                  Madhësia: <span className="text-violet-600">{config.watermarkSize ?? 60}%</span>
+            <section className="st-sec">
+              <div className="st-sec-head"><h2><Printer size={18} strokeWidth={1.7} /> Printeri termal (80mm)</h2></div>
+              <div className="st-two">
+                <label className="st-field st-range">
+                  <span className="cp-label">GJERËSIA E LETRËS: <span className="st-range-val">{config.thermalWidth ?? 80}MM</span></span>
+                  <input type="range" min={58} max={112} step={2} value={config.thermalWidth ?? 80} onChange={e => onUpdate({ ...config, thermalWidth: parseInt(e.target.value) })} />
+                  <span className="st-range-ends"><span>58mm</span><span>80mm (standard)</span><span>112mm</span></span>
                 </label>
-                <input type="range" min={10} max={100} step={5}
-                  value={config.watermarkSize ?? 60}
-                  onChange={e => onUpdate({ ...config, watermarkSize: parseInt(e.target.value) })}
-                  className="w-full accent-violet-600"
-                />
-                <div className="flex justify-between text-[9px] text-slate-400 font-bold">
-                  <span>10% (E vogël)</span><span>100% (E madhe)</span>
+                <div className="st-info">
+                  <div className="t">GJERËSITË E ZAKONSHME</div>
+                  <div><b>58mm</b> <span>— printer i vogël portativ</span></div>
+                  <div><b>80mm</b> <span>— POS standard (i parazgjedhur)</span></div>
+                  <div><b>112mm</b> <span>— printer industrial</span></div>
                 </div>
               </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                  Opacity: <span className="text-violet-600">{config.watermarkOpacity ?? 20}%</span>
-                </label>
-                <input type="range" min={5} max={80} step={5}
-                  value={config.watermarkOpacity ?? 20}
-                  onChange={e => onUpdate({ ...config, watermarkOpacity: parseInt(e.target.value) })}
-                  className="w-full accent-violet-600"
-                />
-                <div className="flex justify-between text-[9px] text-slate-400 font-bold">
-                  <span>5% (Shumë transparente)</span><span>80% (E dukshme)</span>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
+            </section>
 
-        {/* Formati i Printerit Termal */}
-        <div className="pt-6 border-t border-slate-100 space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="bg-slate-100 p-2 rounded-lg text-slate-600"><Printer size={18}/></div>
-            <h4 className="font-black text-slate-700 text-sm uppercase tracking-widest">Printeri Termal (80mm)</h4>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                Gjerësia e Letrës: <span className="text-slate-700">{config.thermalWidth ?? 80}mm</span>
-              </label>
-              <input type="range" min={58} max={112} step={2}
-                value={config.thermalWidth ?? 80}
-                onChange={e => onUpdate({ ...config, thermalWidth: parseInt(e.target.value) })}
-                className="w-full accent-slate-700"
-              />
-              <div className="flex justify-between text-[9px] text-slate-400 font-bold">
-                <span>58mm</span><span>80mm (Standard)</span><span>112mm</span>
+            <section className="st-sec">
+              <div className="st-sec-head"><h2><FileText size={18} strokeWidth={1.7} /> Tekstet e faturës</h2></div>
+              <div className="st-texts">
+                {([
+                  ['labelFature',      'Titulli (FATURË)',       'FATURË'],
+                  ['labelKlienti',     'Klienti',                'KLIENTI'],
+                  ['labelArtikulli',   'Kolona: Artikulli',      'ARTIKULLI'],
+                  ['labelSasia',       'Kolona: Sasia',          'SASIA'],
+                  ['labelCmimi',       'Kolona: Çmimi',          'ÇMIMI'],
+                  ['labelTotali',      'Kolona: Totali',         'TOTALI'],
+                  ['labelNentotali',   'Nëntotali',              'NËNTOTALI'],
+                  ['labelGjendja',     'Gjendja',                'GJENDJA'],
+                  ['labelPaguar',      'Paguar',                 'PAGUAR'],
+                  ['labelDetyrimi',    'Detyrimi',               'DETYRIMI'],
+                  ['labelTeprica',     'Teprica',                'TEPRICA'],
+                  ['labelFaleminderit','Teksti i fundit',        'FALEMINDERIT QË NA BESUAT!'],
+                ] as [keyof typeof config, string, string][]).map(([key, label, placeholder]) => (
+                  <label key={key} className="st-field">
+                    <span className="cp-label">{label.toUpperCase()}</span>
+                    <input
+                      className="st-input strong"
+                      placeholder={placeholder}
+                      value={(config[key] as string) ?? ''}
+                      onChange={e => onUpdate({ ...config, [key]: e.target.value || undefined })}
+                    />
+                  </label>
+                ))}
               </div>
-            </div>
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs text-slate-500 leading-relaxed">
-              <p className="font-black text-slate-700 mb-1">Gjerësia e zakonshme:</p>
-              <p>• <strong>58mm</strong> — Printer i vogël portativ</p>
-              <p>• <strong>80mm</strong> — POS standard (i parazgjedhur)</p>
-              <p>• <strong>112mm</strong> — Printer industrial</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Tekstet e Editueshmë */}
-        <div className="pt-6 border-t border-slate-100 space-y-5">
-          <div className="flex items-center gap-3">
-            <div className="bg-emerald-50 p-2 rounded-lg text-emerald-600"><FileText size={18}/></div>
-            <h4 className="font-black text-slate-700 text-sm uppercase tracking-widest">Tekstet e Faturës</h4>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {([
-              ['labelFature',      'Titulli (FATURË)',       'FATURË'],
-              ['labelKlienti',     'Klienti',                'KLIENTI'],
-              ['labelArtikulli',   'Kolona: Artikulli',      'ARTIKULLI'],
-              ['labelSasia',       'Kolona: Sasia',          'SASIA'],
-              ['labelCmimi',       'Kolona: Çmimi',          'ÇMIMI'],
-              ['labelTotali',      'Kolona: Totali',         'TOTALI'],
-              ['labelNentotali',   'Nëntotali',              'NËNTOTALI'],
-              ['labelGjendja',     'Gjendja',                'GJENDJA'],
-              ['labelPaguar',      'Paguar',                 'PAGUAR'],
-              ['labelDetyrimi',    'Detyrimi',               'DETYRIMI'],
-              ['labelTeprica',     'Teprica',                'TEPRICA'],
-              ['labelFaleminderit','Teksti i fundit',        'FALEMINDERIT QË NA BESUAT!'],
-            ] as [keyof typeof config, string, string][]).map(([key, label, placeholder]) => (
-              <div key={key} className="space-y-1">
-                <label className="block text-[9px] font-black text-slate-400 uppercase tracking-widest">{label}</label>
-                <input
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg outline-none text-xs font-bold focus:border-emerald-400 transition-all"
-                  placeholder={placeholder}
-                  value={(config[key] as string) ?? ''}
-                  onChange={e => onUpdate({ ...config, [key]: e.target.value || undefined })}
-                />
-              </div>
-            ))}
-          </div>
-          <p className="text-[10px] text-slate-400">Lëreni bosh për të përdorur vlerën e parazgjedhur.</p>
-        </div>
+              <p className="st-hint" style={{ margin: 0 }}>Lëreni bosh për të përdorur vlerën e parazgjedhur.</p>
+            </section>
+          </>
+        )}
       </div>
     </div>
 

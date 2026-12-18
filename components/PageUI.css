@@ -1,0 +1,107 @@
+/* Pjesë të përbashkëta për Flethyrje, Arka dhe Cilësime.
+   Variablat dhe baza (.pg-wrap) vijnë nga ClientProfile.css; këtu shtohen vetëm klasat e faqeve dhe shiriti i sipërm. */
+
+.pg-wrap { background: transparent; display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.pg-title { margin: 0; font-family: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif; font-weight: 700; font-size: 32px; line-height: 38px; letter-spacing: -0.015em; color: #1C1A1A; }
+.pg-sub { margin: 3px 0 0; font-size: 15px; line-height: 22px; color: #6E6764; }
+
+/* ── Kutia me select / data / muaj ── */
+.pg-select {
+  height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+  border: 1px solid var(--cp-line); background: var(--cp-paper); transition: border-color .15s;
+}
+.pg-select:hover { border-color: var(--cp-line-hover); }
+.pg-select:focus-within { border-color: var(--cp-ink); }
+.pg-select > svg { flex: none; color: var(--cp-muted); }
+.pg-select select, .pg-select input[type="date"] {
+  height: 40px; border: 0; outline: 0; background: transparent; cursor: pointer;
+  font-size: 14px; font-weight: 600; letter-spacing: 0.04em; color: var(--cp-ink);
+}
+.pg-select select.caps { font-size: 13px; letter-spacing: 0.08em; }
+
+/* MonthPicker brenda kutisë (stilet e brendshme janë Tailwind, ndaj mbishkruhen këtu) */
+.pg-month > div > button { height: 40px; gap: 6px; font-size: 14px; font-weight: 600; letter-spacing: 0.04em; color: var(--cp-ink); }
+.pg-month > div > button:hover { color: var(--cp-red); }
+.pg-month > div > button input { width: 3.6rem; font-size: 14px; font-weight: 600; letter-spacing: 0.04em; }
+.pg-month > div > div {
+  width: 232px; padding: 8px; border: 1px solid var(--cp-ink); border-radius: 0; box-shadow: none; z-index: 60;
+}
+.pg-month > div > div button { border-radius: 0; padding: 8px 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; }
+.pg-month > div > div button:hover { background: var(--cp-stone); color: var(--cp-ink); }
+.pg-month > div > div button.bg-indigo-600 { background: var(--cp-ink); color: #fff; }
+
+/* ── Etiketa katrore ── */
+.pg-chip {
+  display: inline-block; padding: 0 10px; border: 1px solid var(--cp-line); background: var(--cp-paper);
+  font-size: 12px; line-height: 22px; font-weight: 600; letter-spacing: 0.1em; text-align: center; white-space: nowrap;
+}
+.pg-chip.green { border-color: var(--cp-green-line); background: var(--cp-green-bg); color: var(--cp-green); }
+.pg-chip.blue  { border-color: #B8C6E3; background: #E8EEF9; color: #1F4FA3; }
+.pg-chip.red   { border-color: #F0B8B1; background: #FBE9E7; color: var(--cp-neg); }
+.pg-chip.amber { border-color: var(--cp-amber-line); background: #FBF6EA; color: var(--cp-amber); }
+
+.pg-ib {
+  width: 40px; height: 40px; padding: 0; border: 0; background: transparent; color: var(--cp-muted);
+  display: inline-grid; place-items: center; vertical-align: middle;
+}
+.pg-ib:hover { background: var(--cp-stone); }
+.pg-ib.green { color: var(--cp-green); }
+.pg-ib.ink { color: var(--cp-ink); }
+.pg-ib.del:hover { color: var(--cp-red); }
+
+.pg-btn-ink {
+  height: 44px; padding: 0 20px; border: 0; background: var(--cp-ink); color: #fff;
+  display: flex; align-items: center; gap: 10px; white-space: nowrap;
+  font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.pg-btn-ink:hover { filter: brightness(.88); }
+.pg-btn-red { background: var(--cp-red); }
+.pg-btn-line {
+  height: 40px; padding: 0 14px; border: 1px solid var(--cp-ink); background: var(--cp-paper); color: var(--cp-ink);
+  display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.pg-btn-line:hover { background: var(--cp-stone); }
+
+.pg-link { padding: 0; border: 0; background: transparent; font-weight: 600; color: var(--cp-ink); text-decoration: underline; text-decoration-color: var(--cp-line); text-underline-offset: 3px; }
+.pg-link:hover { color: var(--cp-red); text-decoration-color: var(--cp-red); }
+
+/* ── Shiriti i sipërm (header i App, vetëm për Flethyrje / Arka / Cilësime) ── */
+.pgh { border-bottom: 1px solid #D9D2CA; }
+.pgh-back {
+  height: 44px; padding: 0 16px 0 12px; border: 1px solid #fff; border-radius: 2px; background: transparent; color: #fff;
+  display: flex; align-items: center; gap: 8px; cursor: pointer;
+  font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.pgh-right { display: none; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.pgh-auto {
+  height: 40px; padding: 0 10px; border: 0; border-radius: 2px; background: transparent; cursor: pointer;
+  display: flex; align-items: center; gap: 8px; color: #6E6764;
+  font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+}
+.pgh-auto:hover { background: #ECE7E0; }
+.pgh-auto .dot { width: 7px; height: 7px; border-radius: 50%; background: #A39C97; }
+.pgh-auto.on .dot { background: #1F6B45; }
+.pgh-saved {
+  padding: 0 10px; border: 1px solid #A9CBB8; background: #F4F9F6; color: #1F6B45;
+  font-size: 12px; line-height: 24px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;
+}
+.pgh-saved.saving { border-color: #D9D2CA; background: #fff; color: #6E6764; }
+.pgh-btn {
+  height: 40px; padding: 0 14px; border: 1px solid #D9D2CA; border-radius: 2px; background: #fff; color: #1C1A1A; cursor: pointer;
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+}
+.pgh-btn:hover { background: #ECE7E0; }
+.pgh-user { display: flex; flex-direction: column; align-items: flex-end; padding-left: 16px; border-left: 1px solid #D9D2CA; }
+.pgh-user small { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.12em; color: #6E6764; text-transform: uppercase; }
+.pgh-user span { font-size: 14px; line-height: 20px; font-weight: 600; color: #1C1A1A; }
+.pgh-logout { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 2px; background: transparent; color: #6E6764; display: grid; place-items: center; cursor: pointer; }
+.pgh-logout:hover { background: #ECE7E0; color: #CB2030; }
+.pgh button:focus-visible { outline: 2px solid #1C1A1A; outline-offset: 2px; }
+
+@media (min-width: 1024px) {
+  .pgh-right { display: flex; }
+  .pgh-back { border-color: #1C1A1A; background: #fff; color: #1C1A1A; }
+  .pgh-back:hover { background: #ECE7E0; }
+}
