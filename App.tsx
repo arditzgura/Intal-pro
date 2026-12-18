@@ -505,7 +505,13 @@ const App: React.FC = () => {
   // ─── Helpers navigimi ──────────────────────────────────────────────────────
   const handleNavigate = (view: View) => {
     if (view === 'new-invoice') {
-      openInvoiceTab();
+      if (invoiceTabs.length === 0) { openInvoiceTab(); return; }
+      if (!invoiceTabs.some(t => t.id === activeTabId)) setActiveTabId(invoiceTabs[0].id);
+      if (currentView !== 'new-invoice') {
+        setViewHistory(p => [...p, 'new-invoice']);
+        setCurrentView('new-invoice');
+      }
+      setIsMobileMenuOpen(false);
       return;
     }
     if (view !== currentView) { setViewHistory(p => [...p, view]); setCurrentView(view); }
