@@ -70,3 +70,6 @@
 .it-actions { white-space: nowrap; }
 .it-muted-row { opacity: .7; }
 .it-report-tabs { align-self: flex-start; }
+
+.pg-wrap .it-btn-line.on { background: var(--cp-ink); color: #fff; }
+.pg-wrap .it-btn-line.on:hover { filter: brightness(.88); background: var(--cp-ink); }

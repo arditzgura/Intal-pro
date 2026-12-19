@@ -3,6 +3,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Client, Item, PreferentialPrice, Invoice } from '../types';
 import ConfirmDialog from './ConfirmDialog';
 import { normalize } from '../utils/storage';
+import { downloadXls } from '../utils/exportXls';
 import { Plus, Search, Trash2, Edit2, X, UserCircle2, MapPin, Filter, Check, Wallet, BarChart3, FileText, Download } from 'lucide-react';
 import './ClientProfile.css';
 import './PageUI.css';
@@ -204,79 +205,35 @@ const ClientManager: React.FC<Props> = ({ clients, items, invoices, onAdd, onUpd
 
   const anyColChecked = Object.values(reportCols).some(Boolean);
 
-  const generatePDF = () => {
+  const generateExcel = () => {
     const cols = [
       { key: 'klienti',  label: 'Klienti' },
       { key: 'qyteti',   label: 'Qyteti' },
-      { key: 'fitimi',   label: 'Fitimi' },
-      { key: 'totali',   label: 'Totali Blerjeve' },
-      { key: 'detyrimi', label: 'Detyrimi' },
+      { key: 'fitimi',   label: 'Fitimi (Lek)' },
+      { key: 'totali',   label: 'Totali Blerjeve (Lek)' },
+      { key: 'detyrimi', label: 'Detyrimi (Lek)' },
     ].filter(c => reportCols[c.key]);
-
     const totFitimi = sortedAndFilteredClients.reduce((s, c) => s + (clientFinancials[c.id]?.profit || 0), 0);
     const totSpent  = sortedAndFilteredClients.reduce((s, c) => s + (clientFinancials[c.id]?.spent  || 0), 0);
     const totDebt   = sortedAndFilteredClients.reduce((s, c) => s + (clientFinancials[c.id]?.debt   || 0), 0);
-
-    const filterDesc = [
-      cityFilter !== 'all' ? `Qyteti: ${cityFilter}` : '',
-      debtFilter === 'with_debt' ? 'Me detyrim' : debtFilter === 'no_debt' ? 'Pa detyrim' : '',
-      search.trim() ? `Kërkim: "${search.trim()}"` : '',
-    ].filter(Boolean).join(' · ');
-
     const rows = sortedAndFilteredClients.map(c => {
       const fin = clientFinancials[c.id];
       return cols.map(col => {
-        if (col.key === 'klienti') return `<td>${c.name}</td>`;
-        if (col.key === 'qyteti') return `<td>${c.city || '—'}</td>`;
-        if (col.key === 'fitimi') return `<td class="num green">+${Math.round(fin.profit).toLocaleString()} L</td>`;
-        if (col.key === 'totali') return `<td class="num">${Math.round(fin.spent).toLocaleString()} L</td>`;
-        if (col.key === 'detyrimi') return `<td class="num ${fin.debt > 0 ? 'red' : ''}">${Math.round(fin.debt).toLocaleString()} L</td>`;
-        return '<td>—</td>';
-      }).join('');
+        if (col.key === 'klienti') return c.name;
+        if (col.key === 'qyteti') return c.city || '—';
+        if (col.key === 'fitimi') return Math.round(fin?.profit || 0);
+        if (col.key === 'totali') return Math.round(fin?.spent || 0);
+        return Math.round(fin?.debt || 0);
+      });
     });
-
     const totalRow = cols.map(col => {
-      if (col.key === 'klienti') return `<td><strong>TOTALI · ${sortedAndFilteredClients.length} klientë</strong></td>`;
-      if (col.key === 'qyteti') return '<td>—</td>';
-      if (col.key === 'fitimi') return `<td class="num green"><strong>+${Math.round(totFitimi).toLocaleString()} L</strong></td>`;
-      if (col.key === 'totali') return `<td class="num"><strong>${Math.round(totSpent).toLocaleString()} L</strong></td>`;
-      if (col.key === 'detyrimi') return `<td class="num red"><strong>${Math.round(totDebt).toLocaleString()} L</strong></td>`;
-      return '<td>—</td>';
-    }).join('');
-
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Raport Klientësh</title>
-<style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:Arial,sans-serif;font-size:11px;color:#1e293b;padding:24px}
-  h1{font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
-  .sub{font-size:9px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.15em;margin-bottom:16px}
-  table{width:100%;border-collapse:collapse;margin-top:8px}
-  th{background:#1e293b;color:#fff;padding:8px 12px;text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:.12em;font-weight:900}
-  td{padding:7px 12px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
-  tr:last-child td{border-bottom:none}
-  tr.total-row td{background:#f8fafc;border-top:2px solid #e2e8f0;font-size:10px}
-  .num{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-  th.num{text-align:right}
-  .green{color:#16a34a}
-  .red{color:#dc2626}
-  .footer{margin-top:16px;font-size:8px;color:#94a3b8;text-align:right}
-  @media print{body{padding:12px}@page{margin:1cm;size:A4}}
-</style></head><body>
-<h1>Raport Klientësh</h1>
-<div class="sub">${new Date().toLocaleDateString('sq-AL', {day:'2-digit',month:'long',year:'numeric'})}${filterDesc ? ' · ' + filterDesc : ''}</div>
-<table>
-  <thead><tr>${cols.map(c => `<th class="${['fitimi','totali','detyrimi'].includes(c.key)?'num':''}">${c.label}</th>`).join('')}</tr></thead>
-  <tbody>
-    ${rows.map(r => `<tr>${r}</tr>`).join('')}
-    <tr class="total-row">${totalRow}</tr>
-  </tbody>
-</table>
-<div class="footer">INTAL · Gjeneruar automatikisht</div>
-<script>window.onload=()=>{window.print();}</script>
-</body></html>`;
-
-    const w = window.open('', '_blank');
-    if (w) { w.document.write(html); w.document.close(); }
+      if (col.key === 'klienti') return `TOTALI · ${sortedAndFilteredClients.length} klientë`;
+      if (col.key === 'qyteti') return '';
+      if (col.key === 'fitimi') return Math.round(totFitimi);
+      if (col.key === 'totali') return Math.round(totSpent);
+      return Math.round(totDebt);
+    });
+    downloadXls('klientet', cols.map(c => c.label), rows, totalRow);
   };
 
   const sortableTh = (label: string, col: SortOption, align: 'l' | 'r' = 'r') => {
@@ -298,6 +255,8 @@ const ClientManager: React.FC<Props> = ({ clients, items, invoices, onAdd, onUpd
       </th>
     );
   };
+
+  const allColsChecked = Object.values(reportCols).every(Boolean);
 
   const reportColOptions = [
     ['klienti', 'Klienti'], ['qyteti', 'Qyteti'], ['fitimi', 'Fitimi'], ['totali', 'Totali'], ['detyrimi', 'Detyrimi'],
@@ -343,7 +302,7 @@ const ClientManager: React.FC<Props> = ({ clients, items, invoices, onAdd, onUpd
           </select>
         </label>
         <button type="button" className={`cm-btn-line${anyColChecked ? ' on' : ''}`}
-          onClick={() => { if (anyColChecked) { generatePDF(); } else { setShowReportPanel(p => !p); } }}>
+          onClick={() => { if (anyColChecked) { generateExcel(); } else { setShowReportPanel(p => !p); } }}>
           {anyColChecked ? <><Download size={16} strokeWidth={1.8}/> GJENERO</> : <><FileText size={16} strokeWidth={1.8}/> RAPORT</>}
         </button>
         <button type="button" className="cm-add" onClick={() => setIsAdding(true)}>
@@ -355,6 +314,11 @@ const ClientManager: React.FC<Props> = ({ clients, items, invoices, onAdd, onUpd
         {showReportPanel && (
           <div className="cm-report-pick" role="group" aria-label="Kolonat e raportit">
             <span className="cp-label">KOLONAT E RAPORTIT</span>
+            <button type="button" className={`cm-check${allColsChecked ? ' on' : ''}`} aria-pressed={allColsChecked}
+              onClick={() => setReportCols(Object.fromEntries(reportColOptions.map(([k]) => [k, !allColsChecked])))}>
+              <span className="box">{allColsChecked && <Check size={11} strokeWidth={3}/>}</span>
+              TË GJITHA
+            </button>
             {reportColOptions.map(([key, lbl]) => (
               <button key={key} type="button" className={`cm-check${reportCols[key] ? ' on' : ''}`} aria-pressed={reportCols[key]}
                 onClick={() => setReportCols(p => ({ ...p, [key]: !p[key] }))}>
