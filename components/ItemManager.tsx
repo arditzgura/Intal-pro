@@ -4,7 +4,8 @@ import { Item, Client, Invoice, StockEntry } from '../types';
 import ConfirmDialog from './ConfirmDialog';
 import MonthPicker from './MonthPicker';
 import { normalize } from '../utils/storage';
-import { Plus, Search, Trash2, Edit2, X, Box, UserCircle2, Calendar, AlertTriangle, Truck, BarChart2, ArrowUp, ArrowDown } from 'lucide-react';
+import { downloadXls } from '../utils/exportXls';
+import { Plus, Search, Trash2, Edit2, X, Box, UserCircle2, Calendar, AlertTriangle, Truck, BarChart2, ArrowUp, ArrowDown, Check, Download, FileText } from 'lucide-react';
 import './ClientProfile.css';
 import './PageUI.css';
 import './ItemManager.css';
@@ -63,6 +64,8 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
   const [selectedClientForPref, setSelectedClientForPref] = useState<Client | null>(null);
   const [prefPrice, setPrefPrice] = useState<number | ''>('');
   const [showReport, setShowReport] = useState(false);
+  const [showReportPanel, setShowReportPanel] = useState(false);
+  const [reportCols, setReportCols] = useState<Record<string, boolean>>({ artikulli: false, cmimi: false, gjendja: false, shitjet: false, totali: false, fitimi: false });
   const [reportTab, setReportTab] = useState<'artikuj' | 'furnitoret'>('artikuj');
 
   // Furnitorët e disponueshëm (nga fletëhyrjet)
@@ -287,30 +290,38 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
     sortedAndFilteredItems.reduce((s, i) => s + (itemStats.revenueStats[i.id] || 0), 0),
   [sortedAndFilteredItems, itemStats]);
 
+  const reportColOptions = [
+    ['artikulli', 'Artikulli'], ['cmimi', 'Çmimi standard'], ['gjendja', 'Gjendja'], ['shitjet', 'Shitjet'], ['totali', 'Totali shitjeve'], ['fitimi', 'Fitimi'],
+  ] as const;
+  const anyColChecked = Object.values(reportCols).some(Boolean);
+  const allColsChecked = Object.values(reportCols).every(Boolean);
+
   const exportExcel = () => {
-    const esc = (v: string | number) => String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    const headers = ['Artikulli', 'Çmimi Standard (Lek)', 'Gjendja Stokut', 'Shitjet Totale (njësi)', 'Fitimi (Lek)'];
-    const rows = sortedAndFilteredItems.map(item => [
-      item.name,
-      item.price,
-      itemStats.stockBalances[item.id] ?? 0,
-      itemStats.salesStats[item.id] ?? 0,
-      Math.round(itemStats.profitStats[item.id] ?? 0),
-    ]);
-    const thStyle = 'background:#D81B60;color:white;font-weight:bold;border:1px solid #ccc;padding:6px 10px;';
-    const tdStyle = 'border:1px solid #ccc;padding:5px 10px;';
-    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-<head><meta charset="utf-8"/></head><body>
-<table><thead><tr>${headers.map(h=>`<th style="${thStyle}">${esc(h)}</th>`).join('')}</tr></thead>
-<tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td style="${tdStyle}"${i>0?' x:num=""':''} >${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody>
-</table></body></html>`;
-    const blob = new Blob(['﻿' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `artikujt_${new Date().toLocaleDateString('en-CA')}.xls`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    const cols = [
+      { key: 'artikulli', label: 'Artikulli' },
+      { key: 'cmimi',     label: 'Çmimi Standard (Lek)' },
+      { key: 'gjendja',   label: 'Gjendja Stokut' },
+      { key: 'shitjet',   label: 'Shitjet (njësi)' },
+      { key: 'totali',    label: 'Totali Shitjeve (Lek)' },
+      { key: 'fitimi',    label: 'Fitimi (Lek)' },
+    ].filter(c => reportCols[c.key]);
+    const sum = (m: Record<string, number>) => sortedAndFilteredItems.reduce((t, i) => t + (m[i.id] || 0), 0);
+    const rows = sortedAndFilteredItems.map(item => cols.map(col => {
+      if (col.key === 'artikulli') return item.name;
+      if (col.key === 'cmimi') return item.price;
+      if (col.key === 'gjendja') return itemStats.stockBalances[item.id] ?? 0;
+      if (col.key === 'shitjet') return itemStats.salesStats[item.id] ?? 0;
+      if (col.key === 'totali') return Math.round(itemStats.revenueStats[item.id] || 0);
+      return Math.round(itemStats.profitStats[item.id] || 0);
+    }));
+    const totalRow = cols.map(col => {
+      if (col.key === 'artikulli') return `TOTALI · ${sortedAndFilteredItems.length} artikuj`;
+      if (col.key === 'shitjet') return sum(itemStats.salesStats);
+      if (col.key === 'totali') return Math.round(sum(itemStats.revenueStats));
+      if (col.key === 'fitimi') return Math.round(sum(itemStats.profitStats));
+      return '';
+    });
+    downloadXls('artikujt', cols.map(c => c.label), rows, totalRow);
   };
 
   const filteredClients = useMemo(() => {
@@ -390,9 +401,14 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
             <Search size={16} strokeWidth={1.8} color="#6E6764"/>
             <input type="search" aria-label="Kërko artikullin" placeholder="Kërko artikullin..." value={search} onChange={e => setSearch(e.target.value)}/>
           </label>
-          <button type="button" className="it-btn-line" onClick={() => setShowReport(r => !r)}>
-            {showReport ? <><X size={16} strokeWidth={1.8}/> ARTIKUJT</> : <><BarChart2 size={16} strokeWidth={1.8}/> RAPORT</>}
-          </button>
+          {showReport ? (
+            <button type="button" className="it-btn-line" onClick={() => setShowReport(false)}><X size={16} strokeWidth={1.8}/> ARTIKUJT</button>
+          ) : (
+            <button type="button" className={`it-btn-line${anyColChecked ? ' on' : ''}`}
+              onClick={() => { if (anyColChecked) { exportExcel(); } else { setShowReportPanel(p => !p); } }}>
+              {anyColChecked ? <><Download size={16} strokeWidth={1.8}/> EKSPORTO</> : <><FileText size={16} strokeWidth={1.8}/> RAPORT</>}
+            </button>
+          )}
           {!showReport && (
             <button type="button" className="it-add" onClick={() => setIsAdding(true)}><Plus size={16} strokeWidth={1.8}/> SHTO ARTIKULL</button>
           )}
@@ -400,6 +416,30 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
       </section>
 
       {!showReport && <section className="cp-panel" aria-label="Lista e artikujve">
+        {showReportPanel && (
+          <div className="cm-report-pick" role="group" aria-label="Kolonat e raportit">
+            <span className="cp-label">KOLONAT E EKSPORTIT</span>
+            <button type="button" className={`cm-check${allColsChecked ? ' on' : ''}`} aria-pressed={allColsChecked}
+              onClick={() => setReportCols(Object.fromEntries(reportColOptions.map(([k]) => [k, !allColsChecked])))}>
+              <span className="box">{allColsChecked && <Check size={11} strokeWidth={3}/>}</span>
+              TË GJITHA
+            </button>
+            {reportColOptions.map(([key, lbl]) => (
+              <button key={key} type="button" className={`cm-check${reportCols[key] ? ' on' : ''}`} aria-pressed={reportCols[key]}
+                onClick={() => setReportCols(p => ({ ...p, [key]: !p[key] }))}>
+                <span className="box">{reportCols[key] && <Check size={11} strokeWidth={3}/>}</span>
+                {lbl.toUpperCase()}
+              </button>
+            ))}
+            <button type="button" className="it-btn-line" onClick={() => { setShowReportPanel(false); setShowReport(true); }}>
+              <BarChart2 size={16} strokeWidth={1.8}/> ANALIZA
+            </button>
+            <button type="button" className="pg-ib cm-close" aria-label="Mbyll raportin"
+              onClick={() => { setShowReportPanel(false); setReportCols({ artikulli: false, cmimi: false, gjendja: false, shitjet: false, totali: false, fitimi: false }); }}>
+              <X size={16}/>
+            </button>
+          </div>
+        )}
         <div className="it-total-bar">
           <span className="a">TOTALI · {sortedAndFilteredItems.length} ARTIKUJ</span>
           <span className="it-total-stats">
