@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Plus, X, Pencil, Trash2, Calendar, Briefcase, Package, Calculator } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Plus, X, Pencil, Trash2, Calendar, Briefcase, Package, Calculator, ChevronDown, ChevronUp } from 'lucide-react';
 import './ClientProfile.css';
 import './PageUI.css';
 import './Arka.css';
@@ -30,6 +30,15 @@ export default function Operative({ invoices, items, stockEntries, entries, onCh
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({ description: '', amount: '', date: todayStr(), note: '', method: 'dore' as 'banke' | 'dore' });
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [openList, setOpenList] = useState(true);
+  const [openItems, setOpenItems] = useState(true);
+  const [showSuggest, setShowSuggest] = useState(false);
+  const descRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const h = (e: MouseEvent) => { if (descRef.current && !descRef.current.contains(e.target as Node)) setShowSuggest(false); };
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
+  }, []);
 
   const inPeriod = (d: string) => {
     const day = d.slice(0, 10);
@@ -105,7 +114,12 @@ export default function Operative({ invoices, items, stockEntries, entries, onCh
     closeForm();
   };
 
-  const suggestions = useMemo(() => Array.from(new Set(entries.map(e => e.description))).sort(), [entries]);
+  const suggestions = useMemo(() => Array.from(new Set(entries.map(e => e.description.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b)), [entries]);
+  const filteredSuggestions = useMemo(() => {
+    const q = normalize(form.description.trim());
+    const list = q ? suggestions.filter(x => normalize(x).includes(q)) : suggestions;
+    return list.filter(x => normalize(x) !== q);
+  }, [suggestions, form.description]);
   const periodLabel = mode === 'all' ? 'GJITHË KOHËS' : mode === 'year' ? `VITI ${year}` : month.split('-').reverse().join('/');
 
   return (
@@ -162,12 +176,21 @@ export default function Operative({ invoices, items, stockEntries, entries, onCh
             </div>
           </div>
           <div className="cp-form-body">
-            <label className="cp-field">
+            <div className="cp-field">
               <span className="lab">EMËRTIMI</span>
-              <input type="text" className="cp-input" list="op-suggest" placeholder="p.sh. Qira, Taksa, Rrogë, Energji..." value={form.description}
-                onChange={e => setForm(f => ({ ...f, description: e.target.value }))} required />
-              <datalist id="op-suggest">{suggestions.map(s => <option key={s} value={s}/>)}</datalist>
-            </label>
+              <div ref={descRef} style={{ position: 'relative' }}>
+                <input type="text" className="cp-input" placeholder="p.sh. Qira, Taksa, Rrogë, Energji..." autoComplete="off" value={form.description}
+                  onChange={e => { setForm(f => ({ ...f, description: e.target.value })); setShowSuggest(true); }}
+                  onFocus={() => setShowSuggest(true)} required />
+                {showSuggest && filteredSuggestions.length > 0 && (
+                  <div className="ar-suggest">
+                    {filteredSuggestions.map(x => (
+                      <button key={x} type="button" onMouseDown={() => { setForm(f => ({ ...f, description: x })); setShowSuggest(false); }}>{x}</button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
             <div className="cp-form-row">
               <label className="cp-field">
                 <span className="lab">SHUMA (L)</span>
@@ -191,9 +214,14 @@ export default function Operative({ invoices, items, stockEntries, entries, onCh
       <section className="cp-panel">
         <div className="cp-panel-head">
           <h2 className="cp-h3"><Briefcase size={18} strokeWidth={1.7}/> SHPENZIMET</h2>
-          <span className="ar-count">{visible.length} rekorde</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span className="ar-count">{visible.length} rekorde</span>
+            <button type="button" className="pg-ib" aria-expanded={openList} aria-label={openList ? 'Mbyll listën e shpenzimeve' : 'Hap listën e shpenzimeve'} onClick={() => setOpenList(o => !o)}>
+              {openList ? <ChevronUp size={18}/> : <ChevronDown size={18}/>}
+            </button>
+          </span>
         </div>
-        {visible.length === 0 ? (
+        {!openList ? null : visible.length === 0 ? (
           <div className="cp-empty">Nuk ka shpenzime operative për këtë periudhë</div>
         ) : (
           <div className="cp-table-scroll">
@@ -234,9 +262,14 @@ export default function Operative({ invoices, items, stockEntries, entries, onCh
       <section className="cp-panel">
         <div className="cp-panel-head">
           <h2 className="cp-h3"><Package size={18} strokeWidth={1.7}/> KOSTO OPERATIVE DHE FITIMI PËR ARTIKULL</h2>
-          <span className="ar-count">{perUnit > 0 ? `${fmt(perUnit, 2)} L / copë` : 'pa shpenzime'}</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span className="ar-count">{perUnit > 0 ? `${fmt(perUnit, 2)} L / copë` : 'pa shpenzime'}</span>
+            <button type="button" className="pg-ib" aria-expanded={openItems} aria-label={openItems ? 'Mbyll listën e artikujve' : 'Hap listën e artikujve'} onClick={() => setOpenItems(o => !o)}>
+              {openItems ? <ChevronUp size={18}/> : <ChevronDown size={18}/>}
+            </button>
+          </span>
         </div>
-        {sold.rows.length === 0 ? (
+        {!openItems ? null : sold.rows.length === 0 ? (
           <div className="cp-empty">Nuk ka shitje nga Magazina Qendrore për këtë periudhë</div>
         ) : (
           <div className="cp-table-scroll">

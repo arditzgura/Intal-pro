@@ -334,6 +334,7 @@ const App: React.FC = () => {
           invoices, clients, items,
           stock_entries: stockEntries,
           cash_entries: cashEntries,
+          operative_entries: config.operativeEntries || [],
           config,
         });
         local.saveAutoBackup(snap);
@@ -343,7 +344,7 @@ const App: React.FC = () => {
       setSaveIndicator('saved');
       saveIndicatorTimer.current = setTimeout(() => setSaveIndicator('idle'), 2500);
     }, 2000);
-  }, [invoices, clients, items, stockEntries, cashEntries]); // eslint-disable-line
+  }, [invoices, clients, items, stockEntries, cashEntries, config.operativeEntries]); // eslint-disable-line
 
   // ─── Config auto-save ──────────────────────────────────────────────────────
   const configSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -390,6 +391,7 @@ const App: React.FC = () => {
       items,
       stock_entries: stockEntries,
       cash_entries: cashEntries,
+      operative_entries: config.operativeEntries || [],
       config,
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -1085,7 +1087,7 @@ const App: React.FC = () => {
                     const inv = Array.isArray(bk.invoices)       ? bk.invoices      : [];
                     const se  = Array.isArray(bk.stock_entries)  ? bk.stock_entries : [];
                     const ca  = Array.isArray(bk.cash_entries)   ? bk.cash_entries  : [];
-                    const cf  = bk.config && typeof bk.config === 'object' ? { ...DEFAULT_CONFIG, ...bk.config } : null;
+                    const cf  = bk.config && typeof bk.config === 'object' ? { ...DEFAULT_CONFIG, ...bk.config, ...(Array.isArray(bk.operative_entries) && bk.operative_entries.length ? { operativeEntries: bk.operative_entries } : {}) } : null;
                     // Bllokon cloud override për 30 sekonda
 
                     if (cl.length)  { setClients(cl);       local.setAll(uid, 'clients', cl); }
@@ -1114,7 +1116,7 @@ const App: React.FC = () => {
                     const se  = Array.isArray(bk.stock_entries)  ? bk.stock_entries
                               : Array.isArray(bk.stockEntries)   ? bk.stockEntries  : [];
                     const ca  = Array.isArray(bk.cash_entries)   ? bk.cash_entries  : [];
-                    const cf  = bk.config && typeof bk.config === 'object' ? { ...DEFAULT_CONFIG, ...bk.config } : null;
+                    const cf  = bk.config && typeof bk.config === 'object' ? { ...DEFAULT_CONFIG, ...bk.config, ...(Array.isArray(bk.operative_entries) && bk.operative_entries.length ? { operativeEntries: bk.operative_entries } : {}) } : null;
                     if (!cl.length && !it.length && !inv.length) throw new Error(`Skedar bosh (çelësat: ${Object.keys(bk).join(', ')})`);
 
                     // 1. Ruaj LOCAL menjëherë (gjithmonë sukses)
@@ -1176,6 +1178,7 @@ const App: React.FC = () => {
           backupData={{
             invoices, clients, items, stock_entries: stockEntries,
             cash_entries: cashEntries,
+            operative_entries: config.operativeEntries || [],
             config: local.getConfig(session.user.id)
           }}
           onClose={() => setShowQRSync(false)}
@@ -1186,7 +1189,7 @@ const App: React.FC = () => {
             if (Array.isArray(data.invoices)       && data.invoices.length)      { setInvoices(data.invoices);         local.setAll(uid,'invoices',data.invoices); }
             if (Array.isArray(data.stock_entries)  && data.stock_entries.length) { setStockEntries(data.stock_entries);local.setAll(uid,'stock_entries',data.stock_entries); }
             if (Array.isArray(data.cash_entries)   && data.cash_entries.length)  { setCashEntries(data.cash_entries);  local.setAll(uid,'cash_entries',data.cash_entries); }
-            if (data.config && typeof data.config === 'object')                  { setConfig({...DEFAULT_CONFIG,...data.config}); local.setConfig(uid,{...DEFAULT_CONFIG,...data.config}); }
+            if (data.config && typeof data.config === 'object')                  { const c2={...DEFAULT_CONFIG,...data.config,...(Array.isArray(data.operative_entries)&&data.operative_entries.length?{operativeEntries:data.operative_entries}:{})}; setConfig(c2); local.setConfig(uid,c2); }
           }}
         />
       )}
