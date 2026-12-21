@@ -103,6 +103,15 @@ export interface StockEntry {
   notes?: string;
 }
 
+export interface OperativeEntry {
+  id: string;
+  date: string;        // YYYY-MM-DD
+  description: string; // p.sh. Qira, Taksa
+  amount: number;      // gjithmonë LEK
+  note?: string;
+  method?: 'banke' | 'dore'; // forma e pagesës (nuk ndikon në llogaritje)
+}
+
 export interface BusinessConfig {
   name: string;
   nipt: string;
@@ -114,6 +123,7 @@ export interface BusinessConfig {
   qrCodeUrl?: string;
   slogan?: string;
   invoiceTemplate?: 1 | 2 | 3 | 4 | 5 | 6;
+  operativeEntries?: OperativeEntry[]; // shpenzimet operative (qira, taksa...)
   itemFontSize?: number;
   itemFont?: string;
   watermarkUrl?: string;
@@ -149,4 +159,4 @@ export interface CashEntry {
   note?: string;       // Shënime shtesë (opsionale)
 }
 
-export type View = 'dashboard' | 'invoices' | 'clients' | 'items' | 'new-invoice' | 'settings' | 'stock-entries' | 'new-stock-entry' | 'admin' | 'arka';
+export type View = 'dashboard' | 'invoices' | 'clients' | 'items' | 'new-invoice' | 'settings' | 'stock-entries' | 'new-stock-entry' | 'admin' | 'arka' | 'operative';

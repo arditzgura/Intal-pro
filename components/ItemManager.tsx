@@ -66,7 +66,10 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
   const [showReport, setShowReport] = useState(false);
   const [showReportPanel, setShowReportPanel] = useState(false);
   const [reportCols, setReportCols] = useState<Record<string, boolean>>({ artikulli: false, cmimi: false, gjendja: false, shitjet: false, totali: false, fitimi: false });
-  const [reportTab, setReportTab] = useState<'artikuj' | 'furnitoret'>('artikuj');
+  const [reportTab, setReportTab] = useState<'shitjet' | 'artikuj' | 'furnitoret'>('shitjet');
+  const [salesMode, setSalesMode] = useState<'month' | 'year'>('month');
+  const [salesMonth, setSalesMonth] = useState(new Date().toLocaleDateString('en-CA').slice(0, 7));
+  const [salesYear, setSalesYear] = useState(new Date().getFullYear().toString());
 
   // Furnitorët e disponueshëm (nga fletëhyrjet)
   const availableOrigins = useMemo(() => {
@@ -663,9 +666,117 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
         return (
           <>
             <div className="cp-seg it-report-tabs" role="group" aria-label="Lloji i raportit">
+              <button type="button" aria-pressed={reportTab === 'shitjet'} onClick={() => setReportTab('shitjet')}>SHITJET</button>
               <button type="button" aria-pressed={reportTab === 'artikuj'} onClick={() => setReportTab('artikuj')}>ARTIKUJ</button>
               <button type="button" aria-pressed={reportTab === 'furnitoret'} onClick={() => setReportTab('furnitoret')}>FURNITORË</button>
             </div>
+
+
+            {reportTab === 'shitjet' && (() => {
+              // Përmbledhje e shitjeve: mujore → ditët e muajit, vjetore → muajt e vitit
+              const costOf = (it: any) => {
+                const nl = normalize((it.name || '').trim());
+                const found = items.find(i => i.id === it.itemId || normalize(i.name.trim()) === nl);
+                return Number(found?.purchasePrice || 0);
+              };
+              const buckets: Record<string, { qty: number; value: number; profit: number }> = {};
+              invoices.forEach(inv => {
+                if (inv.status === 'Anuluar') return;
+                const d = inv.date.slice(0, 10);
+                const key = salesMode === 'month' ? (d.slice(0, 7) === salesMonth ? d : null) : (d.slice(0, 4) === salesYear ? d.slice(0, 7) : null);
+                if (!key) return;
+                const conv = (v: number) => inv.currency === 'EUR' ? v * 100 : v;
+                if (!buckets[key]) buckets[key] = { qty: 0, value: 0, profit: 0 };
+                inv.items.forEach(it => {
+                  const qty = Number(it.quantity) || 0;
+                  const sell = conv(Number(it.price) || 0);
+                  buckets[key].qty += qty;
+                  buckets[key].value += sell * qty;
+                  buckets[key].profit += (sell - costOf(it)) * qty;
+                });
+              });
+              const keys: string[] = [];
+              if (salesMode === 'month') {
+                const [y, m] = salesMonth.split('-').map(Number);
+                const days = new Date(y, m, 0).getDate();
+                for (let i = 1; i <= days; i++) keys.push(`${salesMonth}-${String(i).padStart(2, '0')}`);
+              } else {
+                for (let i = 1; i <= 12; i++) keys.push(`${salesYear}-${String(i).padStart(2, '0')}`);
+              }
+              const rows = keys.map(k => ({ key: k, label: salesMode === 'month' ? k.split('-').reverse().join('/') : `${monthNames[k.slice(5, 7)]} ${k.slice(0, 4)}`, ...(buckets[k] || { qty: 0, value: 0, profit: 0 }) }));
+              const shown = salesMode === 'month' ? rows.filter(r => r.qty > 0 || r.value > 0) : rows;
+              const tQty = rows.reduce((t, r) => t + r.qty, 0);
+              const tVal = rows.reduce((t, r) => t + r.value, 0);
+              const tProf = rows.reduce((t, r) => t + r.profit, 0);
+              return (
+                <>
+                  <section className="cp-panel it-filter" aria-label="Periudha e raportit">
+                    <div className="it-row">
+                      <div className="cp-seg" role="group" aria-label="Periudha">
+                        <button type="button" aria-pressed={salesMode === 'month'} onClick={() => setSalesMode('month')}>MUJORE</button>
+                        <button type="button" aria-pressed={salesMode === 'year'} onClick={() => setSalesMode('year')}>VJETORE</button>
+                      </div>
+                      {salesMode === 'month' ? (
+                        <div className="pg-select pg-month"><Calendar size={15} strokeWidth={1.8}/><MonthPicker value={salesMonth} onChange={setSalesMonth}/></div>
+                      ) : (
+                        <label className="pg-select"><Calendar size={15} strokeWidth={1.8}/>
+                          <select aria-label="Viti" className="caps" value={salesYear} onChange={e => setSalesYear(e.target.value)}>
+                            {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
+                          </select>
+                        </label>
+                      )}
+                    </div>
+                  </section>
+                  <section className="cp-cards it-cards3" aria-label="Përmbledhja e shitjeve">
+                    <div className="cp-card dark">
+                      <span className="cp-label">ARTIKUJ TË SHITUR</span>
+                      <span className="cp-num-row"><span className="cp-num">{tQty.toLocaleString()}</span><span className="cp-unit">NJËSI</span></span>
+                    </div>
+                    <div className="cp-card">
+                      <span className="cp-label">VLERA</span>
+                      <span className="cp-num-row"><span className="cp-num">{Math.round(tVal).toLocaleString()}</span><span className="cp-unit">L</span></span>
+                    </div>
+                    <div className="cp-card green">
+                      <span className="cp-label">FITIMI</span>
+                      <span className="cp-num-row"><span className="cp-num">{Math.round(tProf).toLocaleString()}</span><span className="cp-unit">L</span></span>
+                    </div>
+                  </section>
+                  <section className="cp-panel" aria-label="Tabela e shitjeve">
+                    <div className="cp-table-scroll">
+                      <table className="cp-table it-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">{salesMode === 'month' ? 'DITA' : 'MUAJI'}</th>
+                            <th scope="col" className="r">SASIA</th>
+                            <th scope="col" className="r">VLERA</th>
+                            <th scope="col" className="r">FITIMI</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {shown.map(r => (
+                            <tr key={r.key}>
+                              <th scope="row">{r.label}</th>
+                              <td className={`it-sold${r.qty > 0 ? '' : ' mute'}`}>{r.qty.toLocaleString()}</td>
+                              <td className={`it-b${r.value > 0 ? '' : ' mute'}`}>{Math.round(r.value).toLocaleString()} L</td>
+                              <td className={r.profit > 0 ? 'cp-pos' : r.profit < 0 ? 'cp-neg' : 'mute'}>{r.profit > 0 ? '+' : ''}{Math.round(r.profit).toLocaleString()} L</td>
+                            </tr>
+                          ))}
+                          {shown.length > 0 && (
+                            <tr>
+                              <th scope="row">TOTALI</th>
+                              <td className="it-sold">{tQty.toLocaleString()}</td>
+                              <td className="it-b">{Math.round(tVal).toLocaleString()} L</td>
+                              <td className={tProf >= 0 ? 'cp-pos' : 'cp-neg'}>{tProf > 0 ? '+' : ''}{Math.round(tProf).toLocaleString()} L</td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                      {shown.length === 0 && <div className="cp-empty">Nuk ka shitje për këtë periudhë</div>}
+                    </div>
+                  </section>
+                </>
+              );
+            })()}
 
             {reportTab === 'artikuj' && <>
             <section className="cp-cards it-cards3" aria-label="Përmbledhja e raportit">

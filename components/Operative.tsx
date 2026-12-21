@@ -1,0 +1,301 @@
+import React, { useMemo, useState } from 'react';
+import { Plus, X, Pencil, Trash2, Calendar, Briefcase, Package, Calculator } from 'lucide-react';
+import './ClientProfile.css';
+import './PageUI.css';
+import './Arka.css';
+import { Invoice, Item, StockEntry, OperativeEntry } from '../types';
+import MonthPicker from './MonthPicker';
+import { normalize } from '../utils/storage';
+
+interface Props {
+  invoices: Invoice[];
+  items: Item[];
+  stockEntries: StockEntry[];
+  entries: OperativeEntry[];
+  onChange: (list: OperativeEntry[]) => void;
+}
+
+const CENTRAL = 'MAGAZINA QENDRORE';
+const todayStr = () => new Date().toLocaleDateString('en-CA');
+const thisYear = () => new Date().getFullYear().toString();
+const thisMonth = () => todayStr().slice(0, 7);
+
+type Mode = 'month' | 'year' | 'all';
+
+export default function Operative({ invoices, items, stockEntries, entries, onChange }: Props) {
+  const [mode, setMode] = useState<Mode>('month');
+  const [month, setMonth] = useState(thisMonth());
+  const [year, setYear] = useState(thisYear());
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState({ description: '', amount: '', date: todayStr(), note: '', method: 'dore' as 'banke' | 'dore' });
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+
+  const inPeriod = (d: string) => {
+    const day = d.slice(0, 10);
+    if (mode === 'all') return true;
+    if (mode === 'month') return day.slice(0, 7) === month;
+    return day.slice(0, 4) === year;
+  };
+
+  const availableYears = useMemo(() => {
+    const ys = new Set<string>([thisYear()]);
+    invoices.forEach(i => ys.add(i.date.slice(0, 4)));
+    entries.forEach(e => ys.add(e.date.slice(0, 4)));
+    return Array.from(ys).sort((a, b) => b.localeCompare(a));
+  }, [invoices, entries]);
+
+  // Artikujt që kanë hyrë nga Magazina Qendrore (sipas fletëhyrjeve)
+  const central = useMemo(() => {
+    const ids = new Set<string>();
+    const names = new Set<string>();
+    stockEntries.filter(e => (e.origin || '').trim().toUpperCase() === CENTRAL).forEach(e =>
+      e.items.forEach(it => { ids.add(it.itemId); names.add(normalize((it.name || '').trim())); }));
+    return { ids, names };
+  }, [stockEntries]);
+
+  // Artikujt e shitur nga Magazina Qendrore në periudhë
+  const sold = useMemo(() => {
+    const map = new Map<string, { name: string; qty: number; revenue: number; cost: number }>();
+    let total = 0;
+    invoices.forEach(inv => {
+      if (inv.status === 'Anuluar' || !inPeriod(inv.date)) return;
+      const conv = (v: number) => inv.currency === 'EUR' ? v * 100 : v;
+      inv.items.forEach(it => {
+        const nl = normalize((it.name || '').trim());
+        if (!(central.ids.has(it.itemId) || central.names.has(nl))) return;
+        const qty = Number(it.quantity) || 0;
+        const ref = items.find(i => i.id === it.itemId || normalize(i.name.trim()) === nl);
+        const row = map.get(nl) || { name: it.name, qty: 0, revenue: 0, cost: 0 };
+        row.qty += qty;
+        row.revenue += conv(Number(it.price) || 0) * qty;
+        row.cost += Number(ref?.purchasePrice || 0) * qty;
+        map.set(nl, row);
+        total += qty;
+      });
+    });
+    return { rows: Array.from(map.values()).sort((a, b) => b.qty - a.qty), total };
+  }, [invoices, items, central, mode, month, year]); // eslint-disable-line
+
+  const visible = useMemo(() =>
+    entries.filter(e => inPeriod(e.date)).sort((a, b) => b.date.localeCompare(a.date)),
+  [entries, mode, month, year]); // eslint-disable-line
+
+  const totalExpenses = visible.reduce((s, e) => s + e.amount, 0);
+  const perUnit = sold.total > 0 ? totalExpenses / sold.total : 0;
+  const fmt = (n: number, d = 0) => n.toLocaleString('sq-AL', { maximumFractionDigits: d, minimumFractionDigits: d });
+
+  const closeForm = () => { setShowForm(false); setEditingId(null); setForm({ description: '', amount: '', date: todayStr(), note: '', method: 'dore' }); };
+  const openEdit = (e: OperativeEntry) => {
+    setEditingId(e.id);
+    setForm({ description: e.description, amount: String(e.amount), date: e.date, note: e.note || '', method: e.method || 'dore' });
+    setShowForm(true);
+  };
+  const submit = (ev: React.FormEvent) => {
+    ev.preventDefault();
+    const amount = parseFloat(form.amount);
+    if (!form.description.trim() || isNaN(amount) || amount <= 0) return;
+    const entry: OperativeEntry = {
+      id: editingId || Date.now().toString() + Math.random().toString(36).slice(2),
+      date: form.date, description: form.description.trim(), amount,
+      method: form.method,
+      ...(form.note.trim() ? { note: form.note.trim() } : {}),
+    };
+    onChange(editingId ? entries.map(e => e.id === editingId ? entry : e) : [entry, ...entries]);
+    closeForm();
+  };
+
+  const suggestions = useMemo(() => Array.from(new Set(entries.map(e => e.description))).sort(), [entries]);
+  const periodLabel = mode === 'all' ? 'GJITHË KOHËS' : mode === 'year' ? `VITI ${year}` : month.split('-').reverse().join('/');
+
+  return (
+    <div className="pg-wrap ar-wrap">
+      {/* Referenca — gjithmonë në krye */}
+      <section className="cp-cards" aria-label="Përmbledhje">
+        <div className="cp-card dark">
+          <span className="cp-label"><Package size={16} strokeWidth={1.8}/> ARTIKUJ TË SHITUR · MAGAZINA QENDRORE · {periodLabel}</span>
+          <span className="cp-num-row"><span className="cp-num">{fmt(sold.total)}</span><span className="cp-unit">NJËSI</span></span>
+        </div>
+        <div className="cp-card">
+          <span className="cp-label"><Briefcase size={16} strokeWidth={1.8}/> SHPENZIME OPERATIVE</span>
+          <span className="cp-num-row"><span className="cp-num">{fmt(totalExpenses)}</span><span className="cp-unit">L</span></span>
+        </div>
+        <div className="cp-card green">
+          <span className="cp-label"><Calculator size={16} strokeWidth={1.8}/> KOSTO OPERATIVE PËR COPË</span>
+          <span className="cp-num-row"><span className="cp-num">{fmt(perUnit, 2)}</span><span className="cp-unit">L / COPË</span></span>
+        </div>
+      </section>
+
+      {/* Filtrat */}
+      <section className="ar-filters" aria-label="Filtrat">
+        <div className="ar-row">
+          <div className="cp-seg" role="group" aria-label="Periudha">
+            {([['month', 'MUAJ'], ['year', 'VIT'], ['all', 'GJITHË']] as [Mode, string][]).map(([m, l]) => (
+              <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>{l}</button>
+            ))}
+          </div>
+          {mode === 'month' && <div className="pg-select pg-month"><Calendar size={16} strokeWidth={1.8}/><MonthPicker value={month} onChange={setMonth}/></div>}
+          {mode === 'year' && (
+            <label className="pg-select"><Calendar size={16} strokeWidth={1.8}/>
+              <select aria-label="Viti" value={year} onChange={e => setYear(e.target.value)}>
+                {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
+              </select>
+            </label>
+          )}
+          <button type="button" className="pg-btn-ink ar-new" onClick={() => { setEditingId(null); setForm({ description: '', amount: '', date: todayStr(), note: '', method: 'dore' }); setShowForm(true); }}>
+            <Plus size={14} strokeWidth={1.8}/> Shpenzim i ri
+          </button>
+        </div>
+      </section>
+
+      {showForm && (
+        <form onSubmit={submit} className="cp-form-panel">
+          <div className="cp-form-title ar-form-head">
+            <span>{editingId ? 'NDRYSHO SHPENZIMIN' : 'REGJISTRO SHPENZIM OPERATIV'}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div className="cp-seg" role="group" aria-label="Forma e pagesës">
+                {([['dore', 'DORË'], ['banke', 'BANKË']] as const).map(([k, l]) => (
+                  <button key={k} type="button" aria-pressed={form.method === k} onClick={() => setForm(f => ({ ...f, method: k }))}>{l}</button>
+                ))}
+              </div>
+              <button type="button" className="pg-ib" onClick={closeForm} aria-label="Mbyll formën"><X size={16}/></button>
+            </div>
+          </div>
+          <div className="cp-form-body">
+            <label className="cp-field">
+              <span className="lab">EMËRTIMI</span>
+              <input type="text" className="cp-input" list="op-suggest" placeholder="p.sh. Qira, Taksa, Rrogë, Energji..." value={form.description}
+                onChange={e => setForm(f => ({ ...f, description: e.target.value }))} required />
+              <datalist id="op-suggest">{suggestions.map(s => <option key={s} value={s}/>)}</datalist>
+            </label>
+            <div className="cp-form-row">
+              <label className="cp-field">
+                <span className="lab">SHUMA (L)</span>
+                <input type="number" className="cp-input" placeholder="0" min="1" value={form.amount} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} required />
+              </label>
+              <label className="cp-field">
+                <span className="lab">DATA</span>
+                <input type="date" className="cp-input" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} required />
+              </label>
+            </div>
+            <label className="cp-field">
+              <span className="lab">SHËNIME (OPSIONALE)</span>
+              <textarea className="cp-textarea" rows={2} placeholder="Shënime (opsionale)..." value={form.note} onChange={e => setForm(f => ({ ...f, note: e.target.value }))} />
+            </label>
+            <button type="submit" className="cp-btn-primary">{editingId ? 'RUAJ NDRYSHIMET' : 'REGJISTRO'}</button>
+          </div>
+        </form>
+      )}
+
+      {/* Lista e shpenzimeve */}
+      <section className="cp-panel">
+        <div className="cp-panel-head">
+          <h2 className="cp-h3"><Briefcase size={18} strokeWidth={1.7}/> SHPENZIMET</h2>
+          <span className="ar-count">{visible.length} rekorde</span>
+        </div>
+        {visible.length === 0 ? (
+          <div className="cp-empty">Nuk ka shpenzime operative për këtë periudhë</div>
+        ) : (
+          <div className="cp-table-scroll">
+            <table className="cp-table ar-table">
+              <thead>
+                <tr>
+                  <th scope="col">EMËRTIMI</th>
+                  <th scope="col">DATA</th>
+                  <th scope="col">PAGESA</th>
+                  <th scope="col" className="r">VLERA</th>
+                  <th scope="col"><span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Veprime</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map(e => (
+                  <tr key={e.id}>
+                    <th scope="row"><span className="ar-desc"><b>{e.description}</b>{e.note && <small>{e.note}</small>}</span></th>
+                    <td className="date">{e.date.split('-').reverse().join('/')}</td>
+                    <td className="l chip-cell"><span className={`pg-chip ${e.method === 'banke' ? 'blue' : 'green'}`}>{e.method === 'banke' ? 'BANKË' : 'DORË'}</span></td>
+                    <td><span className="ar-amount"><b>{fmt(e.amount)} L</b></span></td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <button type="button" className="pg-ib ink" onClick={() => openEdit(e)} aria-label={`Ndrysho ${e.description}`}><Pencil size={16} strokeWidth={1.6}/></button>
+                      <button type="button" className="pg-ib del" onClick={() => setConfirmDelete(e.id)} aria-label={`Fshi ${e.description}`}><Trash2 size={16} strokeWidth={1.6}/></button>
+                    </td>
+                  </tr>
+                ))}
+                <tr>
+                  <th scope="row">TOTALI</th><td></td><td></td>
+                  <td><span className="ar-amount"><b>{fmt(totalExpenses)} L</b></span></td><td></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Kosto dhe fitimi për artikull */}
+      <section className="cp-panel">
+        <div className="cp-panel-head">
+          <h2 className="cp-h3"><Package size={18} strokeWidth={1.7}/> KOSTO OPERATIVE DHE FITIMI PËR ARTIKULL</h2>
+          <span className="ar-count">{perUnit > 0 ? `${fmt(perUnit, 2)} L / copë` : 'pa shpenzime'}</span>
+        </div>
+        {sold.rows.length === 0 ? (
+          <div className="cp-empty">Nuk ka shitje nga Magazina Qendrore për këtë periudhë</div>
+        ) : (
+          <div className="cp-table-scroll">
+            <table className="cp-table ar-table">
+              <thead>
+                <tr>
+                  <th scope="col">ARTIKULLI</th>
+                  <th scope="col" className="r">SASIA</th>
+                  <th scope="col" className="r">FITIMI BRUTO</th>
+                  <th scope="col" className="r">KOSTO OPERATIVE</th>
+                  <th scope="col" className="r">FITIMI NETO</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sold.rows.map(r => {
+                  const gross = r.revenue - r.cost;
+                  const op = r.qty * perUnit;
+                  const net = gross - op;
+                  return (
+                    <tr key={r.name}>
+                      <th scope="row"><span className="ar-desc"><b>{r.name}</b></span></th>
+                      <td>{fmt(r.qty)}</td>
+                      <td>{fmt(gross)} L</td>
+                      <td>{fmt(op)} L</td>
+                      <td className={net >= 0 ? 'cp-pos' : 'cp-neg'}>{net > 0 ? '+' : ''}{fmt(net)} L</td>
+                    </tr>
+                  );
+                })}
+                {(() => {
+                  const g = sold.rows.reduce((t, r) => t + r.revenue - r.cost, 0);
+                  const o = totalExpenses > 0 ? totalExpenses : 0;
+                  const n = g - o;
+                  return (
+                    <tr>
+                      <th scope="row">TOTALI</th>
+                      <td>{fmt(sold.total)}</td>
+                      <td>{fmt(g)} L</td>
+                      <td>{fmt(o)} L</td>
+                      <td className={n >= 0 ? 'cp-pos' : 'cp-neg'}>{n > 0 ? '+' : ''}{fmt(n)} L</td>
+                    </tr>
+                  );
+                })()}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {confirmDelete && (
+        <div className="ar-modal" role="dialog" aria-modal="true">
+          <div className="ar-modal-box">
+            <p>Fshij këtë shpenzim?</p>
+            <div className="ar-modal-actions">
+              <button type="button" onClick={() => setConfirmDelete(null)}>Anulo</button>
+              <button type="button" className="danger" onClick={() => { onChange(entries.filter(e => e.id !== confirmDelete)); setConfirmDelete(null); }}>Fshij</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
