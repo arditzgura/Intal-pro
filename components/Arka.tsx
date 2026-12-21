@@ -286,7 +286,7 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
               </button>
             ))}
           </div>
-          <button type="button" className="pg-btn-ink ar-new" onClick={() => { setEditingId(null); setForm({ type: 'pagese', description: '', note: '', amount: '', date: todayStr() }); setShowForm(true); }}>
+          <button type="button" className="pg-btn-ink ar-new" onClick={() => { setEditingId(null); setForm({ type: 'pagese', description: '', note: '', amount: '', invoiceAmount: '', paidAmount: '', date: todayStr() }); setShowForm(true); }}>
             <Plus size={14} strokeWidth={1.8}/> Dalje Cash
           </button>
         </div>
