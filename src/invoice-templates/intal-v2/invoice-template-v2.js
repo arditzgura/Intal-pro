@@ -74,6 +74,13 @@ function formatDateTime(date, time) {
     const t = time || `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
     return { d, t };
   }
+  if (typeof date === "string") {
+    const m = date.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+    if (m) {
+      const hhmm = m[4] !== undefined && `${m[4]}:${m[5]}` !== "00:00" ? `${m[4]}:${m[5]}` : "";
+      return { d: `${m[3]}/${m[2]}/${m[1]}`, t: time || hhmm };
+    }
+  }
   return { d: date || "", t: time || "" };
 }
 
@@ -112,7 +119,7 @@ export function renderInvoiceV2(inv, options = {}) {
   const isPaid = Math.round(due * 100) <= 0; // detyrimi 0 (ose tepricë) -> "E paguar"
 
   const { d, t } = formatDateTime(inv.date, inv.time);
-  const meta = [`NR. ${esc(inv.number)}`, esc(d), esc(t)].filter(Boolean).join(" · ");
+  const meta = [`NR. ${esc(inv.number)}`, [esc(d), esc(t)].filter(Boolean).join("&nbsp;&nbsp;")].filter(Boolean).join(" · ");
 
   const watermark =
     options.watermark === false ? "" :
