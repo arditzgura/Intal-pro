@@ -4,7 +4,7 @@
    që të mos përplasen me stilet e template-it ekzistues.
    ========================================================================== */
 
-@import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Schibsted+Grotesk:wght@700;800&family=IBM+Plex+Mono:wght@500;600&display=swap");
+/* Fontet vijnë nga @fontsource (same-origin) që html-to-image t'i përfshijë në PNG/Kopjo */
 
 .iv2-page {
   /* Ngjyrat e markës */
