@@ -395,6 +395,7 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
 
   const displayCity = inv.clientCity || client?.city || 'TIRANË';
   const isV2 = (business.invoiceTemplate || 1) === 6;
+  const rt = (business.invoiceTemplate || 1) as 1|2|3|4|5|6; // template për faturën 80mm
 
   // Mapping fatura ekzistuese → InvoiceV2
   const buildV2Invoice = () => {
@@ -761,15 +762,20 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
               </div>
             </div>
           </div>
+          </>}{/* /!isV2 */}
           
           {/* FORMATI 80MM (PRINTER THERMAL) - Përditësuar me +2pt font dhe layout të ri */}
           <div className="roll-only" style={{ width: '100%', padding: '0', color: '#000', fontFamily: 'Inter, sans-serif' }}>
 
-             <div style={{ textAlign: 'center', marginBottom: '2px' }}>
-                <h2 style={{ fontSize: '17pt', margin: '0', fontWeight: '900', textTransform: 'uppercase', lineHeight: '1' }}>{business.name}</h2>
-                <div style={{ fontSize: '9pt', margin: '2px 0', lineHeight: '1.1' }}>{business.address}</div>
-                <div style={{ fontSize: '9pt', fontWeight: 'bold' }}>Tel: {business.phone}</div>
-                {business.website && <div style={{ fontSize: '9pt', fontWeight: 'bold' }}>{business.website}</div>}
+             <div style={{
+                textAlign: rt === 5 ? 'left' : 'center', marginBottom: '2px',
+                ...(rt === 6 ? { background: '#000', color: '#fff', padding: '5px 4px', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } as React.CSSProperties : {}),
+                ...(rt === 5 ? { borderLeft: '4px solid #000', paddingLeft: '6px' } : {}),
+             }}>
+                <h2 style={{ fontSize: rt === 2 ? '13pt' : rt === 3 ? '15pt' : '17pt', margin: '0', fontWeight: rt === 3 ? '600' : '900', textTransform: 'uppercase', lineHeight: '1', letterSpacing: rt === 6 ? '1px' : undefined }}>{business.name}</h2>
+                <div style={{ fontSize: rt === 2 ? '8pt' : '9pt', margin: '2px 0', lineHeight: '1.1' }}>{business.address}</div>
+                <div style={{ fontSize: rt === 2 ? '8pt' : '9pt', fontWeight: 'bold' }}>Tel: {business.phone}</div>
+                {business.website && <div style={{ fontSize: rt === 2 ? '8pt' : '9pt', fontWeight: 'bold' }}>{business.website}</div>}
              </div>
 
              <div style={{ borderTop: '1px dashed #000', margin: '4px 0' }}></div>
@@ -804,18 +810,54 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
              <div style={{ borderTop: '1px dashed #000', margin: '4px 0' }}></div>
 
              <div style={{ marginBottom: '4px' }}>
-                {invoice.items.map((item, i) => (
-                  <div key={i} style={{ marginBottom: '2px', borderBottom: '0.2px solid #eee' }}>
-                    <div style={{ fontSize: '11.5pt', fontWeight: 'bold', textTransform: 'uppercase', lineHeight: '1' }}>{item.name}</div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10.5pt', paddingLeft: '2px', marginTop: '1px' }}>
-                      <span>{item.quantity} x {item.originalPrice && item.originalPrice !== item.price
-                        ? <><StrikePrice orig={item.originalPrice!} curr="" style={{ marginRight:'2px', opacity:0.7 }} /><strong>{item.price.toLocaleString()}</strong></>
-                        : item.price.toLocaleString()
-                      }</span>
-                      <span style={{ fontWeight: 'bold' }}>{item.total.toLocaleString()} {getCurrency('short')}</span>
-                    </div>
+                {rt === 6 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', background: '#000', color: '#fff', fontSize: '8pt', fontWeight: 900, padding: '2px 4px', marginBottom: '2px', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } as React.CSSProperties}>
+                    <span>{lArt}</span><span>{lSas} × {lCmi}</span><span>{lTot}</span>
                   </div>
-                ))}
+                )}
+                {invoice.items.map((item, i) => {
+                  const priceEl = item.originalPrice && item.originalPrice !== item.price
+                    ? <><StrikePrice orig={item.originalPrice!} curr="" style={{ marginRight:'2px', opacity:0.7 }} /><strong>{item.price.toLocaleString()}</strong></>
+                    : item.price.toLocaleString();
+                  const totalEl = <span style={{ fontWeight: 'bold' }}>{item.total.toLocaleString()} {getCurrency('short')}</span>;
+                  if (rt === 2) return (
+                    <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: '4px', fontSize: '9pt', lineHeight: '1.15', borderBottom: '0.2px solid #ccc', padding: '1px 0' }}>
+                      <span style={{ flex: 1, textTransform: 'uppercase' }}><b>{item.name}</b> {item.quantity}x{priceEl}</span>{totalEl}
+                    </div>
+                  );
+                  if (rt === 3) return (
+                    <div key={i} style={{ marginBottom: '4px' }}>
+                      <div style={{ fontSize: '12pt', fontWeight: 900, textTransform: 'uppercase', lineHeight: '1.05' }}>{item.name}</div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10pt' }}><span>Sasia: {item.quantity}</span>{totalEl}</div>
+                    </div>
+                  );
+                  if (rt === 4) return (
+                    <div key={i} style={{ background: i % 2 ? '#e6e6e6' : 'transparent', padding: '2px 3px', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } as React.CSSProperties}>
+                      <div style={{ fontSize: '11pt', fontWeight: 'bold', textTransform: 'uppercase', lineHeight: '1.05' }}>{item.name}</div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10pt' }}><span>{item.quantity} x {priceEl}</span>{totalEl}</div>
+                    </div>
+                  );
+                  if (rt === 5) return (
+                    <div key={i} style={{ borderLeft: '3px solid #000', paddingLeft: '5px', marginBottom: '4px' }}>
+                      <div style={{ fontSize: '11pt', fontWeight: 'bold', textTransform: 'uppercase', lineHeight: '1.05' }}>{item.name}</div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10pt' }}><span>{item.quantity} x {priceEl}</span>{totalEl}</div>
+                    </div>
+                  );
+                  if (rt === 6) return (
+                    <div key={i} style={{ borderBottom: '1px dotted #000', padding: '2px 0' }}>
+                      <div style={{ fontSize: '10.5pt', fontWeight: 900, textTransform: 'uppercase', lineHeight: '1.05' }}>{item.name}</div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10pt' }}><span>{item.quantity} × {priceEl}</span>{totalEl}</div>
+                    </div>
+                  );
+                  return (
+                    <div key={i} style={{ marginBottom: '2px', borderBottom: '0.2px solid #eee' }}>
+                      <div style={{ fontSize: '11.5pt', fontWeight: 'bold', textTransform: 'uppercase', lineHeight: '1' }}>{item.name}</div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10.5pt', paddingLeft: '2px', marginTop: '1px' }}>
+                        <span>{item.quantity} x {priceEl}</span>{totalEl}
+                      </div>
+                    </div>
+                  );
+                })}
              </div>
 
              <div style={{ borderTop: '1px dashed #000', margin: '4px 0' }}></div>
@@ -853,8 +895,8 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
              </div>
 
              {/* Statusi — gjithmonë shfaqet në fund */}
-             <div style={{ marginTop: '8px', textAlign: 'center', border: '2px solid #000', padding: '4px' }}>
-                <span style={{ fontSize: isPaidInFull ? '16pt' : '14pt', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.5px', color: '#000' }}>
+             <div style={{ marginTop: '8px', textAlign: 'center', border: '2px solid #000', padding: '4px', ...(rt === 6 || rt === 4 ? { background: '#000', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } as React.CSSProperties : {}) }}>
+                <span style={{ fontSize: isPaidInFull ? '16pt' : '14pt', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.5px', color: rt === 6 || rt === 4 ? '#fff' : '#000' }}>
                    {isPaidInFull ? '✓ PAGUAR' : '✗ PA PAGUAR'}
                 </span>
              </div>
@@ -875,7 +917,6 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
                 FALEMINDERIT! JU MIRËPRESIM PËRSËRI!
              </div>
           </div>
-          </>}{/* /!isV2 */}
         </div>
         </div>{/* /zoom wrapper */}
       </div>
