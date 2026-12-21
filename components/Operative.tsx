@@ -212,11 +212,11 @@ export default function Operative({ invoices, items, stockEntries, entries, onCh
 
       {/* Lista e shpenzimeve */}
       <section className="cp-panel">
-        <div className="cp-panel-head">
+        <div className="cp-panel-head" role="button" tabIndex={0} aria-expanded={openList} style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setOpenList(o => !o)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenList(o => !o); } }}>
           <h2 className="cp-h3"><Briefcase size={18} strokeWidth={1.7}/> SHPENZIMET</h2>
           <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <span className="ar-count">{visible.length} rekorde</span>
-            <button type="button" className="pg-ib" aria-expanded={openList} aria-label={openList ? 'Mbyll listën e shpenzimeve' : 'Hap listën e shpenzimeve'} onClick={() => setOpenList(o => !o)}>
+            <button type="button" className="pg-ib" aria-expanded={openList} aria-label={openList ? 'Mbyll listën e shpenzimeve' : 'Hap listën e shpenzimeve'} tabIndex={-1}>
               {openList ? <ChevronUp size={18}/> : <ChevronDown size={18}/>}
             </button>
           </span>
@@ -260,11 +260,11 @@ export default function Operative({ invoices, items, stockEntries, entries, onCh
 
       {/* Kosto dhe fitimi për artikull */}
       <section className="cp-panel">
-        <div className="cp-panel-head">
+        <div className="cp-panel-head" role="button" tabIndex={0} aria-expanded={openItems} style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setOpenItems(o => !o)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenItems(o => !o); } }}>
           <h2 className="cp-h3"><Package size={18} strokeWidth={1.7}/> KOSTO OPERATIVE DHE FITIMI PËR ARTIKULL</h2>
           <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <span className="ar-count">{perUnit > 0 ? `${fmt(perUnit, 2)} L / copë` : 'pa shpenzime'}</span>
-            <button type="button" className="pg-ib" aria-expanded={openItems} aria-label={openItems ? 'Mbyll listën e artikujve' : 'Hap listën e artikujve'} onClick={() => setOpenItems(o => !o)}>
+            <button type="button" className="pg-ib" aria-expanded={openItems} aria-label={openItems ? 'Mbyll listën e artikujve' : 'Hap listën e artikujve'} tabIndex={-1}>
               {openItems ? <ChevronUp size={18}/> : <ChevronDown size={18}/>}
             </button>
           </span>
