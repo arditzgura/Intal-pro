@@ -18,6 +18,9 @@
     "electron:preview": "node electron/build-electron.cjs && electron ."
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/instrument-sans": "^5.3.1",
+    "@fontsource/schibsted-grotesk": "^5.3.1",
     "@google/genai": "^1.34.0",
     "@supabase/supabase-js": "^2.120.0",
     "fflate": "^0.8.4",

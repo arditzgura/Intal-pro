@@ -5,6 +5,14 @@ import html2pdf from 'html2pdf.js';
 import { Invoice, Client, BusinessConfig } from '../types';
 import { renderInvoiceV2 } from '../src/invoice-templates/intal-v2/invoice-template-v2.js';
 import '../src/invoice-templates/intal-v2/invoice-template-v2.css';
+import '@fontsource/instrument-sans/400.css';
+import '@fontsource/instrument-sans/500.css';
+import '@fontsource/instrument-sans/600.css';
+import '@fontsource/instrument-sans/700.css';
+import '@fontsource/schibsted-grotesk/700.css';
+import '@fontsource/schibsted-grotesk/800.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-mono/600.css';
 import intalLogoWhite from '../src/invoice-templates/intal-v2/assets/intal-logo-white.png';
 import { X, Printer, FileCheck, Loader2, Star, Image as ImageIcon, Instagram, MapPin, Coins, Send, Pencil, Save, RotateCcw, ChevronLeft, ChevronRight, Copy, Check } from 'lucide-react';
 
