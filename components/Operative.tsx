@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, X, Pencil, Trash2, Calendar, Briefcase, Package, Calculator, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, X, Pencil, Trash2, Calendar, Briefcase, Package, Calculator, ChevronDown, ChevronUp, Search } from 'lucide-react';
 import './ClientProfile.css';
 import './PageUI.css';
 import './Arka.css';
@@ -21,6 +21,8 @@ const thisYear = () => new Date().getFullYear().toString();
 const thisMonth = () => todayStr().slice(0, 7);
 
 type Mode = 'month' | 'year' | 'all';
+type SortCol = 'description' | 'date' | 'method' | 'amount';
+type MethodFilter = 'all' | 'dore' | 'banke';
 
 export default function Operative({ invoices, items, stockEntries, entries, onChange }: Props) {
   const [mode, setMode] = useState<Mode>('month');
@@ -30,6 +32,10 @@ export default function Operative({ invoices, items, stockEntries, entries, onCh
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({ description: '', amount: '', date: todayStr(), note: '', method: 'dore' as 'banke' | 'dore' });
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [sortCol, setSortCol] = useState<SortCol>('date');
+  const [sortAsc, setSortAsc] = useState(false);
+  const [methodFilter, setMethodFilter] = useState<MethodFilter>('all');
   const [openList, setOpenList] = useState(true);
   const [openItems, setOpenItems] = useState(true);
   const [showSuggest, setShowSuggest] = useState(false);
@@ -86,11 +92,43 @@ export default function Operative({ invoices, items, stockEntries, entries, onCh
     return { rows: Array.from(map.values()).sort((a, b) => b.qty - a.qty), total };
   }, [invoices, items, central, mode, month, year]); // eslint-disable-line
 
-  const visible = useMemo(() =>
+  // Shpenzimet e periudhës (baza e llogaritjes — kërkimi nuk e ndryshon)
+  const periodEntries = useMemo(() =>
     entries.filter(e => inPeriod(e.date)).sort((a, b) => b.date.localeCompare(a.date)),
   [entries, mode, month, year]); // eslint-disable-line
 
-  const totalExpenses = visible.reduce((s, e) => s + e.amount, 0);
+  // Lista e shfaqur (filtruar nga kërkimi)
+  const visible = useMemo(() => {
+    const q = normalize(search.trim());
+    let list = periodEntries;
+    if (methodFilter !== 'all') list = list.filter(e => (e.method || 'dore') === methodFilter);
+    if (q) list = list.filter(e => normalize(e.description).includes(q) || normalize(e.note || '').includes(q));
+    return [...list].sort((a, b) => {
+      let c = 0;
+      if (sortCol === 'description') c = a.description.localeCompare(b.description);
+      else if (sortCol === 'date') c = a.date.localeCompare(b.date);
+      else if (sortCol === 'method') c = (a.method || 'dore').localeCompare(b.method || 'dore');
+      else c = a.amount - b.amount;
+      return sortAsc ? c : -c;
+    });
+  }, [periodEntries, search, methodFilter, sortCol, sortAsc]);
+  const handleSort = (col: SortCol) => {
+    if (sortCol === col) setSortAsc(a => !a);
+    else { setSortCol(col); setSortAsc(col === 'description' || col === 'method'); }
+  };
+  const sortHead = (col: SortCol, label: string, right = false) => {
+    const active = sortCol === col;
+    return (
+      <th scope="col" className={right ? 'r' : undefined} aria-sort={active ? (sortAsc ? 'ascending' : 'descending') : 'none'} style={{ padding: 0, textAlign: right ? 'right' : 'left' }}>
+        <button type="button" className="cp-sort ar-th-btn" aria-pressed={active} onClick={() => handleSort(col)} style={{ textAlign: right ? 'right' : 'left' }}>
+          {label}{active ? (sortAsc ? ' ↑' : ' ↓') : <span className="idle"> ↕</span>}
+        </button>
+      </th>
+    );
+  };
+
+  const totalExpenses = periodEntries.reduce((s, e) => s + e.amount, 0);
+  const shownTotal = visible.reduce((s, e) => s + e.amount, 0);
   const perUnit = sold.total > 0 ? totalExpenses / sold.total : 0;
   const fmt = (n: number, d = 0) => n.toLocaleString('sq-AL', { maximumFractionDigits: d, minimumFractionDigits: d });
 
@@ -99,6 +137,7 @@ export default function Operative({ invoices, items, stockEntries, entries, onCh
     setEditingId(e.id);
     setForm({ description: e.description, amount: String(e.amount), date: e.date, note: e.note || '', method: e.method || 'dore' });
     setShowForm(true);
+    setTimeout(() => document.getElementById('op-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   };
   const submit = (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -156,6 +195,15 @@ export default function Operative({ invoices, items, stockEntries, entries, onCh
               </select>
             </label>
           )}
+          <div className="cp-seg" role="group" aria-label="Forma e pagesës">
+            {([['all', 'TË GJITHA'], ['dore', 'DORË'], ['banke', 'BANKË']] as [MethodFilter, string][]).map(([k, l]) => (
+              <button key={k} type="button" aria-pressed={methodFilter === k} onClick={() => setMethodFilter(k)}>{l}</button>
+            ))}
+          </div>
+          <label className="cp-search ar-search">
+            <Search size={16} strokeWidth={1.8} color="#6E6764"/>
+            <input type="search" aria-label="Kërko te shpenzimet" placeholder="Kërko shpenzimin..." value={search} onChange={e => setSearch(e.target.value)}/>
+          </label>
           <button type="button" className="pg-btn-ink ar-new" onClick={() => { setEditingId(null); setForm({ description: '', amount: '', date: todayStr(), note: '', method: 'dore' }); setShowForm(true); }}>
             <Plus size={14} strokeWidth={1.8}/> Shpenzim i ri
           </button>
@@ -163,7 +211,7 @@ export default function Operative({ invoices, items, stockEntries, entries, onCh
       </section>
 
       {showForm && (
-        <form onSubmit={submit} className="cp-form-panel">
+        <form id="op-form" onSubmit={submit} className="cp-form-panel">
           <div className="cp-form-title ar-form-head">
             <span>{editingId ? 'NDRYSHO SHPENZIMIN' : 'REGJISTRO SHPENZIM OPERATIV'}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -222,22 +270,22 @@ export default function Operative({ invoices, items, stockEntries, entries, onCh
           </span>
         </div>
         {!openList ? null : visible.length === 0 ? (
-          <div className="cp-empty">Nuk ka shpenzime operative për këtë periudhë</div>
+          <div className="cp-empty">{(search.trim() || methodFilter !== 'all') ? 'Asnjë shpenzim nuk përputhet me kërkimin' : 'Nuk ka shpenzime operative për këtë periudhë'}</div>
         ) : (
           <div className="cp-table-scroll">
             <table className="cp-table ar-table">
               <thead>
                 <tr>
-                  <th scope="col">EMËRTIMI</th>
-                  <th scope="col">DATA</th>
-                  <th scope="col">PAGESA</th>
-                  <th scope="col" className="r">VLERA</th>
+                  {sortHead('description', 'EMËRTIMI')}
+                  {sortHead('date', 'DATA')}
+                  {sortHead('method', 'PAGESA')}
+                  {sortHead('amount', 'VLERA', true)}
                   <th scope="col"><span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Veprime</span></th>
                 </tr>
               </thead>
               <tbody>
                 {visible.map(e => (
-                  <tr key={e.id}>
+                  <tr key={e.id} className="pg-row-click" onClick={ev => { if (!(ev.target as HTMLElement).closest('button, a, input, select, textarea, label')) openEdit(e); }}>
                     <th scope="row"><span className="ar-desc"><b>{e.description}</b>{e.note && <small>{e.note}</small>}</span></th>
                     <td className="date">{e.date.split('-').reverse().join('/')}</td>
                     <td className="l chip-cell"><span className={`pg-chip ${e.method === 'banke' ? 'blue' : 'green'}`}>{e.method === 'banke' ? 'BANKË' : 'DORË'}</span></td>
@@ -250,7 +298,7 @@ export default function Operative({ invoices, items, stockEntries, entries, onCh
                 ))}
                 <tr>
                   <th scope="row">TOTALI</th><td></td><td></td>
-                  <td><span className="ar-amount"><b>{fmt(totalExpenses)} L</b></span></td><td></td>
+                  <td><span className="ar-amount"><b>{fmt((search.trim() || methodFilter !== 'all') ? shownTotal : totalExpenses)} L</b></span></td><td></td>
                 </tr>
               </tbody>
             </table>
