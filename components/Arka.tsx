@@ -1,3 +1,4 @@
+import { getInvoicePayments } from '../utils/payments';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Plus, Trash2, Wallet, ArrowUpRight, X, TrendingDown, ArrowDownLeft, Pencil, Search, Filter, Calendar } from 'lucide-react';
 import './ClientProfile.css';
@@ -106,10 +107,9 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
       .filter(inv => inv.status !== 'Anuluar' && (inv.amountPaid || 0) > 0)
       .reduce((total, inv) => {
         if (filterMode === 'all') return total + getConvVal(inv.amountPaid!, inv.currency);
-        const payDate = inv.paymentDate ? inv.paymentDate.slice(0, 10) : null;
-        const invDate = inv.date.slice(0, 10);
-        return ((payDate && matches(payDate)) || matches(invDate))
-          ? total + getConvVal(inv.amountPaid!, inv.currency) : total;
+        return total + getInvoicePayments(inv)
+          .filter(p => matches(p.date))
+          .reduce((s, p) => s + getConvVal(p.amount, inv.currency), 0);
       }, 0);
   }, [invoices, filterMode, selectedDay, selectedMonth, selectedYear]); // eslint-disable-line
 

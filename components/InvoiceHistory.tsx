@@ -1,4 +1,5 @@
 
+import { getInvoicePayments } from '../utils/payments';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Invoice, Client, Item } from '../types';
 import { Search, Trash2, Eye, Edit3, Filter, MapPin, CheckCircle2, Calculator, Calendar } from 'lucide-react';
@@ -123,12 +124,14 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
   const matchesDailyFilter = (inv: Invoice, activeDay: string): boolean => {
     const invDate = inv.date.slice(0, 10);
     const payDate = inv.paymentDate || null;
+    const paidThatDay = getInvoicePayments(inv).some(p => p.date === activeDay);
     const cd = clientDebtMap[getClientKey(inv)];
     const isLatest = cd?.latestId === inv.id;
     const isAbsorbedInv = inv.status === 'Pa paguar' && cd && inv.id !== cd.latestId;
     return (
       invDate === activeDay
       || (payDate === activeDay)
+      || paidThatDay
       || (isLatest && cd.latestPaid && cd.latestPaymentDate === activeDay && invDate !== activeDay)
       || (isAbsorbedInv && cd.latestPaid && cd.latestPaymentDate === activeDay)
     );
@@ -211,15 +214,13 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
 
       if (isDailyArketim) {
         // E njëjta logjikë si Dashboard: amountPaid sipas paymentDate
-        if (payDateStr === activeDayStr && (inv.amountPaid || 0) > 0) {
-          totalCollected += getConvVal(inv.amountPaid!, inv.currency);
-        }
+        getInvoicePayments(inv).forEach(p => { if (p.date === activeDayStr) totalCollected += getConvVal(p.amount, inv.currency); });
         if ((inv.pointsValue || 0) > 0 && inv.date.slice(0, 10) === activeDayStr) {
           totalCollected += getConvVal(inv.pointsValue!, inv.currency);
         }
       } else {
-        if ((inv.payments || []).length > 0) {
-          (inv.payments || []).forEach(p => {
+        if (getInvoicePayments(inv).length > 0) {
+          getInvoicePayments(inv).forEach(p => {
             const pDay = p.date.slice(0, 10);
             const inPeriod = filterMode === 'all' ? true :
               filterMode === 'month' ? pDay.slice(0, 7) === selectedMonth :
@@ -280,8 +281,8 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
       }
 
       // Arketime — sipas payments[] (delta per ditë), fallback tek amountPaid për faturat e vjetra
-      if ((inv.payments || []).length > 0) {
-        (inv.payments || []).forEach(p => {
+      if (getInvoicePayments(inv).length > 0) {
+        getInvoicePayments(inv).forEach(p => {
           const pDay = p.date.slice(0, 10);
           const inPeriod = reportMode === 'month'
             ? pDay.slice(0, 7) === reportMonth
@@ -509,6 +510,7 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
             </thead>
             <tbody>
               {ready && filteredInvoices.slice(0, visibleCount).map(inv => {
+                const isDailyView = filterMode === 'day' || filterMode === 'today';
                 const client = clientMap[inv.clientId];
                 const cd = clientDebtMap[getClientKey(inv)];
 
@@ -519,7 +521,9 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
                   && payDate !== inv.date.slice(0, 10);
 
                 const vleraFature = inv.subtotal;
-                const arkëtuar = (inv.amountPaid || 0) + (inv.pointsValue || 0);
+                const arkëtuar = (isDailyView
+                  ? getInvoicePayments(inv).filter(p => p.date === activeDayStr).reduce((s, p) => s + p.amount, 0)
+                  : (inv.amountPaid || 0)) + (inv.pointsValue || 0);
                 const detyrimiPerInvoice = (inv.status === 'E paguar' || inv.status === 'Anuluar') ? 0 : Math.max(0, (inv.subtotal + (inv.previousBalance || 0)) - (inv.amountPaid || 0) - (inv.pointsValue || 0));
                 const globalBalance = cd?.balance ?? 0;
 
