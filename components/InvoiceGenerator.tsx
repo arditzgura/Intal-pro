@@ -1,4 +1,5 @@
 
+import { buildPayments } from '../utils/payments';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Client, Item, Invoice, InvoiceItem, BusinessConfig } from '../types';
 import { Plus, Hash, Trash2, CheckCircle2, Calculator, RotateCcw, CheckCheck, MessageSquareText, MapPin, Coins, Wallet, X, Users, Search, ChevronDown, Box, Package, Tag, ArrowRight, PackageSearch, Save, Clock, Pencil, Star } from 'lucide-react';
@@ -445,6 +446,12 @@ const InvoiceGenerator: React.FC<Props> = ({ clients, items, invoices, onSubmit,
     const finalPointsUsed = usePoints ? Math.min(Number(pointsToUse) || 0, clientAvailablePoints) : 0;
     const finalPointsValue = finalPointsUsed * pointsRate;
 
+    const payDateFinal = (() => {
+      const today = new Date().toLocaleDateString('en-CA');
+      if (initialData && finalPaid > originalAmountPaid.current) return today;
+      return paymentDate || finalDate.slice(0, 10);
+    })();
+
     onSubmit({
       id: initialData?.id || Date.now().toString(),
       invoiceNumber,
@@ -467,11 +474,8 @@ const InvoiceGenerator: React.FC<Props> = ({ clients, items, invoices, onSubmit,
       notes: notes.trim() || undefined,
       pointsUsed: finalPointsUsed > 0 ? finalPointsUsed : undefined,
       pointsValue: finalPointsValue > 0 ? finalPointsValue : undefined,
-      paymentDate: (() => {
-        const today = new Date().toLocaleDateString('en-CA');
-        if (initialData && finalPaid > originalAmountPaid.current) return today;
-        return paymentDate || finalDate.slice(0, 10);
-      })()
+      paymentDate: payDateFinal,
+      payments: buildPayments(initialData, finalPaid, payDateFinal)
     });
   };
 
