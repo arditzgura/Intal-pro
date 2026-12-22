@@ -25,6 +25,8 @@ interface Props {
 type SortOption = 
   | 'name_asc'
   | 'name_desc'
+  | 'code_asc'
+  | 'code_desc'
   | 'price_asc'
   | 'price_desc'
   | 'sales_desc'
@@ -66,6 +68,8 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
   const [showReport, setShowReport] = useState(false);
   const [showReportPanel, setShowReportPanel] = useState(false);
   const [reportCols, setReportCols] = useState<Record<string, boolean>>({ artikulli: false, cmimi: false, gjendja: false, shitjet: false, totali: false, fitimi: false });
+  const [quickId, setQuickId] = useState<string | null>(null);
+  const [quick, setQuick] = useState({ name: '', code: '', price: '' });
   const [reportTab, setReportTab] = useState<'shitjet' | 'artikuj' | 'furnitoret'>('shitjet');
   const [salesMode, setSalesMode] = useState<'month' | 'year'>('month');
   const [salesMonth, setSalesMonth] = useState(new Date().toLocaleDateString('en-CA').slice(0, 7));
@@ -257,7 +261,7 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
 
   const sortedAndFilteredItems = useMemo(() => {
     let result = mergedItems.filter(i => {
-      if (!matchesFuzzy(i.name, search)) return false;
+      if (!matchesFuzzy(`${i.name} ${i.code || ''}`, search)) return false;
       if (itemsByOrigin) {
         return itemsByOrigin.itemIds.has(i.id) || itemsByOrigin.itemNames.has(normalize(i.name.trim()));
       }
@@ -268,6 +272,8 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
       switch (sortBy) {
         case 'name_asc': return a.name.localeCompare(b.name);
         case 'name_desc': return b.name.localeCompare(a.name);
+        case 'code_asc': return (a.code || '\uffff').localeCompare(b.code || '\uffff', undefined, { numeric: true });
+        case 'code_desc': return (b.code || '').localeCompare(a.code || '', undefined, { numeric: true });
         case 'price_asc': return a.price - b.price;
         case 'price_desc': return b.price - a.price;
         case 'sales_desc':  return itemStats.salesStats[b.id] - itemStats.salesStats[a.id];
@@ -347,6 +353,19 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
         {extra}
       </th>
     );
+  };
+
+  const startQuick = (item: Item) => { setQuickId(item.id); setQuick({ name: item.name, code: item.code || '', price: String(item.price) }); };
+  const cancelQuick = () => setQuickId(null);
+  const saveQuick = (item: Item) => {
+    const name = quick.name.trim();
+    const price = parseFloat(quick.price);
+    if (!name || isNaN(price) || price < 0) return;
+    const upd: Item = { ...item, name, price };
+    const code = quick.code.trim();
+    if (code) upd.code = code; else delete upd.code;
+    onUpdate(upd);
+    setQuickId(null);
   };
 
   const unitsSold = sortedAndFilteredItems.reduce((s, i) => s + (itemStats.salesStats[i.id] || 0), 0);
@@ -455,6 +474,7 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
             <thead>
               <tr>
                 {sortableTh('ARTIKULLI', 'name_asc', 'name_desc', 'l')}
+                {sortableTh('KODI', 'code_asc', 'code_desc', 'l')}
                 {sortableTh('ÇMIMI', 'price_asc', 'price_desc')}
                 {sortableTh('GJENDJA', 'stock_asc', 'stock_desc')}
                 {sortableTh('SHITJET', 'sales_asc', 'sales_desc')}
@@ -469,15 +489,33 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
                 const currentStock = itemStats.stockBalances[item.id];
                 const profit = itemStats.profitStats[item.id] || 0;
                 const revenue = itemStats.revenueStats[item.id] || 0;
+                const editing = quickId === item.id;
+                const onKey = (e: React.KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); saveQuick(item); } else if (e.key === 'Escape') cancelQuick(); };
                 return (
-                  <tr key={item.id} className="pg-row-click" onClick={e => { if (!(e.target as HTMLElement).closest('button, a, input, select, textarea, label')) onOpenProfile(item); }}>
+                  <tr key={item.id} className={editing ? undefined : 'pg-row-click'} onClick={e => { if (editing) return; if (!(e.target as HTMLElement).closest('button, a, input, select, textarea, label')) onOpenProfile(item); }}>
                     <th scope="row">
+                      {editing ? (
+                        <span className="it-name it-quick-name">
+                          <span className="ic"><Box size={18} strokeWidth={1.5}/></span>
+                          <input className="cp-input it-quick" aria-label="Emri i artikullit" autoFocus value={quick.name} onChange={e => setQuick(q => ({ ...q, name: e.target.value }))} onKeyDown={onKey}/>
+                        </span>
+                      ) : (
                       <button type="button" className="it-name" onClick={() => onOpenProfile(item)} title="Hap profilin analitik">
                         <span className="ic"><Box size={18} strokeWidth={1.5}/></span>
                         <span className="tx"><span className="n">{item.name}</span><span className="u">{item.unit}</span></span>
                       </button>
+                      )}
                     </th>
-                    <td className="it-b">{item.price.toLocaleString()} L</td>
+                    <td className="it-b it-code">
+                      {editing
+                        ? <input className="cp-input it-quick" aria-label="Kodi" placeholder="Kodi" value={quick.code} onChange={e => setQuick(q => ({ ...q, code: e.target.value }))} onKeyDown={onKey}/>
+                        : (item.code || <span className="mute">—</span>)}
+                    </td>
+                    <td className="it-b">
+                      {editing
+                        ? <input className="cp-input it-quick it-quick-price" type="number" min="0" aria-label="Çmimi" value={quick.price} onChange={e => setQuick(q => ({ ...q, price: e.target.value }))} onKeyDown={onKey}/>
+                        : <>{item.price.toLocaleString()} L</>}
+                    </td>
                     <td>
                       <span className={`it-stock ${currentStock <= 0 ? 'neg' : 'pos'}`}>
                         {currentStock <= 0 && <AlertTriangle size={14} strokeWidth={1.8}/>}
@@ -488,8 +526,13 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
                     <td className={`it-b${revenue > 0 ? '' : ' mute'}`}>{Math.round(revenue).toLocaleString()} L</td>
                     <td className={profit > 0 ? 'cp-pos' : profit < 0 ? 'cp-neg' : 'mute'}>{profit > 0 ? '+' : ''}{Math.round(profit).toLocaleString()} L</td>
                     <td className="it-actions">
-                      <button type="button" className="pg-ib ink" onClick={() => (onOpenProfileEdit ?? onOpenProfile)(item)} title="Edito profilin" aria-label={`Ndrysho ${item.name}`}><Edit2 size={18} strokeWidth={1.6}/></button>
-                      <button type="button" className="pg-ib del" onClick={() => setConfirmId(item.id)} title="Fshi" aria-label={`Fshi ${item.name}`}><Trash2 size={18} strokeWidth={1.6}/></button>
+                      {editing ? (<>
+                        <button type="button" className="pg-ib ink" onClick={() => saveQuick(item)} title="Ruaj ndryshimin" aria-label={`Ruaj ${item.name}`}><Check size={18} strokeWidth={2}/></button>
+                        <button type="button" className="pg-ib del" onClick={cancelQuick} title="Mos ruaj ndryshimin" aria-label="Anulo ndryshimin"><X size={18} strokeWidth={2}/></button>
+                      </>) : (<>
+                        <button type="button" className="pg-ib ink" onClick={() => startQuick(item)} title="Edito shpejt" aria-label={`Ndrysho ${item.name}`}><Edit2 size={18} strokeWidth={1.6}/></button>
+                        <button type="button" className="pg-ib del" onClick={() => setConfirmId(item.id)} title="Fshi" aria-label={`Fshi ${item.name}`}><Trash2 size={18} strokeWidth={1.6}/></button>
+                      </>)}
                     </td>
                   </tr>
                 );

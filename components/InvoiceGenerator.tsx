@@ -269,7 +269,7 @@ const InvoiceGenerator: React.FC<Props> = ({ clients, items, invoices, onSubmit,
   const getFilteredItemsSorted = (query: string) => {
     const seen = new Set<string>();
     return items
-      .filter(i => matchesFuzzy(i.name, query))
+      .filter(i => matchesFuzzy(`${i.name} ${i.code || ''}`, query))
       .sort((a, b) => (itemSalesCount[normalize(b.name.trim())] || 0) - (itemSalesCount[normalize(a.name.trim())] || 0))
       .filter(i => {
         const key = normalize(i.name.trim());
@@ -714,7 +714,7 @@ const InvoiceGenerator: React.FC<Props> = ({ clients, items, invoices, onSubmit,
                                     style={{ width: '100%', textAlign: 'left', padding: '10px 16px', border: 0, borderBottom: '1px solid #FAF8F5', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', background: highlightedItemIdx === sIdx ? '#CB2030' : '#fff', color: highlightedItemIdx === sIdx ? '#fff' : '#1C1A1A' }}>
                                     <div>
                                       <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase' }}>{i.name}</div>
-                                      <div style={{ fontSize: 10, color: highlightedItemIdx === sIdx ? 'rgba(255,255,255,.7)' : '#6E6764' }}>{i.unit}</div>
+                                      <div style={{ fontSize: 10, color: highlightedItemIdx === sIdx ? 'rgba(255,255,255,.7)' : '#6E6764' }}>{i.code ? `${i.code} · ` : ''}{i.unit}</div>
                                     </div>
                                     <div style={{ textAlign: 'right' }}>
                                       <div style={{ fontSize: 9, color: highlightedItemIdx === sIdx ? 'rgba(255,255,255,.7)' : '#6E6764', textTransform: 'uppercase' }}>Çmimi</div>

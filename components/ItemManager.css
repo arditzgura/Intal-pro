@@ -73,3 +73,9 @@
 
 .pg-wrap .it-btn-line.on { background: var(--cp-ink); color: #fff; }
 .pg-wrap .it-btn-line.on:hover { filter: brightness(.88); background: var(--cp-ink); }
+
+.it-code { font-size: 15px !important; letter-spacing: 0.04em; }
+.it-quick { height: 40px; font-size: 15px; padding: 0 10px; min-width: 120px; }
+.it-quick-price { width: 110px; min-width: 0; }
+.it-quick-name { display: flex; align-items: center; gap: 12px; }
+.it-quick-name .it-quick { min-width: 220px; text-transform: uppercase; }
