@@ -36,6 +36,7 @@ export interface Item {
   preferentialPrices?: PreferentialPrice[];
   stock?: number;
   code?: string; // Kodi i artikullit (shfaqet në kolonën KODI të faturës)
+  supplier?: string; // Furnitori (emërtim nga fletëhyrjet, p.sh. MAGAZINA QENDRORE)
 }
 
 export interface Payment {
