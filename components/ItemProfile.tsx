@@ -90,7 +90,7 @@ const ItemProfile: React.FC<Props> = ({ item: itemProp, stockEntries, invoices, 
   const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc');
   const [activeTab, setActiveTab] = useState<'shitje' | 'hyrje' | 'profil'>(initialTab ?? 'shitje');
   // State për form-in e editimit të profilit
-  const [profEdit, setProfEdit] = useState({ name: item.name, unit: item.unit, price: String(item.price), purchasePrice: String(item.purchasePrice ?? ''), code: item.code ?? '' });
+  const [profEdit, setProfEdit] = useState({ name: item.name, unit: item.unit, price: String(item.price), purchasePrice: String(item.purchasePrice ?? ''), code: item.code ?? '', supplier: item.supplier ?? '' });
   const [profSaved, setProfSaved] = useState(false);
   const [newPrefClientId, setNewPrefClientId] = useState('');
   const [newPrefPrice, setNewPrefPrice] = useState('');
@@ -311,7 +311,15 @@ const ItemProfile: React.FC<Props> = ({ item: itemProp, stockEntries, invoices, 
     profEdit.unit !== item.unit ||
     profEdit.price !== String(item.price) ||
     profEdit.purchasePrice !== String(item.purchasePrice ?? '') ||
-    profEdit.code !== (item.code ?? '');
+    profEdit.code !== (item.code ?? '') ||
+    profEdit.supplier !== (item.supplier ?? '');
+
+  const supplierOptions = useMemo(() => {
+    const set = new Set<string>();
+    stockEntries.forEach(e => { if (e.origin?.trim()) set.add(e.origin.trim().toUpperCase()); });
+    if (item.supplier) set.add(item.supplier.toUpperCase());
+    return Array.from(set).sort();
+  }, [stockEntries, item.supplier]);
 
   const editProf = (patch: Partial<typeof profEdit>) => {
     setProfEdit(p => ({ ...p, ...patch }));
@@ -330,9 +338,10 @@ const ItemProfile: React.FC<Props> = ({ item: itemProp, stockEntries, invoices, 
       price: Number(profEdit.price),
       purchasePrice: profEdit.purchasePrice !== '' ? Number(profEdit.purchasePrice) : undefined,
       code: profEdit.code.trim() || undefined,
+      supplier: profEdit.supplier.trim() || undefined,
     };
     onUpdateItem(updated);
-    setProfEdit({ name: updated.name, unit: updated.unit, price: String(updated.price), purchasePrice: String(updated.purchasePrice ?? ''), code: updated.code ?? '' });
+    setProfEdit({ name: updated.name, unit: updated.unit, price: String(updated.price), purchasePrice: String(updated.purchasePrice ?? ''), code: updated.code ?? '', supplier: updated.supplier ?? '' });
     setProfError('');
     setProfSaved(true);
     setTimeout(() => setProfSaved(false), 2000);
@@ -466,6 +475,13 @@ const ItemProfile: React.FC<Props> = ({ item: itemProp, stockEntries, invoices, 
                     <input className="cp-input ip-price" type="number" inputMode="decimal" value={profEdit.purchasePrice} placeholder="0" onChange={e => editProf({ purchasePrice: e.target.value })} />
                   </label>
                 </div>
+                <label className="cp-field">
+                  <span className="lab">FURNITORI</span>
+                  <select className="cp-input" value={profEdit.supplier} onChange={e => editProf({ supplier: e.target.value })}>
+                    <option value="">— Pa furnitor —</option>
+                    {supplierOptions.map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </label>
                 <div className="ip-profit-row">
                   <span className="cp-label" style={{ lineHeight: '24px' }}>FITIMI PËR NJËSI</span>
                   <span className="ip-profit-val" style={{ color: profitUnit ? (profitUnit.value < 0 ? 'var(--cp-neg)' : profitUnit.value > 0 ? 'var(--cp-green)' : 'var(--cp-ink)') : 'var(--cp-muted)' }}>

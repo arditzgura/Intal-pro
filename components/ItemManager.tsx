@@ -79,8 +79,9 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
   const availableOrigins = useMemo(() => {
     const set = new Set<string>();
     stockEntries.forEach(e => { if (e.origin) set.add(e.origin.toUpperCase()); });
+    items.forEach(i => { if (i.supplier) set.add(i.supplier.toUpperCase()); });
     return Array.from(set).sort();
-  }, [stockEntries]);
+  }, [stockEntries, items]);
 
   // Artikujt që kanë hyrë nga ky furnitor
   const itemsByOrigin = useMemo(() => {
@@ -93,8 +94,9 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
         itemIds.add(it.itemId);
         itemNames.add(normalize(it.name.trim()));
       }));
+    items.forEach(i => { if ((i.supplier || '').toUpperCase() === originFilter) itemIds.add(i.id); });
     return { itemIds, itemNames };
-  }, [stockEntries, originFilter]);
+  }, [stockEntries, originFilter, items]);
 
   const availableYears = useMemo(() => {
     const years = new Set<string>();

@@ -66,8 +66,9 @@ export default function Operative({ invoices, items, stockEntries, entries, onCh
     const names = new Set<string>();
     stockEntries.filter(e => (e.origin || '').trim().toUpperCase() === CENTRAL).forEach(e =>
       e.items.forEach(it => { ids.add(it.itemId); names.add(normalize((it.name || '').trim())); }));
+    items.forEach(i => { if ((i.supplier || '').trim().toUpperCase() === CENTRAL) { ids.add(i.id); names.add(normalize(i.name.trim())); } });
     return { ids, names };
-  }, [stockEntries]);
+  }, [stockEntries, items]);
 
   // Artikujt e shitur nga Magazina Qendrore në periudhë
   const sold = useMemo(() => {

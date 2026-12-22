@@ -37,8 +37,9 @@ const Dashboard: React.FC<Props> = ({ invoices, clients, items, stockEntries, on
   const availableSuppliers = useMemo(() => {
     const set = new Set<string>();
     stockEntries.forEach(e => { if (e.origin) set.add(e.origin.toUpperCase()); });
+    items.forEach(i => { if (i.supplier) set.add(i.supplier.toUpperCase()); });
     return Array.from(set).sort();
-  }, [stockEntries]);
+  }, [stockEntries, items]);
 
   const getConvVal = (val: number, curr?: string) => curr === 'EUR' ? val * 100 : val;
 
@@ -100,8 +101,9 @@ const Dashboard: React.FC<Props> = ({ invoices, clients, items, stockEntries, on
         keys.add(normalize(it.name.trim()));
       });
     });
+    items.forEach(i => { if ((i.supplier || '').toUpperCase() === supplierFilter) { keys.add(i.id); keys.add(normalize(i.name.trim())); } });
     return keys;
-  }, [stockEntries, supplierFilter]);
+  }, [stockEntries, supplierFilter, items]);
 
   // 2. Llogaritja e Statistikave të Periudhës (Filtruar)
   const filteredInvoices = useMemo(() => {
