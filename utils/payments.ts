@@ -5,7 +5,12 @@ export const getInvoicePayments = (inv: Invoice): { date: string; amount: number
   const paid = inv.amountPaid || 0;
   const list = (inv.payments || []).filter(p => p.amount > 0);
   const sum = list.reduce((s, p) => s + p.amount, 0);
-  if (list.length > 0 && Math.abs(sum - paid) < 0.01) return list.map(p => ({ date: p.date.slice(0, 10), amount: p.amount }));
+  if (list.length > 0 && Math.abs(sum - paid) < 0.01) {
+    const out = list.map(p => ({ date: p.date.slice(0, 10), amount: p.amount }));
+    // "Data e pagesës" vlen për pagesën e fundit
+    if (inv.paymentDate) out[out.length - 1].date = inv.paymentDate.slice(0, 10);
+    return out;
+  }
   if (paid > 0) return [{ date: (inv.paymentDate || inv.date).slice(0, 10), amount: paid }];
   return [];
 };

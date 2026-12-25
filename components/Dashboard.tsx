@@ -2,6 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import { Invoice, Client, Item, StockEntry, CashEntry } from '../types';
 import { getStockPayments } from '../utils/cash';
+import { getInvoicePayments } from '../utils/payments';
 import { getSupplierRows } from '../utils/supplierCash';
 import { normalize } from '../utils/storage';
 import { TrendingUp, Users, Package, FileText, CheckCircle, AlertCircle, Calculator, DollarSign, ArrowDownCircle, Filter, Calendar, Clock, ChevronDown, Wallet, CalendarDays, History, Landmark, PieChart, Truck } from 'lucide-react';
@@ -176,15 +177,9 @@ const Dashboard: React.FC<Props> = ({ invoices, clients, items, stockEntries, ca
     let totalCollected = 0;
     invoices.filter(inv => inv.status !== 'Anuluar').forEach(inv => {
       if (!invMatchesSupplier(inv)) return;
-      const payDateStr = (inv.paymentDate || inv.date).slice(0, 10);
-      if ((inv.payments || []).length > 0) {
-        (inv.payments || []).forEach(p => {
-          const pDay = p.date.slice(0, 10);
-          if (matches(pDay) && p.amount > 0) totalCollected += getConvVal(p.amount, inv.currency);
-        });
-      } else if ((inv.amountPaid || 0) > 0 && matches(payDateStr)) {
-        totalCollected += getConvVal(inv.amountPaid!, inv.currency);
-      }
+      getInvoicePayments(inv).forEach(p => {
+        if (matches(p.date)) totalCollected += getConvVal(p.amount, inv.currency);
+      });
       // Pikat e zbritura trajtohen si arketim në datën e faturës
       if ((inv.pointsValue || 0) > 0 && matches(inv.date.slice(0, 10))) {
         totalCollected += getConvVal(inv.pointsValue!, inv.currency);

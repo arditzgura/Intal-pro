@@ -448,8 +448,10 @@ const InvoiceGenerator: React.FC<Props> = ({ clients, items, invoices, onSubmit,
 
     const payDateFinal = (() => {
       const today = new Date().toLocaleDateString('en-CA');
+      // Data e shënuar te "Data e pagesës" ka përparësi mbi ditën kur kryhet veprimi
+      if (paymentDate) return paymentDate;
       if (initialData && finalPaid > originalAmountPaid.current) return today;
-      return paymentDate || finalDate.slice(0, 10);
+      return finalDate.slice(0, 10);
     })();
 
     onSubmit({
