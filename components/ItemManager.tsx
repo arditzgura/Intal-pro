@@ -99,6 +99,14 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
     if (originFilter === 'all') return null; // null = pa filtrim
     const itemIds = new Set<string>();
     const itemNames = new Set<string>();
+    if (originFilter === 'PA FURNITOR') {
+      // Artikujt pa furnitor në profil dhe që nuk kanë hyrë me asnjë fletëhyrje me furnitor
+      const ids = new Set<string>();
+      const names = new Set<string>();
+      stockEntries.filter(e => (e.origin || '').trim()).forEach(e => e.items.forEach(it => { ids.add(it.itemId); names.add(normalize(it.name.trim())); }));
+      items.forEach(i => { if (!(i.supplier || '').trim() && !ids.has(i.id) && !names.has(normalize(i.name.trim()))) itemIds.add(i.id); });
+      return { itemIds, itemNames };
+    }
     stockEntries
       .filter(e => e.origin.toUpperCase() === originFilter)
       .forEach(e => e.items.forEach(it => {
@@ -381,6 +389,9 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
     setQuickId(null);
   };
 
+  // Vlera e inventarit: gjendja × çmimi i shitjes (gjendjet negative nuk zbriten)
+  const stockValue = sortedAndFilteredItems.reduce((s, i) => s + Math.max(0, itemStats.stockBalances[i.id] || 0) * (i.price || 0), 0);
+
   const unitsSold = sortedAndFilteredItems.reduce((s, i) => s + (itemStats.salesStats[i.id] || 0), 0);
 
   return (
@@ -425,6 +436,7 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
                 <select aria-label="Furnitori" className="caps" value={originFilter} onChange={e => setOriginFilter(e.target.value)}>
                   <option value="all">TË GJITHË FURNITORËT</option>
                   {availableOrigins.map(o => <option key={o} value={o}>{o}</option>)}
+                  <option value="PA FURNITOR">PA FURNITOR</option>
                 </select>
               </label>
             )}
@@ -480,6 +492,7 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
           <span className="it-total-stats">
             <span><span className="l">TOTALI SHITJEVE</span><span className="v">{Math.round(totalRevenue).toLocaleString()} L</span></span>
             <span className="g"><span className="l">FITIMI</span><span className="v">+{Math.round(totalProfit).toLocaleString()} L</span></span>
+            <span><span className="l">VLERA E INVENTARIT</span><span className="v">{Math.round(stockValue).toLocaleString()} L</span></span>
             {supplierCash !== null && (
               <span className={supplierCash < 0 ? 'neg' : 'g'}><span className="l">GJENDJA CASH</span><span className="v">{supplierCash.toLocaleString()} L</span></span>
             )}
