@@ -131,11 +131,11 @@ export default function Arka({ invoices, cashEntries, stockEntries, items, onAdd
   const supplierRows = useMemo(() => {
     const period = new Map(getSupplierRows(invoices, items, stockEntries, allEntries, matches).map(r => [r.name, r]));
     return getSupplierRows(invoices, items, stockEntries, allEntries, upToEnd)
-      .map(r => ({ ...(period.get(r.name) || { ...r, sales: 0, collected: 0, profit: 0, out: 0 }), balance: r.balance, supplierBalance: r.supplierBalance }));
+      .map(r => ({ ...(period.get(r.name) || { ...r, sales: 0, collected: 0, profit: 0, out: 0, oldOut: 0 }), balance: r.balance, supplierBalance: r.supplierBalance }));
   }, [invoices, items, stockEntries, allEntries, periodEnd, filterMode, selectedDay, selectedMonth, selectedYear]); // eslint-disable-line
   const supplierTotal = supplierRows.reduce(
-    (t, r) => ({ sales: t.sales + r.sales, collected: t.collected + r.collected, profit: t.profit + r.profit, out: t.out + r.out, balance: t.balance + r.balance, supplierBalance: t.supplierBalance + r.supplierBalance }),
-    { sales: 0, collected: 0, profit: 0, out: 0, balance: 0, supplierBalance: 0 }
+    (t, r) => ({ sales: t.sales + r.sales, collected: t.collected + r.collected, profit: t.profit + r.profit, out: t.out + r.out, balance: t.balance + r.balance, oldOut: t.oldOut + r.oldOut, supplierBalance: t.supplierBalance + r.supplierBalance }),
+    { sales: 0, collected: 0, profit: 0, out: 0, oldOut: 0, balance: 0, supplierBalance: 0 }
   );
   const money = (v: number) => Math.round(v).toLocaleString('sq-AL');
   // Kartat përputhen me tabelën (pa zërat e transportit të të tretëve)
@@ -422,7 +422,7 @@ export default function Arka({ invoices, cashEntries, stockEntries, items, onAdd
       {supplierRows.length > 0 && (
         <section className="cp-panel">
           <div className="cp-panel-head">
-            <h2 className="cp-h3"><Wallet size={18} strokeWidth={1.7} color="#1F6B45"/> PASQYRA SIPAS FURNITORIT</h2>
+            <h2 className="cp-h3"><Wallet size={18} strokeWidth={1.7} color="#1F6B45"/> PASQYRA SIPAS FURNITORIT · NGA 01/01/2026</h2>
           </div>
           <div className="cp-table-scroll">
             <table className="cp-table ar-table ar-sup">
