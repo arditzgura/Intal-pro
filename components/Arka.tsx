@@ -2,7 +2,7 @@ import { getSupplierRows } from '../utils/supplierCash';
 import { getStockPayments, isStockPayment } from '../utils/cash';
 import { getInvoicePayments } from '../utils/payments';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Plus, Trash2, Wallet, ArrowUpRight, X, TrendingDown, ArrowDownLeft, Pencil, Search, Filter, Calendar } from 'lucide-react';
+import { Plus, Trash2, Wallet, ArrowUpRight, X, TrendingDown, ArrowDownLeft, Pencil, Search, Filter, Calendar, ChevronDown } from 'lucide-react';
 import './ClientProfile.css';
 import './PageUI.css';
 import './Arka.css';
@@ -49,6 +49,7 @@ export default function Arka({ invoices, cashEntries, stockEntries, items, onAdd
   const [showForm,    setShowForm]    = useState(false);
   const [editingId,   setEditingId]   = useState<string | null>(null);
   const [form, setForm] = useState({ type: 'pagese' as 'pagese' | 'terheqje', description: '', note: '', amount: '', invoiceAmount: '', paidAmount: '', date: todayStr() });
+  const [openList,    setOpenList]    = useState(true);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const descRef = useRef<HTMLDivElement>(null);
@@ -110,24 +111,6 @@ export default function Arka({ invoices, cashEntries, stockEntries, items, onAdd
     return true;
   };
 
-  // Arketimet — e njëjta formulë si Paneli
-  const periodCollected = useMemo(() => {
-    return invoices
-      .filter(inv => inv.status !== 'Anuluar' && (inv.amountPaid || 0) > 0)
-      .reduce((total, inv) => {
-        if (filterMode === 'all') return total + getConvVal(inv.amountPaid!, inv.currency);
-        return total + getInvoicePayments(inv)
-          .filter(p => matches(p.date))
-          .reduce((s, p) => s + getConvVal(p.amount, inv.currency), 0);
-      }, 0);
-  }, [invoices, filterMode, selectedDay, selectedMonth, selectedYear]); // eslint-disable-line
-
-  // Pagesat dalëse për periudhën — gjithmonë të gjitha (për Gjendja)
-  const periodPaymentsAll = useMemo(() =>
-    allEntries.filter(e => matches(e.date)).reduce((s, e) => s + e.amount, 0),
-    [allEntries, filterMode, selectedDay, selectedMonth, selectedYear] // eslint-disable-line
-  );
-
   // Shuma e shfaqur në kartë sipas filtrit të tipit
   const periodPaymentsCard = useMemo(() => {
     let list = allEntries.filter(e => matches(e.date));
@@ -135,17 +118,29 @@ export default function Arka({ invoices, cashEntries, stockEntries, items, onAdd
     return list.reduce((s, e) => s + e.amount, 0);
   }, [allEntries, filterMode, selectedDay, selectedMonth, selectedYear, typeFilter]); // eslint-disable-line
 
-  const gjendja = periodCollected - periodPaymentsAll;
+  // Gjendja cash mbartet: gjithçka deri në fund të periudhës së zgjedhur (jo vetëm brenda saj)
+  const periodEnd =
+    filterMode === 'today' ? today :
+    filterMode === 'day'   ? selectedDay :
+    filterMode === 'month' ? `${selectedMonth}-31` :
+    filterMode === 'year'  ? `${selectedYear}-12-31` : '9999-12-31';
+  const upToEnd = (d: string) => d.slice(0, 10) <= periodEnd;
 
-  const supplierRows = useMemo(
-    () => getSupplierRows(invoices, items, stockEntries, allEntries, matches),
-    [invoices, items, stockEntries, allEntries, filterMode, selectedDay, selectedMonth, selectedYear] // eslint-disable-line
-  );
+
+  // Arkëtime/fitimi/dalje sipas periudhës; gjendja mbartet deri në fund të periudhës
+  const supplierRows = useMemo(() => {
+    const period = new Map(getSupplierRows(invoices, items, stockEntries, allEntries, matches).map(r => [r.name, r]));
+    return getSupplierRows(invoices, items, stockEntries, allEntries, upToEnd)
+      .map(r => ({ ...(period.get(r.name) || { ...r, sales: 0, collected: 0, profit: 0, out: 0 }), balance: r.balance }));
+  }, [invoices, items, stockEntries, allEntries, periodEnd, filterMode, selectedDay, selectedMonth, selectedYear]); // eslint-disable-line
   const supplierTotal = supplierRows.reduce(
-    (t, r) => ({ collected: t.collected + r.collected, profit: t.profit + r.profit, out: t.out + r.out, balance: t.balance + r.balance }),
-    { collected: 0, profit: 0, out: 0, balance: 0 }
+    (t, r) => ({ sales: t.sales + r.sales, collected: t.collected + r.collected, profit: t.profit + r.profit, out: t.out + r.out, balance: t.balance + r.balance }),
+    { sales: 0, collected: 0, profit: 0, out: 0, balance: 0 }
   );
   const money = (v: number) => Math.round(v).toLocaleString('sq-AL');
+  // Kartat përputhen me tabelën (pa zërat e transportit të të tretëve)
+  const periodCollected = Math.round(supplierTotal.collected);
+  const gjendja = Math.round(supplierRows.reduce((t, r) => t + r.balance, 0));
 
   // Renditja + filtri i tipit
   const handleSort = (col: SortCol) => {
@@ -434,6 +429,7 @@ export default function Arka({ invoices, cashEntries, stockEntries, items, onAdd
               <thead>
                 <tr>
                   <th scope="col">FURNITORI</th>
+                  <th scope="col">SHITJE</th>
                   <th scope="col">ARKËTIME</th>
                   <th scope="col">FITIMI</th>
                   <th scope="col">DALJE</th>
@@ -444,6 +440,7 @@ export default function Arka({ invoices, cashEntries, stockEntries, items, onAdd
                 {supplierRows.map(r => (
                   <tr key={r.name}>
                     <th scope="row">{r.name}</th>
+                    <td>{money(r.sales)} L</td>
                     <td>{money(r.collected)} L</td>
                     <td>{money(r.profit)} L</td>
                     <td className="ar-out">{r.out ? `−${money(r.out)}` : '0'} L</td>
@@ -452,6 +449,7 @@ export default function Arka({ invoices, cashEntries, stockEntries, items, onAdd
                 ))}
                 <tr className="ar-sup-total">
                   <th scope="row">TOTALI</th>
+                  <td>{money(supplierTotal.sales)} L</td>
                   <td>{money(supplierTotal.collected)} L</td>
                   <td>{money(supplierTotal.profit)} L</td>
                   <td className="ar-out">{supplierTotal.out ? `−${money(supplierTotal.out)}` : '0'} L</td>
@@ -465,12 +463,17 @@ export default function Arka({ invoices, cashEntries, stockEntries, items, onAdd
 
       {/* Tabela */}
       <section className="cp-panel">
-        <div className="cp-panel-head">
+        <div className="cp-panel-head ar-toggle" role="button" tabIndex={0} aria-expanded={openList}
+          onClick={() => setOpenList(o => !o)}
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenList(o => !o); } }}>
           <h2 className="cp-h3"><ArrowUpRight size={18} strokeWidth={1.7} color="#B42318"/> DALJET CASH</h2>
-          <span className="ar-count">{visibleEntries.length} rekorde</span>
+          <span className="ar-head-right">
+            <span className="ar-count">{visibleEntries.length} rekorde</span>
+            <ChevronDown size={18} strokeWidth={1.8} style={{ transform: openList ? 'rotate(180deg)' : undefined }}/>
+          </span>
         </div>
 
-        {visibleEntries.length === 0 ? (
+        {!openList ? null : visibleEntries.length === 0 ? (
           <div className="cp-empty">
             <TrendingDown size={28} style={{ margin: '0 auto 12px', color: 'var(--cp-line)' }}/>
             Nuk ka dalje cash për këtë periudhë

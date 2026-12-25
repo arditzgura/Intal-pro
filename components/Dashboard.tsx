@@ -2,6 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import { Invoice, Client, Item, StockEntry, CashEntry } from '../types';
 import { getStockPayments } from '../utils/cash';
+import { getSupplierRows } from '../utils/supplierCash';
 import { normalize } from '../utils/storage';
 import { TrendingUp, Users, Package, FileText, CheckCircle, AlertCircle, Calculator, DollarSign, ArrowDownCircle, Filter, Calendar, Clock, ChevronDown, Wallet, CalendarDays, History, Landmark, PieChart, Truck } from 'lucide-react';
 import MonthPicker from './MonthPicker';
@@ -91,11 +92,11 @@ const Dashboard: React.FC<Props> = ({ invoices, clients, items, stockEntries, ca
     };
   }, [invoices, items, clients]);
 
-  // Arka cash reale: arkëtimet − daljet me dorë − pagesat e fletëhyrjeve
+  // Arka cash reale — e njëjta llogari si te rubrika Arka
   const cashBalance = useMemo(() => {
-    const out = [...cashEntries, ...getStockPayments(stockEntries, cashEntries)].reduce((s, e) => s + e.amount, 0);
-    return globalStats.collected - out;
-  }, [cashEntries, stockEntries, globalStats.collected]);
+    const out = [...cashEntries, ...getStockPayments(stockEntries, cashEntries)];
+    return Math.round(getSupplierRows(invoices, items, stockEntries, out, () => true).reduce((s, r) => s + r.balance, 0));
+  }, [invoices, items, stockEntries, cashEntries]);
 
   // Set i artikujve që kanë stock nga furnitori i zgjedhur
   const supplierItemKeys = useMemo(() => {
