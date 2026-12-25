@@ -1,11 +1,12 @@
 import { CashEntry, Invoice, Item, StockEntry } from '../types';
 import { normalize } from './storage';
 import { getInvoicePayments } from './payments';
+import { CASH_START } from './cash';
 
 export const NO_SUPPLIER = 'PA FURNITOR';
 export const OTHER_OUT = 'TË TJERA (PA FURNITOR)';
 
-export interface SupplierRow { name: string; sales: number; collected: number; profit: number; out: number; balance: number; supplierBalance: number }
+export interface SupplierRow { name: string; sales: number; collected: number; profit: number; out: number; oldOut: number; balance: number; supplierBalance: number }
 
 /** Zëra transporti/zbritjeje (paguar nga të tretë): nuk kanë hyrje, dalje apo fitim dhe nuk llogariten në arkë. */
 const PASS_THROUGH = new Set(['arti', 'zbritje', 'zbritje 3% genci', 'posta', 'corape', 'taksi'].map(n => normalize(n)));
@@ -41,7 +42,7 @@ export const getSupplierRows = (
 
   const rows = new Map<string, SupplierRow>();
   const row = (name: string) => {
-    if (!rows.has(name)) rows.set(name, { name, sales: 0, collected: 0, profit: 0, out: 0, balance: 0, supplierBalance: 0 });
+    if (!rows.has(name)) rows.set(name, { name, sales: 0, collected: 0, profit: 0, out: 0, oldOut: 0, balance: 0, supplierBalance: 0 });
     return rows.get(name)!;
   };
 
@@ -62,7 +63,7 @@ export const getSupplierRows = (
       };
     });
 
-    if (matches(inv.date.slice(0, 10))) lines.filter(l => !l.skip).forEach(l => {
+    if (inv.date.slice(0, 10) >= CASH_START && matches(inv.date.slice(0, 10))) lines.filter(l => !l.skip).forEach(l => {
       row(l.supplier).sales += l.value;
       row(l.supplier).profit += l.value - l.cost;
     });
@@ -117,13 +118,14 @@ export const getSupplierRows = (
 
   const names = new Map(Array.from(suppliers).map(s => [normalize(s), s]));
   outEntries.filter(e => matches(e.date)).forEach(e => {
-    row(names.get(normalize(e.description.trim())) || OTHER_OUT).out += e.amount;
+    const r = row(names.get(normalize(e.description.trim())) || OTHER_OUT);
+    if (e.date.slice(0, 10) >= CASH_START) r.out += e.amount; else r.oldOut += e.amount;
   });
 
   const last = (n: string) => (n === OTHER_OUT ? 2 : n === NO_SUPPLIER ? 1 : 0);
   return Array.from(rows.values())
     // balance = paratë reale (kartat e Arkës dhe Paneli); supplierBalance = shitje − blerje, pa marrë parasysh nëse është paguar
-    .map(r => ({ ...r, balance: r.collected - r.out, supplierBalance: r.sales - r.out }))
-    .filter(r => r.sales || r.collected || r.profit || r.out)
+    .map(r => ({ ...r, balance: r.collected - r.out - r.oldOut, supplierBalance: r.sales - r.out }))
+    .filter(r => r.sales || r.collected || r.profit || r.out || r.oldOut)
     .sort((a, b) => last(a.name) - last(b.name) || a.name.localeCompare(b.name));
 };
