@@ -79,3 +79,5 @@
 .it-quick-price { width: 110px; min-width: 0; }
 .it-quick-name { display: flex; align-items: center; gap: 12px; }
 .it-quick-name .it-quick { min-width: 220px; text-transform: uppercase; }
+
+.it-total-bar .it-total-stats .neg .l, .it-total-bar .it-total-stats .neg .v { color: #FF8F87; }

@@ -48,3 +48,11 @@
 .ar-sup td.ar-out { color: #B42318; }
 .ar-sup td.ar-in { color: #1F6B45; font-weight: 700; }
 .ar-sup-total th, .ar-sup-total td { border-top: 1px solid #1C1A1A; font-weight: 700; }
+
+.ar-wrap table.ar-sup thead th, .ar-wrap table.ar-sup tbody th, .ar-wrap table.ar-sup td { text-align: right; padding-left: 8px; padding-right: 8px; width: 16%; }
+.ar-wrap table.ar-sup thead th:first-child, .ar-wrap table.ar-sup tbody th { text-align: left; padding-left: 0; width: 20%; }
+.ar-wrap table.ar-sup tr > :last-child { padding-right: 0; }
+.ar-toggle { cursor: pointer; user-select: none; }
+.ar-toggle:hover { background: var(--cp-bg); }
+.ar-head-right { display: inline-flex; align-items: center; gap: 12px; }
+.ar-wrap table.ar-table:not(.ar-sup) thead th { vertical-align: middle; }

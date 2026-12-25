@@ -1,6 +1,8 @@
 
 import React, { useState, useMemo } from 'react';
-import { Item, Client, Invoice, StockEntry } from '../types';
+import { Item, Client, Invoice, StockEntry, CashEntry } from '../types';
+import { getStockPayments } from '../utils/cash';
+import { getSupplierRows } from '../utils/supplierCash';
 import ConfirmDialog from './ConfirmDialog';
 import MonthPicker from './MonthPicker';
 import { normalize } from '../utils/storage';
@@ -15,6 +17,7 @@ interface Props {
   clients: Client[];
   invoices: Invoice[];
   stockEntries: StockEntry[];
+  cashEntries: CashEntry[];
   onAdd: (i: Item) => void;
   onUpdate: (i: Item) => void;
   onDelete: (id: string) => void;
@@ -38,7 +41,7 @@ type SortOption =
   | 'revenue_desc'
   | 'revenue_asc';
 
-const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, onAdd, onUpdate, onDelete, onOpenProfile, onOpenProfileEdit }) => {
+const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, cashEntries, onAdd, onUpdate, onDelete, onOpenProfile, onOpenProfileEdit }) => {
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -82,6 +85,14 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
     items.forEach(i => { if (i.supplier) set.add(i.supplier.toUpperCase()); });
     return Array.from(set).sort();
   }, [stockEntries, items]);
+
+  // Gjendja cash e furnitorit të zgjedhur — e njëjta llogari si te Arka (gjithë kohës)
+  const supplierCash = useMemo(() => {
+    if (originFilter === 'all') return null;
+    const out = [...cashEntries, ...getStockPayments(stockEntries, cashEntries)];
+    const r = getSupplierRows(invoices, items, stockEntries, out, () => true).find(x => x.name === originFilter.trim());
+    return Math.round(r?.balance ?? 0);
+  }, [originFilter, invoices, items, stockEntries, cashEntries]);
 
   // Artikujt që kanë hyrë nga ky furnitor
   const itemsByOrigin = useMemo(() => {
@@ -469,6 +480,9 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
           <span className="it-total-stats">
             <span><span className="l">TOTALI SHITJEVE</span><span className="v">{Math.round(totalRevenue).toLocaleString()} L</span></span>
             <span className="g"><span className="l">FITIMI</span><span className="v">+{Math.round(totalProfit).toLocaleString()} L</span></span>
+            {supplierCash !== null && (
+              <span className={supplierCash < 0 ? 'neg' : 'g'}><span className="l">GJENDJA CASH</span><span className="v">{supplierCash.toLocaleString()} L</span></span>
+            )}
           </span>
         </div>
         <div className="cp-table-scroll">
