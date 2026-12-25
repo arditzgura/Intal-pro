@@ -1,6 +1,7 @@
 
 import React, { useMemo, useState } from 'react';
-import { Invoice, Client, Item, StockEntry } from '../types';
+import { Invoice, Client, Item, StockEntry, CashEntry } from '../types';
+import { getStockPayments } from '../utils/cash';
 import { normalize } from '../utils/storage';
 import { TrendingUp, Users, Package, FileText, CheckCircle, AlertCircle, Calculator, DollarSign, ArrowDownCircle, Filter, Calendar, Clock, ChevronDown, Wallet, CalendarDays, History, Landmark, PieChart, Truck } from 'lucide-react';
 import MonthPicker from './MonthPicker';
@@ -13,10 +14,11 @@ interface Props {
   clients: Client[];
   items: Item[];
   stockEntries: StockEntry[];
+  cashEntries: CashEntry[];
   onNavigateUnpaid?: () => void;
 }
 
-const Dashboard: React.FC<Props> = ({ invoices, clients, items, stockEntries, onNavigateUnpaid }) => {
+const Dashboard: React.FC<Props> = ({ invoices, clients, items, stockEntries, cashEntries, onNavigateUnpaid }) => {
   const [filterMode, setFilterMode] = useState<'all' | 'today' | 'day' | 'month' | 'year'>('month');
   const [selectedDay, setSelectedDay] = useState(new Date().toLocaleDateString('en-CA'));
   const [selectedMonth, setSelectedMonth] = useState(new Date().toLocaleDateString('en-CA').slice(0, 7));
@@ -88,6 +90,12 @@ const Dashboard: React.FC<Props> = ({ invoices, clients, items, stockEntries, on
       count: validInvoices.length
     };
   }, [invoices, items, clients]);
+
+  // Arka cash reale: arkëtimet − daljet me dorë − pagesat e fletëhyrjeve
+  const cashBalance = useMemo(() => {
+    const out = [...cashEntries, ...getStockPayments(stockEntries, cashEntries)].reduce((s, e) => s + e.amount, 0);
+    return globalStats.collected - out;
+  }, [cashEntries, stockEntries, globalStats.collected]);
 
   // Set i artikujve që kanë stock nga furnitori i zgjedhur
   const supplierItemKeys = useMemo(() => {
@@ -311,6 +319,11 @@ const Dashboard: React.FC<Props> = ({ invoices, clients, items, stockEntries, on
             <span className="lbl">ARKËTUAR GJITHSEJ (LEK)</span>
             <span className="val">{globalStats.collected.toLocaleString()}</span>
             <span className="note">Vlera monetare e futur në arkë</span>
+          </div>
+          <div className={`db-hero-box ${cashBalance < 0 ? 'neg' : 'green'}`}>
+            <span className="lbl">ARKA (CASH)</span>
+            <span className="val">{cashBalance.toLocaleString()}</span>
+            <span className="note">Arkëtime − daljet cash dhe fletëhyrjet</span>
           </div>
           <div
             className={`db-hero-box neg${onNavigateUnpaid ? ' click' : ''}`}

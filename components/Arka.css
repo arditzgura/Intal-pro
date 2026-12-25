@@ -42,3 +42,9 @@
 .ar-modal-actions button:hover { background: var(--cp-stone); }
 .ar-modal-actions button.danger { border-color: var(--cp-neg); background: var(--cp-neg); color: #fff; }
 .ar-modal-actions button.danger:hover { filter: brightness(.88); background: var(--cp-neg); }
+
+.ar-sup th, .ar-sup td { text-align: right; padding: 12px 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ar-sup th:first-child { text-align: left; padding-left: 0; }
+.ar-sup td.ar-out { color: #B42318; }
+.ar-sup td.ar-in { color: #1F6B45; font-weight: 700; }
+.ar-sup-total th, .ar-sup-total td { border-top: 1px solid #1C1A1A; font-weight: 700; }
