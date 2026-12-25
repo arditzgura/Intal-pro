@@ -67,7 +67,10 @@ export const getSupplierRows = (
       row(l.supplier).profit += l.value - l.cost;
     });
 
-    const client = inv.clientId && inv.clientId !== 'manual' ? inv.clientId : normalize((inv.clientName || '').trim());
+    // Njësoj si Historia: kodi i klientit, pastaj id, përndryshe emri + qyteti
+    const client = inv.clientCode ? `code|${inv.clientCode}`
+      : inv.clientId && inv.clientId !== 'manual' ? inv.clientId
+      : `manual|${normalize((inv.clientName || '').trim())}|${normalize((inv.clientCity || '').trim())}`;
     if (!clients.has(client)) clients.set(client, []);
     const events = clients.get(client)!;
     events.push({ date: inv.date.slice(0, 10), order: 0, lines });
