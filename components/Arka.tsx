@@ -1,10 +1,12 @@
+import { getSupplierRows } from '../utils/supplierCash';
+import { getStockPayments, isStockPayment } from '../utils/cash';
 import { getInvoicePayments } from '../utils/payments';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Plus, Trash2, Wallet, ArrowUpRight, X, TrendingDown, ArrowDownLeft, Pencil, Search, Filter, Calendar } from 'lucide-react';
 import './ClientProfile.css';
 import './PageUI.css';
 import './Arka.css';
-import { Invoice, CashEntry, StockEntry } from '../types';
+import { Invoice, CashEntry, StockEntry, Item } from '../types';
 import MonthPicker from './MonthPicker';
 import { normalize } from '../utils/storage';
 
@@ -12,6 +14,7 @@ interface Props {
   invoices: Invoice[];
   cashEntries: CashEntry[];
   stockEntries: StockEntry[];
+  items: Item[];
   onAdd: (entry: CashEntry) => void;
   onUpdate: (entry: CashEntry) => void;
   onDelete: (id: string) => void;
@@ -32,7 +35,7 @@ type FilterMode = 'today' | 'day' | 'month' | 'year' | 'all';
 type SortCol = 'date' | 'description' | 'amount';
 type TypeFilter = 'all' | 'pagese' | 'terheqje';
 
-export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpdate, onDelete }: Props) {
+export default function Arka({ invoices, cashEntries, stockEntries, items, onAdd, onUpdate, onDelete }: Props) {
   const [filterMode,    setFilterMode]    = useState<FilterMode>('year');
   const [selectedDay,   setSelectedDay]   = useState(todayStr());
   const [selectedMonth, setSelectedMonth] = useState(thisMonth());
@@ -89,6 +92,12 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
     return () => document.removeEventListener('mousedown', h);
   }, []);
 
+  // Daljet e arkës: veprimet me dorë + pagesat e fletëhyrjeve
+  const allEntries = useMemo(
+    () => [...cashEntries, ...getStockPayments(stockEntries, cashEntries)],
+    [cashEntries, stockEntries]
+  );
+
   const today = todayStr();
 
   const matches = (d: string) => {
@@ -115,18 +124,28 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
 
   // Pagesat dalëse për periudhën — gjithmonë të gjitha (për Gjendja)
   const periodPaymentsAll = useMemo(() =>
-    cashEntries.filter(e => matches(e.date)).reduce((s, e) => s + e.amount, 0),
-    [cashEntries, filterMode, selectedDay, selectedMonth, selectedYear] // eslint-disable-line
+    allEntries.filter(e => matches(e.date)).reduce((s, e) => s + e.amount, 0),
+    [allEntries, filterMode, selectedDay, selectedMonth, selectedYear] // eslint-disable-line
   );
 
   // Shuma e shfaqur në kartë sipas filtrit të tipit
   const periodPaymentsCard = useMemo(() => {
-    let list = cashEntries.filter(e => matches(e.date));
+    let list = allEntries.filter(e => matches(e.date));
     if (typeFilter !== 'all') list = list.filter(e => e.type === typeFilter);
     return list.reduce((s, e) => s + e.amount, 0);
-  }, [cashEntries, filterMode, selectedDay, selectedMonth, selectedYear, typeFilter]); // eslint-disable-line
+  }, [allEntries, filterMode, selectedDay, selectedMonth, selectedYear, typeFilter]); // eslint-disable-line
 
   const gjendja = periodCollected - periodPaymentsAll;
+
+  const supplierRows = useMemo(
+    () => getSupplierRows(invoices, items, stockEntries, allEntries, matches),
+    [invoices, items, stockEntries, allEntries, filterMode, selectedDay, selectedMonth, selectedYear] // eslint-disable-line
+  );
+  const supplierTotal = supplierRows.reduce(
+    (t, r) => ({ collected: t.collected + r.collected, profit: t.profit + r.profit, out: t.out + r.out, balance: t.balance + r.balance }),
+    { collected: 0, profit: 0, out: 0, balance: 0 }
+  );
+  const money = (v: number) => Math.round(v).toLocaleString('sq-AL');
 
   // Renditja + filtri i tipit
   const handleSort = (col: SortCol) => {
@@ -136,7 +155,7 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
 
   // Emërtimet unike për filter dropdown
   const uniqueDescriptions = useMemo(() => {
-    const base = cashEntries.filter(e => matches(e.date));
+    const base = allEntries.filter(e => matches(e.date));
     const filtered = typeFilter !== 'all' ? base.filter(e => e.type === typeFilter) : base;
     const map: Record<string, { label: string; total: number; count: number }> = {};
     filtered.forEach(e => {
@@ -148,10 +167,10 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
     return Object.entries(map)
       .sort(([, a], [, b]) => b.total - a.total)
       .map(([key, v]) => ({ key, ...v }));
-  }, [cashEntries, filterMode, selectedDay, selectedMonth, selectedYear, typeFilter]); // eslint-disable-line
+  }, [allEntries, filterMode, selectedDay, selectedMonth, selectedYear, typeFilter]); // eslint-disable-line
 
   const visibleEntries = useMemo(() => {
-    let list = cashEntries.filter(e => matches(e.date));
+    let list = allEntries.filter(e => matches(e.date));
     if (typeFilter !== 'all') list = list.filter(e => e.type === typeFilter);
     if (descFilter !== 'all') list = list.filter(e => normalize(e.description.trim()) === descFilter);
     if (searchQuery.trim()) {
@@ -165,7 +184,7 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
       if (sortCol === 'amount')      cmp = a.amount - b.amount;
       return sortAsc ? cmp : -cmp;
     });
-  }, [cashEntries, filterMode, selectedDay, selectedMonth, selectedYear, typeFilter, descFilter, searchQuery, sortCol, sortAsc]); // eslint-disable-line
+  }, [allEntries, filterMode, selectedDay, selectedMonth, selectedYear, typeFilter, descFilter, searchQuery, sortCol, sortAsc]); // eslint-disable-line
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -200,6 +219,7 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
   };
 
   const entryLabel = (entry: CashEntry) => {
+    if (isStockPayment(entry)) return 'Pagesë fature';
     if (entry.type === 'terheqje') return 'Tërheqje';
     if (entry.invoiceAmount && entry.paidAmount && entry.paidAmount < entry.invoiceAmount) return 'Pjesshme';
     return 'Pagesë';
@@ -214,9 +234,9 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
     const years = new Set<string>();
     years.add(thisYear());
     invoices.forEach(inv => years.add(inv.date.slice(0, 4)));
-    cashEntries.forEach(e => years.add(e.date.slice(0, 4)));
+    allEntries.forEach(e => years.add(e.date.slice(0, 4)));
     return Array.from(years).sort((a, b) => b.localeCompare(a));
-  }, [invoices, cashEntries]);
+  }, [invoices, allEntries]);
 
   const filterButtons: { id: FilterMode; label: string }[] = [
     { id: 'today', label: 'Sot' },
@@ -403,6 +423,46 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
         </form>
       )}
 
+      {/* Pasqyra sipas furnitorit */}
+      {supplierRows.length > 0 && (
+        <section className="cp-panel">
+          <div className="cp-panel-head">
+            <h2 className="cp-h3"><Wallet size={18} strokeWidth={1.7} color="#1F6B45"/> PASQYRA SIPAS FURNITORIT</h2>
+          </div>
+          <div className="cp-table-scroll">
+            <table className="cp-table ar-table ar-sup">
+              <thead>
+                <tr>
+                  <th scope="col">FURNITORI</th>
+                  <th scope="col">ARKËTIME</th>
+                  <th scope="col">FITIMI</th>
+                  <th scope="col">DALJE</th>
+                  <th scope="col">GJENDJA CASH</th>
+                </tr>
+              </thead>
+              <tbody>
+                {supplierRows.map(r => (
+                  <tr key={r.name}>
+                    <th scope="row">{r.name}</th>
+                    <td>{money(r.collected)} L</td>
+                    <td>{money(r.profit)} L</td>
+                    <td className="ar-out">{r.out ? `−${money(r.out)}` : '0'} L</td>
+                    <td className={r.balance < 0 ? 'ar-out' : 'ar-in'}>{money(r.balance)} L</td>
+                  </tr>
+                ))}
+                <tr className="ar-sup-total">
+                  <th scope="row">TOTALI</th>
+                  <td>{money(supplierTotal.collected)} L</td>
+                  <td>{money(supplierTotal.profit)} L</td>
+                  <td className="ar-out">{supplierTotal.out ? `−${money(supplierTotal.out)}` : '0'} L</td>
+                  <td className={supplierTotal.balance < 0 ? 'ar-out' : 'ar-in'}>{money(supplierTotal.balance)} L</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       {/* Tabela */}
       <section className="cp-panel">
         <div className="cp-panel-head">
@@ -447,8 +507,10 @@ export default function Arka({ invoices, cashEntries, stockEntries, onAdd, onUpd
                       </span>
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
+                      {isStockPayment(entry) ? <span className="ar-count" title="Ndryshohet te Fletëhyrje">NGA FLETËHYRJA</span> : (<>
                       <button type="button" className="pg-ib ink" onClick={() => openEdit(entry)} title="Ndrysho" aria-label={`Ndrysho ${entry.description}`}><Pencil size={16} strokeWidth={1.6}/></button>
                       <button type="button" className="pg-ib del" onClick={() => setConfirmDelete(entry.id)} title="Fshi" aria-label={`Fshi ${entry.description}`}><Trash2 size={16} strokeWidth={1.6}/></button>
+                      </>)}
                     </td>
                   </tr>
                 ))}

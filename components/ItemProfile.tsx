@@ -89,8 +89,16 @@ const ItemProfile: React.FC<Props> = ({ item: itemProp, stockEntries, invoices, 
   const [sortBy, setSortBy] = useState<'qty' | 'value' | 'profit' | 'salesCount' | 'price'>('qty');
   const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc');
   const [activeTab, setActiveTab] = useState<'shitje' | 'hyrje' | 'profil'>(initialTab ?? 'shitje');
+  // Furnitori: nëse nuk është caktuar, merret nga fletëhyrja më e fundit e artikullit
+  const effSupplier = (() => {
+    if (item.supplier) return item.supplier.toUpperCase();
+    const last = stockEntries
+      .filter(e => (e.origin || '').trim() && e.items.some(it => it.itemId === item.id || it.name === item.name))
+      .sort((x, y) => y.date.localeCompare(x.date))[0];
+    return last ? last.origin.trim().toUpperCase() : '';
+  })();
   // State për form-in e editimit të profilit
-  const [profEdit, setProfEdit] = useState({ name: item.name, unit: item.unit, price: String(item.price), purchasePrice: String(item.purchasePrice ?? ''), code: item.code ?? '', supplier: item.supplier ?? '' });
+  const [profEdit, setProfEdit] = useState({ name: item.name, unit: item.unit, price: String(item.price), purchasePrice: String(item.purchasePrice ?? ''), code: item.code ?? '', supplier: effSupplier });
   const [profSaved, setProfSaved] = useState(false);
   const [newPrefClientId, setNewPrefClientId] = useState('');
   const [newPrefPrice, setNewPrefPrice] = useState('');
@@ -312,14 +320,14 @@ const ItemProfile: React.FC<Props> = ({ item: itemProp, stockEntries, invoices, 
     profEdit.price !== String(item.price) ||
     profEdit.purchasePrice !== String(item.purchasePrice ?? '') ||
     profEdit.code !== (item.code ?? '') ||
-    profEdit.supplier !== (item.supplier ?? '');
+    profEdit.supplier !== effSupplier;
 
   const supplierOptions = useMemo(() => {
     const set = new Set<string>();
     stockEntries.forEach(e => { if (e.origin?.trim()) set.add(e.origin.trim().toUpperCase()); });
-    if (item.supplier) set.add(item.supplier.toUpperCase());
+    if (effSupplier) set.add(effSupplier);
     return Array.from(set).sort();
-  }, [stockEntries, item.supplier]);
+  }, [stockEntries, effSupplier]);
 
   const editProf = (patch: Partial<typeof profEdit>) => {
     setProfEdit(p => ({ ...p, ...patch }));

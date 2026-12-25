@@ -1005,7 +1005,7 @@ const App: React.FC = () => {
               </div>
             </div>
 
-            {currentView==='dashboard'     && <Dashboard invoices={invoices} clients={clients} items={items} stockEntries={stockEntries} onNavigateUnpaid={() => { setInvoicesInitialFilter('Pa paguar'); setCurrentView('invoices'); }}/>}
+            {currentView==='dashboard'     && <Dashboard invoices={invoices} clients={clients} items={items} stockEntries={stockEntries} cashEntries={cashEntries} onNavigateUnpaid={() => { setInvoicesInitialFilter('Pa paguar'); setCurrentView('invoices'); }}/>}
             {currentView==='new-invoice' && (<>
               {/* Tab bar */}
               <div className="-mt-4 md:-mt-8 mb-4 flex items-end gap-0.5 border-b-2 border-slate-200 overflow-x-auto pb-0" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' } as React.CSSProperties}>
@@ -1067,7 +1067,7 @@ const App: React.FC = () => {
             {currentView==='clients'       && <ClientManager clients={clients} items={items} invoices={invoices} onAdd={c=>{const upd=[...clients,c];setClients(upd);local.setAll(uid, 'clients', upd);}} onUpdate={u=>{const upd=clients.map(c=>c.id===u.id?u:c);setClients(upd);local.setAll(uid, 'clients', upd);}} onDelete={id=>{const upd=clients.filter(c=>c.id!==id);setClients(upd);local.setAll(uid, 'clients', upd);}} onUpdateItems={ni=>{setItems(ni);local.setAll(uid, 'items', ni);}} onPreviewInvoice={setPreviewInvoice} onOpenProfile={setSelectedProfileClient} onMerge={handleMergeClients}/>}
             {currentView==='items'         && <ItemManager items={items} clients={clients} invoices={invoices} stockEntries={stockEntries} onAdd={i=>{const upd=[...items,i];setItems(upd);local.setAll(uid, 'items', upd);}} onUpdate={u=>{const upd=items.map(i=>i.id===u.id?u:i);setItems(upd);local.setAll(uid, 'items', upd);}} onDelete={id=>{const upd=items.filter(i=>i.id!==id);setItems(upd);local.setAll(uid, 'items', upd);}} onOpenProfile={i=>{setProfileItemInitialTab('shitje');setSelectedProfileItem(i);}} onOpenProfileEdit={i=>{setProfileItemInitialTab('profil');setSelectedProfileItem(i);}}/>}
             {currentView==='operative'     && <Operative invoices={invoices} items={items} stockEntries={stockEntries} entries={config.operativeEntries || []} onChange={list=>{const nc={...config,operativeEntries:list};setConfig(nc);local.setConfig(uid,nc);}}/>}
-            {currentView==='arka'          && <Arka invoices={invoices} cashEntries={cashEntries} stockEntries={stockEntries} onAdd={e=>{const upd=[e,...cashEntries];setCashEntries(upd);local.setAll(uid,'cash_entries',upd);}} onUpdate={e=>{const upd=cashEntries.map(c=>c.id===e.id?e:c);setCashEntries(upd);local.setAll(uid,'cash_entries',upd);}} onDelete={id=>{const upd=cashEntries.filter(e=>e.id!==id);setCashEntries(upd);local.setAll(uid,'cash_entries',upd);}}/>}
+            {currentView==='arka'          && <Arka items={items} invoices={invoices} cashEntries={cashEntries} stockEntries={stockEntries} onAdd={e=>{const upd=[e,...cashEntries];setCashEntries(upd);local.setAll(uid,'cash_entries',upd);}} onUpdate={e=>{const upd=cashEntries.map(c=>c.id===e.id?e:c);setCashEntries(upd);local.setAll(uid,'cash_entries',upd);}} onDelete={id=>{const upd=cashEntries.filter(e=>e.id!==id);setCashEntries(upd);local.setAll(uid,'cash_entries',upd);}}/>}
             {currentView==='admin'         && isAdmin && <AdminPanel />}
             {currentView==='settings'      && (
               <SettingsPanel config={config} onUpdate={setConfig}

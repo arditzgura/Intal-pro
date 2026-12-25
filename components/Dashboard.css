@@ -59,3 +59,13 @@
 .db-tile.green { border-color: var(--cp-green-line); background: var(--cp-green-bg); color: var(--cp-green); }
 .db-tile.plain { color: var(--cp-muted); }
 .db-foot { margin: 0; font-size: 12px; line-height: 18px; color: var(--cp-muted); }
+
+/* Pasqyra e akumuluar: 5 katrorët në një rresht */
+.db-hero { container-type: inline-size; }
+@container (min-width: 820px) {
+  .db-hero-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .db-hero-box { padding: 16px 14px; }
+  .db-hero-box .lbl { font-size: 10px; letter-spacing: 0.08em; }
+  .db-hero-box .val { font-size: clamp(22px, 2.5cqi, 32px); }
+  .db-hero-box .note { font-size: 12px; line-height: 16px; }
+}
