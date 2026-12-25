@@ -131,11 +131,11 @@ export default function Arka({ invoices, cashEntries, stockEntries, items, onAdd
   const supplierRows = useMemo(() => {
     const period = new Map(getSupplierRows(invoices, items, stockEntries, allEntries, matches).map(r => [r.name, r]));
     return getSupplierRows(invoices, items, stockEntries, allEntries, upToEnd)
-      .map(r => ({ ...(period.get(r.name) || { ...r, sales: 0, collected: 0, profit: 0, out: 0 }), balance: r.balance }));
+      .map(r => ({ ...(period.get(r.name) || { ...r, sales: 0, collected: 0, profit: 0, out: 0 }), balance: r.balance, supplierBalance: r.supplierBalance }));
   }, [invoices, items, stockEntries, allEntries, periodEnd, filterMode, selectedDay, selectedMonth, selectedYear]); // eslint-disable-line
   const supplierTotal = supplierRows.reduce(
-    (t, r) => ({ sales: t.sales + r.sales, collected: t.collected + r.collected, profit: t.profit + r.profit, out: t.out + r.out, balance: t.balance + r.balance }),
-    { sales: 0, collected: 0, profit: 0, out: 0, balance: 0 }
+    (t, r) => ({ sales: t.sales + r.sales, collected: t.collected + r.collected, profit: t.profit + r.profit, out: t.out + r.out, balance: t.balance + r.balance, supplierBalance: t.supplierBalance + r.supplierBalance }),
+    { sales: 0, collected: 0, profit: 0, out: 0, balance: 0, supplierBalance: 0 }
   );
   const money = (v: number) => Math.round(v).toLocaleString('sq-AL');
   // Kartat përputhen me tabelën (pa zërat e transportit të të tretëve)
@@ -430,7 +430,6 @@ export default function Arka({ invoices, cashEntries, stockEntries, items, onAdd
                 <tr>
                   <th scope="col">FURNITORI</th>
                   <th scope="col">SHITJE</th>
-                  <th scope="col">ARKËTIME</th>
                   <th scope="col">FITIMI</th>
                   <th scope="col">DALJE</th>
                   <th scope="col">GJENDJA CASH</th>
@@ -441,19 +440,17 @@ export default function Arka({ invoices, cashEntries, stockEntries, items, onAdd
                   <tr key={r.name}>
                     <th scope="row">{r.name}</th>
                     <td>{money(r.sales)} L</td>
-                    <td>{money(r.collected)} L</td>
                     <td>{money(r.profit)} L</td>
                     <td className="ar-out">{r.out ? `−${money(r.out)}` : '0'} L</td>
-                    <td className={r.balance < 0 ? 'ar-out' : 'ar-in'}>{money(r.balance)} L</td>
+                    <td className={r.supplierBalance < 0 ? 'ar-out' : 'ar-in'}>{money(r.supplierBalance)} L</td>
                   </tr>
                 ))}
                 <tr className="ar-sup-total">
                   <th scope="row">TOTALI</th>
                   <td>{money(supplierTotal.sales)} L</td>
-                  <td>{money(supplierTotal.collected)} L</td>
                   <td>{money(supplierTotal.profit)} L</td>
                   <td className="ar-out">{supplierTotal.out ? `−${money(supplierTotal.out)}` : '0'} L</td>
-                  <td className={supplierTotal.balance < 0 ? 'ar-out' : 'ar-in'}>{money(supplierTotal.balance)} L</td>
+                  <td className={supplierTotal.supplierBalance < 0 ? 'ar-out' : 'ar-in'}>{money(supplierTotal.supplierBalance)} L</td>
                 </tr>
               </tbody>
             </table>
@@ -469,6 +466,7 @@ export default function Arka({ invoices, cashEntries, stockEntries, items, onAdd
           <h2 className="cp-h3"><ArrowUpRight size={18} strokeWidth={1.7} color="#B42318"/> DALJET CASH</h2>
           <span className="ar-head-right">
             <span className="ar-count">{visibleEntries.length} rekorde</span>
+            {visibleEntries.length > 0 && <b className="ar-head-total">−{Math.round(visibleEntries.reduce((t, e) => t + e.amount, 0)).toLocaleString('sq-AL')} L</b>}
             <ChevronDown size={18} strokeWidth={1.8} style={{ transform: openList ? 'rotate(180deg)' : undefined }}/>
           </span>
         </div>

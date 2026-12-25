@@ -5,7 +5,7 @@ import { getInvoicePayments } from './payments';
 export const NO_SUPPLIER = 'PA FURNITOR';
 export const OTHER_OUT = 'TË TJERA (PA FURNITOR)';
 
-export interface SupplierRow { name: string; sales: number; collected: number; profit: number; out: number; balance: number }
+export interface SupplierRow { name: string; sales: number; collected: number; profit: number; out: number; balance: number; supplierBalance: number }
 
 /** Zëra transporti/zbritjeje (paguar nga të tretë): nuk kanë hyrje, dalje apo fitim dhe nuk llogariten në arkë. */
 const PASS_THROUGH = new Set(['arti', 'zbritje', 'zbritje 3% genci', 'posta', 'corape', 'taksi'].map(n => normalize(n)));
@@ -41,7 +41,7 @@ export const getSupplierRows = (
 
   const rows = new Map<string, SupplierRow>();
   const row = (name: string) => {
-    if (!rows.has(name)) rows.set(name, { name, sales: 0, collected: 0, profit: 0, out: 0, balance: 0 });
+    if (!rows.has(name)) rows.set(name, { name, sales: 0, collected: 0, profit: 0, out: 0, balance: 0, supplierBalance: 0 });
     return rows.get(name)!;
   };
 
@@ -122,7 +122,8 @@ export const getSupplierRows = (
 
   const last = (n: string) => (n === OTHER_OUT ? 2 : n === NO_SUPPLIER ? 1 : 0);
   return Array.from(rows.values())
-    .map(r => ({ ...r, balance: r.collected - r.out }))
+    // balance = paratë reale (kartat e Arkës dhe Paneli); supplierBalance = shitje − blerje, pa marrë parasysh nëse është paguar
+    .map(r => ({ ...r, balance: r.collected - r.out, supplierBalance: r.sales - r.out }))
     .filter(r => r.sales || r.collected || r.profit || r.out)
     .sort((a, b) => last(a.name) - last(b.name) || a.name.localeCompare(b.name));
 };

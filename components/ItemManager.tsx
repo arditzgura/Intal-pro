@@ -91,7 +91,7 @@ const ItemManager: React.FC<Props> = ({ items, clients, invoices, stockEntries, 
     if (originFilter === 'all') return null;
     const out = [...cashEntries, ...getStockPayments(stockEntries, cashEntries)];
     const r = getSupplierRows(invoices, items, stockEntries, out, () => true).find(x => x.name === originFilter.trim());
-    return Math.round(r?.balance ?? 0);
+    return Math.round(r?.supplierBalance ?? 0);
   }, [originFilter, invoices, items, stockEntries, cashEntries]);
 
   // Artikujt që kanë hyrë nga ky furnitor
