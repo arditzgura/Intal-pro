@@ -2,7 +2,7 @@
 import { getInvoicePayments } from '../utils/payments';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Invoice, Client, Item } from '../types';
-import { Search, Trash2, Eye, Edit3, Filter, MapPin, CheckCircle2, Calculator, Calendar } from 'lucide-react';
+import { Search, Undo2, Trash2, Eye, Edit3, Filter, MapPin, CheckCircle2, Calculator, Calendar } from 'lucide-react';
 import ConfirmDialog from './ConfirmDialog';
 import MonthPicker from './MonthPicker';
 import { BarChart2, ArrowLeft as BackIcon } from 'lucide-react';
@@ -20,6 +20,8 @@ interface Props {
   onEdit: (invoice: Invoice) => void;
   onUpdateStatus?: (id: string, status: Invoice['status']) => void;
   onSelectClient: (inv: Invoice) => void;
+  undoLabel?: string;
+  onUndo?: () => void;
   initialStatusFilter?: string;
 }
 
@@ -29,7 +31,7 @@ const formatDateDisplay = (dateStr: string) => {
   return `${d}/${m}/${y}`;
 };
 
-const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, onPreview, onEdit, onUpdateStatus, onSelectClient, initialStatusFilter }) => {
+const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, onPreview, onEdit, onUpdateStatus, onSelectClient, initialStatusFilter, undoLabel, onUndo }) => {
   const [ready, setReady] = useState(false);
   const [visibleCount, setVisibleCount] = useState(30);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -353,6 +355,10 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
       <section className="cp-panel" aria-label="Kontrolli i historikut">
         <div className="ih-panel-head">
           <h2 className="cp-h3"><Filter size={18} strokeWidth={1.7} color="#CB2030"/> KONTROLLI I HISTORIKUT</h2>
+          <div className="ih-head-actions">
+          <button type="button" className="ih-undo" onClick={onUndo} disabled={!undoLabel} title={undoLabel ? `Zhbëj: ${undoLabel}` : 'Nuk ka veprim për të zhbërë'}>
+              <Undo2 size={16} strokeWidth={1.8}/> ZHBËJ{undoLabel && <span className="what">{undoLabel}</span>}
+            </button>
           <label className="pg-select">
             <MapPin size={15} strokeWidth={1.8}/>
             <select aria-label="Qyteti" className="caps" value={cityFilter} onChange={e => setCityFilter(e.target.value)}>
@@ -360,6 +366,7 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
               {availableCities.map(city => <option key={city} value={city}>{city.toUpperCase()}</option>)}
             </select>
           </label>
+          </div>
         </div>
         <div className="ih-panel-body">
           <div className="ih-row between">
