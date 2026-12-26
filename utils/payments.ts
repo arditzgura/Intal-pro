@@ -53,17 +53,6 @@ export const buildPayments = (prev: Invoice | undefined, newPaid: number, newDat
   return base.filter(p => p.amount > 0.0001);
 };
 
-/** Anulon vetëm një arkëtim (indeksi sipas getInvoicePayments); shitja mbetet. */
-export const removePayment = (inv: Invoice, index: number): Invoice => {
-  const left = getInvoicePayments(inv).filter((_, i) => i !== index);
-  return {
-    ...inv,
-    amountPaid: left.reduce((s, p) => s + p.amount, 0),
-    paymentDate: left.length ? left[left.length - 1].date : undefined,
-    payments: left.map((p, i) => ({ id: `p${i}-${p.date}`, date: p.date, amount: p.amount })),
-  };
-};
-
 /** Për editimin e shpejtë të faturës: ruan historikun kur ndryshon shuma e paguar. */
 export const withPaymentHistory = (prev: Invoice | undefined, next: Invoice): Invoice => {
   if (!prev || (prev.amountPaid || 0) === (next.amountPaid || 0)) return next;
