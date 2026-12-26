@@ -20,7 +20,6 @@ interface Props {
   onEdit: (invoice: Invoice) => void;
   onUpdateStatus?: (id: string, status: Invoice['status']) => void;
   onSelectClient: (inv: Invoice) => void;
-  onRemovePayment?: (id: string, index: number) => void;
   undoLabel?: string;
   onUndo?: () => void;
   redoLabel?: string;
@@ -34,8 +33,7 @@ const formatDateDisplay = (dateStr: string) => {
   return `${d}/${m}/${y}`;
 };
 
-const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, onPreview, onEdit, onUpdateStatus, onSelectClient, initialStatusFilter, undoLabel, onUndo, redoLabel, onRedo, onRemovePayment }) => {
-  const [cancelPay, setCancelPay] = useState<{ id: string; index: number; amount: number; name: string } | null>(null);
+const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, onPreview, onEdit, onUpdateStatus, onSelectClient, initialStatusFilter, undoLabel, onUndo, redoLabel, onRedo }) => {
   const [ready, setReady] = useState(false);
   const [visibleCount, setVisibleCount] = useState(30);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -126,7 +124,24 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
     return cd.latestPaid ? 'paguar' : 'pasuar';
   };
 
-  const matchedInvoices = useMemo(() => {
+  // Funksion ndihmës për filtrin kohor ditor (i njëjti për filteredInvoices dhe totals)
+  const matchesDailyFilter = (inv: Invoice, activeDay: string): boolean => {
+    const invDate = inv.date.slice(0, 10);
+    const payDate = inv.paymentDate || null;
+    const paidThatDay = getInvoicePayments(inv).some(p => p.date === activeDay);
+    const cd = clientDebtMap[getClientKey(inv)];
+    const isLatest = cd?.latestId === inv.id;
+    const isAbsorbedInv = inv.status === 'Pa paguar' && cd && inv.id !== cd.latestId;
+    return (
+      invDate === activeDay
+      || (payDate === activeDay)
+      || paidThatDay
+      || (isLatest && cd.latestPaid && cd.latestPaymentDate === activeDay && invDate !== activeDay)
+      || (isAbsorbedInv && cd.latestPaid && cd.latestPaymentDate === activeDay)
+    );
+  };
+
+  const filteredInvoices = useMemo(() => {
     const searchNorm = normalize(search);
     const searchNumNorm = normalize(search.replace(/^#/, ''));
     const searchWords = searchNorm.split(/\s+/).filter(Boolean);
@@ -142,35 +157,20 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
         searchWords.every(w => clientHaystack.includes(w)) ||
         inv.items.some(item => normalize(item.name).includes(searchNorm));
 
-      return matchesStatus && matchesSearch && matchesCity;
-    });
-  }, [invoices, clientMap, search, statusFilter, cityFilter]);
+      let matchesTime = true;
+      if (filterMode === 'today' || filterMode === 'day') {
+        matchesTime = matchesDailyFilter(inv, activeDayStr);
+      } else if (filterMode === 'month') {
+        const payMonth = inv.paymentDate ? inv.paymentDate.slice(0, 7) : null;
+        matchesTime = inv.date.slice(0, 7) === selectedMonth || payMonth === selectedMonth;
+      } else if (filterMode === 'year') {
+        const payYear = inv.paymentDate ? inv.paymentDate.slice(0, 4) : null;
+        matchesTime = inv.date.slice(0, 4) === selectedYear || payYear === selectedYear;
+      }
 
-  const inPeriod = (day: string) =>
-    filterMode === 'all' ? true :
-    filterMode === 'month' ? day.slice(0, 7) === selectedMonth :
-    filterMode === 'year' ? day.slice(0, 4) === selectedYear :
-    day === activeDayStr;
-
-  // Faturat e krijuara në periudhë (shitjet)
-  const filteredInvoices = useMemo(
-    () => matchedInvoices.filter(inv => inPeriod(inv.date.slice(0, 10))).sort((a, b) => b.date.localeCompare(a.date)),
-    [matchedInvoices, filterMode, activeDayStr, selectedMonth, selectedYear]
-  );
-
-  // Rreshtat e listës: faturat + arkëtimet e bëra në një ditë tjetër (pa numër fature)
-  type ListRow = { key: string; sort: string; inv: Invoice; payment?: { date: string; amount: number }; index?: number };
-  const listRows = useMemo(() => {
-    const rows: ListRow[] = filteredInvoices.map(inv => ({ key: inv.id, sort: inv.date, inv }));
-    matchedInvoices.forEach(inv => {
-      if (inv.status === 'Anuluar') return;
-      getInvoicePayments(inv).forEach((payment, i) => {
-        if (payment.date !== inv.date.slice(0, 10) && inPeriod(payment.date))
-          rows.push({ key: `${inv.id}-p${i}`, sort: payment.date, inv, payment, index: i });
-      });
-    });
-    return rows.sort((a, b) => b.sort.localeCompare(a.sort));
-  }, [filteredInvoices, matchedInvoices, filterMode, activeDayStr, selectedMonth, selectedYear]);
+      return matchesStatus && matchesSearch && matchesTime && matchesCity;
+    }).sort((a, b) => b.date.localeCompare(a.date));
+  }, [invoices, clientMap, clientDebtMap, search, statusFilter, cityFilter, filterMode, activeDayStr, selectedMonth, selectedYear]);
 
   // Totals: Shitjet/Fitimi/Detyrimet nga filteredInvoices (respekton filtrat)
   //         Arkëtimet nga TË GJITHA faturat — pagesat mund të bëhen edhe për fatura të vjetra
@@ -521,40 +521,21 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
               </tr>
             </thead>
             <tbody>
-              {ready && listRows.slice(0, visibleCount).map(({ key, inv, payment, index }) => {
+              {ready && filteredInvoices.slice(0, visibleCount).map(inv => {
+                const isDailyView = filterMode === 'day' || filterMode === 'today';
                 const client = clientMap[inv.clientId];
                 const cd = clientDebtMap[getClientKey(inv)];
 
-                if (payment) {
-                  const eur = inv.currency === 'EUR';
-                  return (
-                    <tr key={key} className="pg-row-click ih-arketuar ih-payment" onClick={e => { if (!(e.target as HTMLElement).closest('button')) onPreview(inv); }}>
-                      <th scope="row" className="ih-mute">↳</th>
-                      <td className="l ih-date">{formatDateDisplay(payment.date)}</td>
-                      <td className="l ih-client">
-                        <button type="button" className="pg-link" onClick={e => { e.stopPropagation(); onSelectClient(inv); }}>{inv.clientName}</button>
-                        <span className="c"><MapPin size={12} strokeWidth={1.8}/> {inv.clientCity || client?.city || '---'}</span>
-                      </td>
-                      <td className="ih-num"><span className="ih-mute">—</span></td>
-                      <td className="ih-num">
-                        <span className="cp-pos">{(eur ? payment.amount * 100 : payment.amount).toLocaleString()} L</span>
-                        {eur && <small>{payment.amount.toLocaleString()} €</small>}
-                      </td>
-                      <td className="ih-num"><span className="ih-mute">—</span></td>
-                      <td className="l pl-lg"><span className="pg-chip amber">ARKËTIM</span></td>
-                      <td className="ih-actions">
-                        <button type="button" className="pg-ib ink" onClick={() => onPreview(inv)} title="Shiko faturën e paguar" aria-label={`Shiko faturën #${inv.invoiceNumber}`}><Eye size={18} strokeWidth={1.6}/></button>
-                        {onRemovePayment && (
-                          <button type="button" className="pg-ib del" onClick={() => setCancelPay({ id: inv.id, index: index!, amount: payment.amount, name: inv.clientName })} title="Anulo arkëtimin" aria-label={`Anulo arkëtimin e klientit ${inv.clientName}`}><Trash2 size={18} strokeWidth={1.6}/></button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                }
+                // Arkëtuar = paguar në datë tjetër nga data e krijimit
+                const payDate = inv.paymentDate?.slice(0, 10);
+                const isArkëtuar = inv.status === 'E paguar'
+                  && !!payDate
+                  && payDate !== inv.date.slice(0, 10);
 
                 const vleraFature = inv.subtotal;
-                // Te rreshti i faturës vetëm sa u pagua në ditën e faturës
-                const arkëtuar = getInvoicePayments(inv).filter(p => p.date === inv.date.slice(0, 10)).reduce((s, p) => s + p.amount, 0) + (inv.pointsValue || 0);
+                const arkëtuar = (isDailyView
+                  ? getInvoicePayments(inv).filter(p => p.date === activeDayStr).reduce((s, p) => s + p.amount, 0)
+                  : (inv.amountPaid || 0)) + (inv.pointsValue || 0);
                 const detyrimiPerInvoice = (inv.status === 'E paguar' || inv.status === 'Anuluar') ? 0 : Math.max(0, (inv.subtotal + (inv.previousBalance || 0)) - (inv.amountPaid || 0) - (inv.pointsValue || 0));
                 const globalBalance = cd?.balance ?? 0;
 
@@ -562,12 +543,14 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
                 const isPaguar = inv.status === 'E paguar';
 
                 const badgeClass =
+                  isArkëtuar ? 'amber' :
                   isPaguar   ? 'green' :
                   isPasuar   ? 'blue' :
                   globalBalance < 0 ? 'amber' :
                                       'red';
 
                 const badgeLabel =
+                  isArkëtuar ? 'Arkëtuar' :
                   isPaguar   ? 'E paguar' :
                   isPasuar   ? 'Pasuar' :
                   globalBalance < 0 ? 'Me Tepricë' :
@@ -577,11 +560,12 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
                 const fmt = (v: number) => curr === 'EUR' ? (v * 100).toLocaleString() : v.toLocaleString();
 
                 return (
-                  <tr key={key} className={`pg-row-click${isPasuar ? ' ih-pasuar' : ''}`} onClick={e => { if (!(e.target as HTMLElement).closest('button, a, input, select, textarea, label')) onPreview(inv); }}>
+                  <tr key={inv.id} className={`pg-row-click ${isArkëtuar ? 'ih-arketuar' : ''}${isPasuar ? ' ih-pasuar' : ''}`} onClick={e => { if (!(e.target as HTMLElement).closest('button, a, input, select, textarea, label')) onPreview(inv); }}>
                     <th scope="row">#{inv.invoiceNumber}</th>
 
                     <td className="l ih-date">
                       {formatDateDisplay(inv.date.slice(0, 10))}
+                      {isArkëtuar && <small className="ih-paid-on">↳ Paguar {formatDateDisplay(payDate!)}</small>}
                     </td>
 
                     <td className="l ih-client">
@@ -628,26 +612,17 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
               })}
             </tbody>
           </table>
-          {ready && listRows.length === 0 && <div className="cp-empty">Asnjë faturë për filtrat e zgjedhur</div>}
+          {ready && filteredInvoices.length === 0 && <div className="cp-empty">Asnjë faturë për filtrat e zgjedhur</div>}
         </div>
-        {ready && listRows.length > visibleCount && (
+        {ready && filteredInvoices.length > visibleCount && (
           <div className="ih-more">
             <button type="button" className="pg-btn-line" onClick={() => setVisibleCount(v => v + 50)}>
-              Shfaq më shumë ({listRows.length - visibleCount} mbetur)
+              Shfaq më shumë ({filteredInvoices.length - visibleCount} mbetur)
             </button>
           </div>
         )}
       </section>}
     </div>
-
-      {cancelPay && (
-        <ConfirmDialog
-          title="Anulo arkëtimin"
-          message={`Arkëtimi ${cancelPay.amount.toLocaleString()} nga ${cancelPay.name} do të anulohet dhe shuma kthehet e papaguar. Fatura nuk fshihet.`}
-          onConfirm={() => onRemovePayment?.(cancelPay.id, cancelPay.index)}
-          onCancel={() => setCancelPay(null)}
-        />
-      )}
 
       {confirmId && (
         <ConfirmDialog
