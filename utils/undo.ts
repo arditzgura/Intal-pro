@@ -18,12 +18,15 @@ export function buildUndoEntry(prev: Invoice[], next: Invoice[], label: string):
 export function applyUndo(current: Invoice[], entry: UndoEntry): Invoice[] | null {
   const curMap = new Map(current.map(i => [i.id, i]));
   const afterMap = new Map(entry.after.map(i => [i.id, i]));
-  for (const b of entry.before) {
-    const cur = curMap.get(b.id);
-    const aft = afterMap.get(b.id);
+  const ids = new Set([...entry.before, ...entry.after].map(i => i.id));
+  for (const id of ids) {
+    const cur = curMap.get(id);
+    const aft = afterMap.get(id);
     if (aft ? !cur || !same(cur, aft) : !!cur) return null;
   }
   const beforeMap = new Map(entry.before.map(i => [i.id, i]));
   const removed = entry.before.filter(b => !curMap.has(b.id));
-  return [...removed, ...current.map(i => beforeMap.get(i.id) || i)];
+  // Faturat që s'ekzistonin më parë (p.sh. ribërja e një fshirjeje) hiqen
+  const kept = current.filter(i => beforeMap.has(i.id) || !afterMap.has(i.id));
+  return [...removed, ...kept.map(i => beforeMap.get(i.id) || i)];
 }

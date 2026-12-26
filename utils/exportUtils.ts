@@ -1,3 +1,4 @@
+import { getInvoicePayments } from './payments';
 
 import { Invoice, Client, Item, StockEntry } from '../types';
 
@@ -132,8 +133,6 @@ export const exportPeriodReport = (
     if (inv.status === 'Anuluar') return;
     const invDay   = inv.date.slice(0, 10);
     const invMonth = invDay.slice(0, 7);
-    const payDay   = (inv.paymentDate || inv.date).slice(0, 10);
-    const payMonth = payDay.slice(0, 7);
 
     // Xhiro & Fitimi — sipas datës së krijimit
     const xhiroKey = filterMode === 'year' || filterMode === 'all' ? invMonth : invDay;
@@ -141,10 +140,12 @@ export const exportPeriodReport = (
     map[xhiroKey].xhiro   += getConv(inv.subtotal, inv.currency);
     map[xhiroKey].fitimi  += calcProfit(inv);
 
-    // Arketime — sipas datës së pagesës
-    const arkKey = filterMode === 'year' || filterMode === 'all' ? payMonth : payDay;
-    add(arkKey);
-    map[arkKey].arketime += getConv(inv.amountPaid || 0, inv.currency);
+    // Arketime — çdo pagesë në datën e vet
+    getInvoicePayments(inv).forEach(p => {
+      const arkKey = filterMode === 'year' || filterMode === 'all' ? p.date.slice(0, 7) : p.date;
+      add(arkKey);
+      map[arkKey].arketime += getConv(p.amount, inv.currency);
+    });
   });
 
   // Formatimi i çelësit për display

@@ -1,18 +1,37 @@
 import { Invoice, Payment } from '../types';
 
-/** Pagesat e një fature sipas datës. Përdor payments[] kur përputhet me amountPaid, përndryshe një pagesë e vetme (paymentDate || date). */
+/**
+ * Pagesat e një fature sipas datës.
+ * RREGULL I FORTË: çdo lek numërohet vetëm një herë dhe vetëm në datën kur u pagua.
+ * Një pagesë e regjistruar nuk e merr kurrë shumën e gjithë faturës.
+ */
 export const getInvoicePayments = (inv: Invoice): { date: string; amount: number }[] => {
   const paid = inv.amountPaid || 0;
-  const list = (inv.payments || []).filter(p => p.amount > 0);
-  const sum = list.reduce((s, p) => s + p.amount, 0);
-  if (list.length > 0 && Math.abs(sum - paid) < 0.01) {
-    const out = list.map(p => ({ date: p.date.slice(0, 10), amount: p.amount }));
+  if (paid <= 0) return [];
+  const payDate = inv.paymentDate?.slice(0, 10);
+  const list = (inv.payments || []).filter(p => p.amount > 0).map(p => ({ date: p.date.slice(0, 10), amount: p.amount }));
+  if (list.length === 0) return [{ date: payDate || inv.date.slice(0, 10), amount: paid }];
+
+  const rest = paid - list.reduce((s, p) => s + p.amount, 0);
+  if (Math.abs(rest) < 0.01) {
     // "Data e pagesës" vlen për pagesën e fundit
-    if (inv.paymentDate) out[out.length - 1].date = inv.paymentDate.slice(0, 10);
-    return out;
+    if (payDate) list[list.length - 1].date = payDate;
+    return list;
   }
-  if (paid > 0) return [{ date: (inv.paymentDate || inv.date).slice(0, 10), amount: paid }];
-  return [];
+  if (rest > 0) {
+    // Pjesa pa histori: pagesë e re nëse data e pagesës është më e vonë, përndryshe pagesë e mëparshme
+    return payDate && payDate > list[list.length - 1].date
+      ? [...list, { date: payDate, amount: rest }]
+      : [{ date: inv.date.slice(0, 10), amount: rest }, ...list];
+  }
+  // Shuma e paguar u zvogëlua: hiqet nga pagesat e fundit
+  let over = -rest;
+  for (let i = list.length - 1; i >= 0 && over > 0; i--) {
+    const cut = Math.min(list[i].amount, over);
+    list[i].amount -= cut;
+    over -= cut;
+  }
+  return list.filter(p => p.amount > 0.0001);
 };
 
 /** Ndërton payments[] të ri kur ndryshon shuma e paguar (ruan datat e pagesave të mëparshme). */
@@ -32,4 +51,15 @@ export const buildPayments = (prev: Invoice | undefined, newPaid: number, newDat
     }
   }
   return base.filter(p => p.amount > 0.0001);
+};
+
+/** Për editimin e shpejtë të faturës: ruan historikun kur ndryshon shuma e paguar. */
+export const withPaymentHistory = (prev: Invoice | undefined, next: Invoice): Invoice => {
+  if (!prev || (prev.amountPaid || 0) === (next.amountPaid || 0)) return next;
+  const increased = (next.amountPaid || 0) > (prev.amountPaid || 0);
+  const userDate = next.paymentDate && next.paymentDate !== prev.paymentDate ? next.paymentDate : undefined;
+  const today = new Date().toLocaleDateString('en-CA');
+  const payments = buildPayments(prev, next.amountPaid || 0, userDate || today);
+  const last = payments[payments.length - 1]?.date;
+  return { ...next, payments, paymentDate: userDate || (increased ? today : last) };
 };
