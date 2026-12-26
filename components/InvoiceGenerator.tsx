@@ -658,14 +658,14 @@ const InvoiceGenerator: React.FC<Props> = ({ clients, items, invoices, onSubmit,
 
           <label className="ig-field">
             <span className="ig-label">DATA E FATURËS</span>
-            <input type="date" className="ig-date-input" value={invoiceDate.split('T')[0]} onChange={e => setInvoiceDate(`${e.target.value}T00:00:00`)} />
+            <input type="date" max="9999-12-31" className="ig-date-input" value={invoiceDate.split('T')[0]} onChange={e => setInvoiceDate(`${e.target.value}T00:00:00`)} />
           </label>
 
           {/* Data e pagesës – vetëm kur edito faturë ekzistuese */}
           {initialData && (
             <label className="ig-field">
               <span className="ig-label" style={{ color: '#1F6B45' }}>DATA E PAGESËS</span>
-              <input type="date" className="ig-date-input" style={{ borderColor: '#A9CBB8', color: '#1F6B45' }} value={paymentDate} onChange={e => setPaymentDate(e.target.value)} />
+              <input type="date" max="9999-12-31" className="ig-date-input" style={{ borderColor: '#A9CBB8', color: '#1F6B45' }} value={paymentDate} onChange={e => setPaymentDate(e.target.value)} />
               {paymentDate && (
                 <button onClick={() => setPaymentDate('')} style={{ fontSize: 11, color: '#6E6764', background: 'none', border: 0, cursor: 'pointer', textAlign: 'left', padding: 0 }}>× Hiq datën</button>
               )}
