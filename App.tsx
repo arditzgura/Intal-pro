@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { Client, Item, Invoice, StockEntry, View, BusinessConfig, InvoiceItem, CashEntry } from './types';
 import { clearData, STORAGE_KEYS, normalize } from './utils/storage';
+import { buildPayments, withPaymentHistory } from './utils/payments';
 import { buildUndoEntry, applyUndo, UndoEntry } from './utils/undo';
 import { local, touchNow, preloadUserData, electronLoadAll } from './utils/localDb';
 import { fsApiSupported, loadSavedFileHandle, pickSaveFile, clearFileHandle, hasFileHandle, writeToFile } from './utils/fileSync';
@@ -68,6 +69,7 @@ const App: React.FC = () => {
   const [items,        setItems]        = useState<Item[]>([]);
   const [invoices,     setInvoices]     = useState<Invoice[]>([]);
   const [undoStack,    setUndoStack]    = useState<UndoEntry[]>([]);
+  const [redoStack,    setRedoStack]    = useState<UndoEntry[]>([]);
   const [stockEntries, setStockEntries] = useState<StockEntry[]>([]);
   const [cashEntries,  setCashEntries]  = useState<CashEntry[]>([]);
   const [config,       setConfig]       = useState<BusinessConfig>(DEFAULT_CONFIG);
@@ -545,7 +547,7 @@ const App: React.FC = () => {
     clearLocalSession();
     if (!isGuest) await cloudLogout().catch(() => {});
     setSession(null);
-    setUndoStack([]); setClients([]); setItems([]); setInvoices([]); setStockEntries([]); setCashEntries([]);
+    setUndoStack([]); setRedoStack([]); setClients([]); setItems([]); setInvoices([]); setStockEntries([]); setCashEntries([]);
     setConfig(DEFAULT_CONFIG);
     setDataReady(false);
   };
@@ -672,18 +674,21 @@ const App: React.FC = () => {
   // Ruan faturat dhe mban mend gjendjen e mëparshme për butonin ZHBËJ
   const commitInvoices = (upd: Invoice[], label: string) => {
     const entry = buildUndoEntry(invoices, upd, label);
-    if (entry) setUndoStack(s => [...s.slice(-19), entry]);
+    if (entry) { setUndoStack(s => [...s.slice(-19), entry]); setRedoStack([]); }
     setInvoices(upd);
     local.setAll(uid, 'invoices', upd);
   };
 
-  const handleUndoInvoice = () => {
-    const entry = undoStack[undoStack.length - 1];
+  // back = true: kthehet mbrapa (undo); false: shkon përpara (redo)
+  const stepInvoiceHistory = (back: boolean) => {
+    const stack = back ? undoStack : redoStack;
+    const entry = stack[stack.length - 1];
     if (!entry) return;
-    setUndoStack(s => s.slice(0, -1));
-    const restored = applyUndo(invoices, entry);
-    if (!restored) { alert('Ky veprim nuk mund të zhbëhet: fatura është ndryshuar ndërkohë.'); return; }
-    const upd = recalcAllStatuses(restored);
+    (back ? setUndoStack : setRedoStack)(s => s.slice(0, -1));
+    const result = applyUndo(invoices, back ? entry : { ...entry, before: entry.after, after: entry.before });
+    if (!result) { alert('Ky veprim nuk mund të kthehet: fatura është ndryshuar ndërkohë.'); return; }
+    (back ? setRedoStack : setUndoStack)(s => [...s, entry]);
+    const upd = recalcAllStatuses(result);
     setInvoices(upd);
     local.setAll(uid, 'invoices', upd);
   };
@@ -697,9 +702,9 @@ const App: React.FC = () => {
       if (inv.id !== id) return inv;
       if (status === 'E paguar') {
         const fullAmount = inv.subtotal + (inv.previousBalance || 0);
-        const delta = Math.max(0, fullAmount - (inv.amountPaid || 0));
-        const newPayment = delta > 0 ? [{ id: Date.now().toString(), date: today, amount: delta }] : [];
-        return { ...inv, status: 'E paguar' as const, amountPaid: fullAmount, paymentDate: today, payments: [...(inv.payments || []), ...newPayment] };
+        // Vetëm pjesa e mbetur regjistrohet si arkëtim i sotëm
+        const paidNow = fullAmount > (inv.amountPaid || 0);
+        return { ...inv, status: 'E paguar' as const, amountPaid: fullAmount, paymentDate: paidNow ? today : inv.paymentDate, payments: buildPayments(inv, fullAmount, today) };
       }
       if (status === 'Pa paguar')
         return { ...inv, status: 'Pa paguar' as const, paymentDate: undefined };
@@ -791,18 +796,6 @@ const App: React.FC = () => {
 
     const today = new Date().toLocaleDateString('en-CA');
     if (final.status === 'E paguar' && !final.paymentDate) final.paymentDate = today;
-
-    // Regjistro deltën e pagesës së sotme në payments[]
-    const payDate = final.paymentDate || today;
-    if ((final.amountPaid || 0) > 0 && payDate === today) {
-      const originalInv = isExistingInvoice ? invoices.find(inv => inv.id === final.id) : null;
-      const prevPaid = originalInv?.amountPaid || 0;
-      const delta = Math.max(0, (final.amountPaid || 0) - prevPaid);
-      if (delta > 0) {
-        const newPayment = { id: Date.now().toString(), date: today, amount: delta };
-        final.payments = [...(final.payments || []).filter(p => p.date !== today), newPayment];
-      }
-    }
 
     const base = isExistingInvoice
       ? invoices.map(inv => inv.id === final.id ? final : inv)
@@ -1068,7 +1061,7 @@ const App: React.FC = () => {
             </>)}
             {currentView==='stock-entries' && <StockEntryManager entries={stockEntries} items={items} onAddNew={() => {setEditStockEntry(null);setCurrentView('new-stock-entry');}} onEdit={e=>{setEditStockEntry(e);setCurrentView('new-stock-entry');}} onDelete={id=>{const upd=stockEntries.filter(e=>e.id!==id);setStockEntries(upd);local.setAll(uid, 'stock_entries', upd);}} onPreview={setPreviewStockEntry} onOpenProfile={setSelectedProfileItem}/>}
             {currentView==='new-stock-entry' && <StockEntryGenerator items={items} invoices={invoices} stockEntries={stockEntries} nextNumber={nextStockNumber} initialData={editStockEntry} onSave={handleAddStockEntry} onCancel={handleGoBack}/>}
-            {currentView==='invoices'      && <InvoiceHistory key={invoicesInitialFilter || 'default'} initialStatusFilter={invoicesInitialFilter} invoices={invoices} clients={clients} items={items} onDelete={id=>{const base=invoices.filter(i=>i.id!==id);commitInvoices(recalcAllStatuses(base), `Fshirja e faturës #${invoices.find(i=>i.id===id)?.invoiceNumber}`);}} undoLabel={undoStack[undoStack.length-1]?.label} onUndo={handleUndoInvoice} onPreview={setPreviewInvoice} onEdit={inv=>{setPreviewInvoice(null);openInvoiceTab(inv, inv.invoiceNumber);}} onUpdateStatus={handleUpdateInvoiceStatus} onSelectClient={inv=>{
+            {currentView==='invoices'      && <InvoiceHistory key={invoicesInitialFilter || 'default'} initialStatusFilter={invoicesInitialFilter} invoices={invoices} clients={clients} items={items} onDelete={id=>{const base=invoices.filter(i=>i.id!==id);commitInvoices(recalcAllStatuses(base), `Fshirja e faturës #${invoices.find(i=>i.id===id)?.invoiceNumber}`);}} undoLabel={undoStack[undoStack.length-1]?.label} onUndo={()=>stepInvoiceHistory(true)} redoLabel={redoStack[redoStack.length-1]?.label} onRedo={()=>stepInvoiceHistory(false)} onPreview={setPreviewInvoice} onEdit={inv=>{setPreviewInvoice(null);openInvoiceTab(inv, inv.invoiceNumber);}} onUpdateStatus={handleUpdateInvoiceStatus} onSelectClient={inv=>{
   // 1. Gjej sipas ID direkt
   let c = clients.find(cl => cl.id === inv.clientId);
   // 2. Nëse ka dy klientë me të njëjtin emër, dalloji sipas qytetit
@@ -1226,7 +1219,7 @@ const App: React.FC = () => {
           client={clients.find(c=>c.id===previewInvoice.clientId)}
           onClose={()=>{ setPreviewInvoice(null); setPreviewInvoiceList([]); }}
           onEdit={inv=>{setPreviewInvoice(null);setPreviewInvoiceList([]);setSelectedProfileClient(null);openInvoiceTab(inv, inv.invoiceNumber);}}
-          onSave={inv=>{const base=invoices.map(i=>i.id===inv.id?inv:i);commitInvoices(recalcAllStatuses(base), `Editimi i faturës #${inv.invoiceNumber}`);setPreviewInvoice(inv);}}
+          onSave={edited=>{const inv=withPaymentHistory(invoices.find(i=>i.id===edited.id),edited);const base=invoices.map(i=>i.id===inv.id?inv:i);commitInvoices(recalcAllStatuses(base), `Editimi i faturës #${inv.invoiceNumber}`);setPreviewInvoice(inv);}}
           onPrev={hasPrev ? ()=>setPreviewInvoice(navList[navIdx-1]) : undefined}
           onNext={hasNext ? ()=>setPreviewInvoice(navList[navIdx+1]) : undefined}
           currentIndex={navIdx >= 0 ? navIdx : undefined}

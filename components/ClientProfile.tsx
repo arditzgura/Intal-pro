@@ -1,4 +1,5 @@
 
+import { getInvoicePayments } from '../utils/payments';
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { Client, Invoice, Item, PreferentialPrice, PointTransaction } from '../types';
 import { X, FileText, Package, TrendingUp, Tag, Star, MapPin, BarChart3, Wallet, CheckCircle2, ChevronRight, Landmark, History, Phone, Mail, Home, Search, Box, Plus, Trash2, ArrowLeft, UserCircle2, Minus, Pencil, Check } from 'lucide-react';
@@ -129,17 +130,15 @@ const ClientProfile: React.FC<Props> = ({ client: clientProp, invoices, items, o
     const spent = filteredInvoices.reduce((sum, inv) => sum + getConvVal(inv.total, inv.currency), 0);
     const todayStr = new Date().toLocaleDateString('en-CA');
 
-    const paid = clientInvoices.reduce((sum, inv) => {
-      if (inv.status !== 'E paguar') return sum;
-      const pDate = (inv.paymentDate || inv.date).slice(0, 10);
-      let ok = false;
-      if (filterMode === 'all') ok = true;
-      else if (filterMode === 'today') ok = pDate === todayStr;
-      else if (filterMode === 'day') ok = pDate === selectedDay;
-      else if (filterMode === 'month') ok = pDate.slice(0, 7) === selectedMonth;
-      else if (filterMode === 'year') ok = pDate.slice(0, 4) === selectedYear;
-      return ok ? sum + getConvVal(inv.amountPaid || 0, inv.currency) : sum;
-    }, 0);
+    const inPeriod = (d: string) =>
+      filterMode === 'today' ? d === todayStr :
+      filterMode === 'day' ? d === selectedDay :
+      filterMode === 'month' ? d.slice(0, 7) === selectedMonth :
+      filterMode === 'year' ? d.slice(0, 4) === selectedYear : true;
+
+    // Çdo pagesë numërohet në datën e vet
+    const paid = clientInvoices.reduce((sum, inv) =>
+      getInvoicePayments(inv).reduce((s, p) => inPeriod(p.date) ? s + getConvVal(p.amount, inv.currency) : s, sum), 0);
 
     return { spent, paid, balance: spent - paid };
   }, [filteredInvoices, clientInvoices, filterMode, selectedDay, selectedMonth, selectedYear]);
