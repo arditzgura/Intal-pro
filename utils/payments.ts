@@ -61,10 +61,10 @@ export const buildPayments = (prev: Invoice | undefined, newPaid: number, newDat
 export const lastInvoicePaymentDate = (payments: Payment[]): string | undefined =>
   [...payments].reverse().find(p => !p.manual)?.date;
 
-/** Arkëtim pa faturim: zbritet nga detyrimi, regjistrohet me datën e sotme. */
-export const addReceipt = (inv: Invoice, amount: number): Invoice => {
+/** Arkëtim pa faturim: zbritet nga detyrimi, regjistrohet me datën e zgjedhur. */
+export const addReceipt = (inv: Invoice, amount: number, date: string): Invoice => {
   const paid = (inv.amountPaid || 0) + amount;
-  const payments = buildPayments(inv, paid, new Date().toLocaleDateString('en-CA'));
+  const payments = buildPayments(inv, paid, date);
   payments[payments.length - 1].manual = true;
   return { ...inv, amountPaid: paid, payments };
 };
