@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { Client, Item, Invoice, StockEntry, View, BusinessConfig, InvoiceItem, CashEntry } from './types';
 import { clearData, STORAGE_KEYS, normalize } from './utils/storage';
-import { buildPayments, withPaymentHistory } from './utils/payments';
+import { buildPayments, withPaymentHistory, removePayment } from './utils/payments';
 import { buildUndoEntry, applyUndo, UndoEntry } from './utils/undo';
 import { local, touchNow, preloadUserData, electronLoadAll } from './utils/localDb';
 import { fsApiSupported, loadSavedFileHandle, pickSaveFile, clearFileHandle, hasFileHandle, writeToFile } from './utils/fileSync';
@@ -693,6 +693,13 @@ const App: React.FC = () => {
     local.setAll(uid, 'invoices', upd);
   };
 
+  const handleRemovePayment = (id: string, index: number) => {
+    const target = invoices.find(inv => inv.id === id);
+    if (!target) return;
+    const base = invoices.map(inv => inv.id === id ? removePayment(inv, index) : inv);
+    commitInvoices(recalcAllStatuses(base), `Anulimi i arkëtimit #${target.invoiceNumber}`);
+  };
+
   const handleUpdateInvoiceStatus = (id: string, status: Invoice['status']) => {
     const target = invoices.find(inv => inv.id === id);
     if (!target) return;
@@ -1061,7 +1068,7 @@ const App: React.FC = () => {
             </>)}
             {currentView==='stock-entries' && <StockEntryManager entries={stockEntries} items={items} onAddNew={() => {setEditStockEntry(null);setCurrentView('new-stock-entry');}} onEdit={e=>{setEditStockEntry(e);setCurrentView('new-stock-entry');}} onDelete={id=>{const upd=stockEntries.filter(e=>e.id!==id);setStockEntries(upd);local.setAll(uid, 'stock_entries', upd);}} onPreview={setPreviewStockEntry} onOpenProfile={setSelectedProfileItem}/>}
             {currentView==='new-stock-entry' && <StockEntryGenerator items={items} invoices={invoices} stockEntries={stockEntries} nextNumber={nextStockNumber} initialData={editStockEntry} onSave={handleAddStockEntry} onCancel={handleGoBack}/>}
-            {currentView==='invoices'      && <InvoiceHistory key={invoicesInitialFilter || 'default'} initialStatusFilter={invoicesInitialFilter} invoices={invoices} clients={clients} items={items} onDelete={id=>{const base=invoices.filter(i=>i.id!==id);commitInvoices(recalcAllStatuses(base), `Fshirja e faturës #${invoices.find(i=>i.id===id)?.invoiceNumber}`);}} undoLabel={undoStack[undoStack.length-1]?.label} onUndo={()=>stepInvoiceHistory(true)} redoLabel={redoStack[redoStack.length-1]?.label} onRedo={()=>stepInvoiceHistory(false)} onPreview={setPreviewInvoice} onEdit={inv=>{setPreviewInvoice(null);openInvoiceTab(inv, inv.invoiceNumber);}} onUpdateStatus={handleUpdateInvoiceStatus} onSelectClient={inv=>{
+            {currentView==='invoices'      && <InvoiceHistory key={invoicesInitialFilter || 'default'} initialStatusFilter={invoicesInitialFilter} invoices={invoices} clients={clients} items={items} onDelete={id=>{const base=invoices.filter(i=>i.id!==id);commitInvoices(recalcAllStatuses(base), `Fshirja e faturës #${invoices.find(i=>i.id===id)?.invoiceNumber}`);}} undoLabel={undoStack[undoStack.length-1]?.label} onUndo={()=>stepInvoiceHistory(true)} redoLabel={redoStack[redoStack.length-1]?.label} onRedo={()=>stepInvoiceHistory(false)} onPreview={setPreviewInvoice} onEdit={inv=>{setPreviewInvoice(null);openInvoiceTab(inv, inv.invoiceNumber);}} onUpdateStatus={handleUpdateInvoiceStatus} onRemovePayment={handleRemovePayment} onSelectClient={inv=>{
   // 1. Gjej sipas ID direkt
   let c = clients.find(cl => cl.id === inv.clientId);
   // 2. Nëse ka dy klientë me të njëjtin emër, dalloji sipas qytetit

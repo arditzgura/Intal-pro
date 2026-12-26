@@ -541,7 +541,7 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
                   }
                   <div className="flex flex-col items-center">
                     {editMode
-                      ? <input type="date" className="text-[10px] font-black text-indigo-600 bg-white border border-indigo-300 rounded px-1 py-0.5 outline-none mt-0.5" value={draft.date.split('T')[0]} onChange={e => setDraft(d => ({...d, date: e.target.value + 'T00:00:00'}))} />
+                      ? <input type="date" max="9999-12-31" className="text-[10px] font-black text-indigo-600 bg-white border border-indigo-300 rounded px-1 py-0.5 outline-none mt-0.5" value={draft.date.split('T')[0]} onChange={e => setDraft(d => ({...d, date: e.target.value + 'T00:00:00'}))} />
                       : <><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">DATA: {formatDate(inv.date)}</span>
                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">ORA: {formatTime(inv.date)}</span></>
                     }
@@ -756,7 +756,7 @@ const InvoicePreview: React.FC<Props> = ({ invoice, business, client, onClose, o
                       {editMode && (
                         <div className="flex justify-between items-center text-emerald-600 text-[11px] font-black uppercase tracking-widest">
                           <span>DATA PAGESËS:</span>
-                          <input type="date" value={draft.paymentDate || ''} onChange={e => setDraft(d => ({...d, paymentDate: e.target.value || undefined}))} className="border border-emerald-300 rounded px-1 py-0.5 text-[10px] font-black bg-emerald-50 outline-none" />
+                          <input type="date" max="9999-12-31" value={draft.paymentDate || ''} onChange={e => setDraft(d => ({...d, paymentDate: e.target.value || undefined}))} className="border border-emerald-300 rounded px-1 py-0.5 text-[10px] font-black bg-emerald-50 outline-none" />
                         </div>
                       )}
                    </div>

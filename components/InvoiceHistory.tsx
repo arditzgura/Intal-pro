@@ -20,6 +20,7 @@ interface Props {
   onEdit: (invoice: Invoice) => void;
   onUpdateStatus?: (id: string, status: Invoice['status']) => void;
   onSelectClient: (inv: Invoice) => void;
+  onRemovePayment?: (id: string, index: number) => void;
   undoLabel?: string;
   onUndo?: () => void;
   redoLabel?: string;
@@ -33,7 +34,8 @@ const formatDateDisplay = (dateStr: string) => {
   return `${d}/${m}/${y}`;
 };
 
-const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, onPreview, onEdit, onUpdateStatus, onSelectClient, initialStatusFilter, undoLabel, onUndo, redoLabel, onRedo }) => {
+const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, onPreview, onEdit, onUpdateStatus, onSelectClient, initialStatusFilter, undoLabel, onUndo, redoLabel, onRedo, onRemovePayment }) => {
+  const [cancelPay, setCancelPay] = useState<{ id: string; index: number; amount: number; name: string } | null>(null);
   const [ready, setReady] = useState(false);
   const [visibleCount, setVisibleCount] = useState(30);
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -157,14 +159,14 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
   );
 
   // Rreshtat e listës: faturat + arkëtimet e bëra në një ditë tjetër (pa numër fature)
-  type ListRow = { key: string; sort: string; inv: Invoice; payment?: { date: string; amount: number } };
+  type ListRow = { key: string; sort: string; inv: Invoice; payment?: { date: string; amount: number }; index?: number };
   const listRows = useMemo(() => {
     const rows: ListRow[] = filteredInvoices.map(inv => ({ key: inv.id, sort: inv.date, inv }));
     matchedInvoices.forEach(inv => {
       if (inv.status === 'Anuluar') return;
       getInvoicePayments(inv).forEach((payment, i) => {
         if (payment.date !== inv.date.slice(0, 10) && inPeriod(payment.date))
-          rows.push({ key: `${inv.id}-p${i}`, sort: payment.date, inv, payment });
+          rows.push({ key: `${inv.id}-p${i}`, sort: payment.date, inv, payment, index: i });
       });
     });
     return rows.sort((a, b) => b.sort.localeCompare(a.sort));
@@ -519,7 +521,7 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
               </tr>
             </thead>
             <tbody>
-              {ready && listRows.slice(0, visibleCount).map(({ key, inv, payment }) => {
+              {ready && listRows.slice(0, visibleCount).map(({ key, inv, payment, index }) => {
                 const client = clientMap[inv.clientId];
                 const cd = clientDebtMap[getClientKey(inv)];
 
@@ -542,6 +544,9 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
                       <td className="l pl-lg"><span className="pg-chip amber">ARKËTIM</span></td>
                       <td className="ih-actions">
                         <button type="button" className="pg-ib ink" onClick={() => onPreview(inv)} title="Shiko faturën e paguar" aria-label={`Shiko faturën #${inv.invoiceNumber}`}><Eye size={18} strokeWidth={1.6}/></button>
+                        {onRemovePayment && (
+                          <button type="button" className="pg-ib del" onClick={() => setCancelPay({ id: inv.id, index: index!, amount: payment.amount, name: inv.clientName })} title="Anulo arkëtimin" aria-label={`Anulo arkëtimin e klientit ${inv.clientName}`}><Trash2 size={18} strokeWidth={1.6}/></button>
+                        )}
                       </td>
                     </tr>
                   );
@@ -634,6 +639,15 @@ const InvoiceHistory: React.FC<Props> = ({ invoices, clients, items, onDelete, o
         )}
       </section>}
     </div>
+
+      {cancelPay && (
+        <ConfirmDialog
+          title="Anulo arkëtimin"
+          message={`Arkëtimi ${cancelPay.amount.toLocaleString()} nga ${cancelPay.name} do të anulohet dhe shuma kthehet e papaguar. Fatura nuk fshihet.`}
+          onConfirm={() => onRemovePayment?.(cancelPay.id, cancelPay.index)}
+          onCancel={() => setCancelPay(null)}
+        />
+      )}
 
       {confirmId && (
         <ConfirmDialog
