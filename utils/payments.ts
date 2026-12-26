@@ -5,17 +5,21 @@ import { Invoice, Payment } from '../types';
  * RREGULL I FORTË: çdo lek numërohet vetëm një herë dhe vetëm në datën kur u pagua.
  * Një pagesë e regjistruar nuk e merr kurrë shumën e gjithë faturës.
  */
-export const getInvoicePayments = (inv: Invoice): { date: string; amount: number }[] => {
+export type DatedPayment = { date: string; amount: number; manual?: boolean };
+
+export const getInvoicePayments = (inv: Invoice): DatedPayment[] => {
   const paid = inv.amountPaid || 0;
   if (paid <= 0) return [];
   const payDate = inv.paymentDate?.slice(0, 10);
-  const list = (inv.payments || []).filter(p => p.amount > 0).map(p => ({ date: p.date.slice(0, 10), amount: p.amount }));
+  const list = (inv.payments || []).filter(p => p.amount > 0).map((p): DatedPayment => ({ date: p.date.slice(0, 10), amount: p.amount, ...(p.manual ? { manual: true } : {}) }));
   if (list.length === 0) return [{ date: payDate || inv.date.slice(0, 10), amount: paid }];
 
   const rest = paid - list.reduce((s, p) => s + p.amount, 0);
   if (Math.abs(rest) < 0.01) {
     // "Data e pagesës" vlen për pagesën e fundit
-    if (payDate) list[list.length - 1].date = payDate;
+    // Arkëtimet pa faturim e ruajnë gjithmonë datën e vet
+    const lastOwn = [...list].reverse().find(p => !p.manual);
+    if (payDate && lastOwn) lastOwn.date = payDate;
     return list;
   }
   if (rest > 0) {
@@ -37,7 +41,7 @@ export const getInvoicePayments = (inv: Invoice): { date: string; amount: number
 /** Ndërton payments[] të ri kur ndryshon shuma e paguar (ruan datat e pagesave të mëparshme). */
 export const buildPayments = (prev: Invoice | undefined, newPaid: number, newDate: string): Payment[] => {
   const base: Payment[] = prev
-    ? getInvoicePayments(prev).map((p, i) => ({ id: `p${i}-${p.date}`, date: p.date, amount: p.amount }))
+    ? getInvoicePayments(prev).map((p, i) => ({ id: `p${i}-${p.date}`, ...p }))
     : [];
   let sum = base.reduce((s, p) => s + p.amount, 0);
   const delta = newPaid - sum;
@@ -53,6 +57,29 @@ export const buildPayments = (prev: Invoice | undefined, newPaid: number, newDat
   return base.filter(p => p.amount > 0.0001);
 };
 
+/** Data e pagesës së fundit të lidhur me faturën (pa arkëtimet pa faturim). */
+export const lastInvoicePaymentDate = (payments: Payment[]): string | undefined =>
+  [...payments].reverse().find(p => !p.manual)?.date;
+
+/** Arkëtim pa faturim: zbritet nga detyrimi, regjistrohet me datën e sotme. */
+export const addReceipt = (inv: Invoice, amount: number): Invoice => {
+  const paid = (inv.amountPaid || 0) + amount;
+  const payments = buildPayments(inv, paid, new Date().toLocaleDateString('en-CA'));
+  payments[payments.length - 1].manual = true;
+  return { ...inv, amountPaid: paid, payments };
+};
+
+/** Anulon një arkëtim pa faturim (indeksi sipas getInvoicePayments). */
+export const removeReceipt = (inv: Invoice, index: number): Invoice => {
+  const all = getInvoicePayments(inv);
+  const left = all.filter((_, i) => i !== index);
+  return {
+    ...inv,
+    amountPaid: (inv.amountPaid || 0) - (all[index]?.amount || 0),
+    payments: left.map((p, i) => ({ id: `p${i}-${p.date}`, ...p })),
+  };
+};
+
 /** Për editimin e shpejtë të faturës: ruan historikun kur ndryshon shuma e paguar. */
 export const withPaymentHistory = (prev: Invoice | undefined, next: Invoice): Invoice => {
   if (!prev || (prev.amountPaid || 0) === (next.amountPaid || 0)) return next;
@@ -60,6 +87,6 @@ export const withPaymentHistory = (prev: Invoice | undefined, next: Invoice): In
   const userDate = next.paymentDate && next.paymentDate !== prev.paymentDate ? next.paymentDate : undefined;
   const today = new Date().toLocaleDateString('en-CA');
   const payments = buildPayments(prev, next.amountPaid || 0, userDate || today);
-  const last = payments[payments.length - 1]?.date;
+  const last = lastInvoicePaymentDate(payments);
   return { ...next, payments, paymentDate: userDate || (increased ? today : last) };
 };

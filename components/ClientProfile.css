@@ -357,3 +357,7 @@
   .cp-points-num { font-size: 48px; line-height: 52px; }
   .cp-table-scroll, .cp-panel-head, .cp-search-wrap, .cp-prices-search { padding-left: 16px; padding-right: 16px; }
 }
+
+.cp-wrap .cp-receipt, .cp-receipt { width: 100%; height: 40px; padding: 0 12px; border: 1px solid #D9D2CA; border-radius: 2px; font-size: 16px; font-weight: 600; background: #fff; }
+.cp-wrap button.cp-receipt-btn, .cp-receipt-btn { height: 36px; border: 0; border-radius: 2px; background: #1F6B45; color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .08em; cursor: pointer; }
+.cp-wrap button.cp-receipt-btn:disabled { opacity: .4; cursor: default; }
