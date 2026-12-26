@@ -1,5 +1,5 @@
 
-import { buildPayments } from '../utils/payments';
+import { buildPayments, lastInvoicePaymentDate } from '../utils/payments';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Client, Item, Invoice, InvoiceItem, BusinessConfig } from '../types';
 import { Plus, Hash, Trash2, CheckCircle2, Calculator, RotateCcw, CheckCheck, MessageSquareText, MapPin, Coins, Wallet, X, Users, Search, ChevronDown, Box, Package, Tag, ArrowRight, PackageSearch, Save, Clock, Pencil, Star } from 'lucide-react';
@@ -454,7 +454,7 @@ const InvoiceGenerator: React.FC<Props> = ({ clients, items, invoices, onSubmit,
       if (initialData && finalPaid > originalAmountPaid.current) return today;
       // Pa arkëtim të ri: ruhet data e pagesës së fundit
       const kept = initialData ? buildPayments(initialData, finalPaid, finalDate) : [];
-      return kept.length ? kept[kept.length - 1].date : paymentDate || finalDate.slice(0, 10);
+      return lastInvoicePaymentDate(kept) || paymentDate || finalDate.slice(0, 10);
     })();
 
     onSubmit({

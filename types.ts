@@ -44,6 +44,7 @@ export interface Payment {
   date: string;   // YYYY-MM-DD
   amount: number;
   note?: string;
+  manual?: boolean; // Arkëtim pa faturim, i regjistruar nga profili i klientit
 }
 
 export interface InvoiceItem {

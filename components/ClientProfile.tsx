@@ -16,6 +16,7 @@ interface Props {
   onClose: () => void;
   onViewInvoice: (invoice: Invoice) => void;
   onNewInvoice: (client: Client) => void;
+  onReceipt: (invoiceId: string, amount: number) => void;
 }
 
 const formatDateDisplay = (dateStr: string) => {
@@ -24,7 +25,9 @@ const formatDateDisplay = (dateStr: string) => {
   return `${d}/${m}/${y}`;
 };
 
-const ClientProfile: React.FC<Props> = ({ client: clientProp, invoices, items, onUpdateItems, onUpdateClient: onUpdateClientProp, onClose, onViewInvoice, onNewInvoice }) => {
+const ClientProfile: React.FC<Props> = ({ client: clientProp, invoices, items, onUpdateItems, onUpdateClient: onUpdateClientProp, onClose, onViewInvoice, onNewInvoice, onReceipt }) => {
+  const [receipt, setReceipt] = useState('');
+  const [receiptMsg, setReceiptMsg] = useState('');
   // App.tsx ia kalon profilit një kopje të ngrirë të klientit; e pasqyrojmë lokalisht që pikët/foto/profili të rifreskohen menjëherë pas ruajtjes.
   const [client, setLocalClient] = useState<Client>(clientProp);
   useEffect(() => { setLocalClient(clientProp); }, [clientProp]);
@@ -157,6 +160,18 @@ const ClientProfile: React.FC<Props> = ({ client: clientProp, invoices, items, o
 
     return { totalSpent, totalPaid, balance };
   }, [clientInvoices]);
+
+  // Arkëtim pa faturim: lidhet me faturën e fundit, që mban detyrimin e mbartur
+  const submitReceipt = (e: React.FormEvent) => {
+    e.preventDefault();
+    const latest = clientInvoices.filter(i => i.status !== 'Anuluar').sort((a, b) => a.date.localeCompare(b.date)).pop();
+    const value = Number(receipt);
+    if (!latest || !(value > 0)) return;
+    if (value > globalStats.balance) { setReceiptMsg('Shuma është më e madhe se detyrimi.'); return; }
+    onReceipt(latest.id, latest.currency === 'EUR' ? value / 100 : value);
+    setReceipt('');
+    setReceiptMsg(`U arkëtuan ${value.toLocaleString()} L`);
+  };
 
   const itemSummary = useMemo(() => {
     const summaryMap: Record<string, any> = {};
@@ -413,18 +428,17 @@ const ClientProfile: React.FC<Props> = ({ client: clientProp, invoices, items, o
                 <span className="cp-label"><Wallet size={16} strokeWidth={1.8} /> DETYRIMI GLOBAL MBETUR</span>
                 <span className="cp-num-row"><span className="cp-num">{globalStats.balance.toLocaleString()}</span><span className="cp-unit">L</span></span>
               </div>
-              <div className="cp-card">
+              <form className="cp-card" onSubmit={submitReceipt}>
                 <div className="cp-loyal-top">
-                  <span className="cp-label">BESNIKËRIA</span>
-                  <span className="cp-loyal-pts"><Star size={15} fill="currentColor" strokeWidth={0} /> {client.points || 0} PIKË</span>
+                  <span className="cp-label">ARKËTIM</span>
+                  <Wallet size={16} strokeWidth={1.7} />
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <div className="cp-bar" role="img" aria-label={`Kthimi i pagesave ${Math.min(100, globalStats.totalSpent > 0 ? (globalStats.totalPaid / globalStats.totalSpent) * 100 : 100).toFixed(0)}%`}>
-                    <div style={{ width: `${Math.min(100, globalStats.totalSpent > 0 ? (globalStats.totalPaid / globalStats.totalSpent) * 100 : 100)}%` }} />
-                  </div>
-                  <span className="cp-label" style={{ letterSpacing: '0.08em' }}>KTHIMI I PAGESAVE: {Math.min(100, globalStats.totalSpent > 0 ? (globalStats.totalPaid / globalStats.totalSpent) * 100 : 100).toFixed(1)}%</span>
+                  <input className="cp-receipt" type="number" min="0" step="any" aria-label="Shuma e arkëtimit" placeholder="Shuma (L)" value={receipt} onChange={e => { setReceipt(e.target.value); setReceiptMsg(''); }} />
+                  <button type="submit" className="cp-receipt-btn" disabled={!(Number(receipt) > 0) || globalStats.balance <= 0}>REGJISTRO ARKËTIMIN</button>
+                  {receiptMsg && <span className="cp-label" role="status" style={{ letterSpacing: '0.04em' }}>{receiptMsg}</span>}
                 </div>
-              </div>
+              </form>
             </section>
 
             <section className="cp-split">
