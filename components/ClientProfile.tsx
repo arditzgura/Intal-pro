@@ -16,7 +16,7 @@ interface Props {
   onClose: () => void;
   onViewInvoice: (invoice: Invoice) => void;
   onNewInvoice: (client: Client) => void;
-  onReceipt: (invoiceId: string, amount: number) => void;
+  onReceipt: (invoiceId: string, amount: number, date: string) => void;
 }
 
 const formatDateDisplay = (dateStr: string) => {
@@ -28,6 +28,7 @@ const formatDateDisplay = (dateStr: string) => {
 const ClientProfile: React.FC<Props> = ({ client: clientProp, invoices, items, onUpdateItems, onUpdateClient: onUpdateClientProp, onClose, onViewInvoice, onNewInvoice, onReceipt }) => {
   const [receipt, setReceipt] = useState('');
   const [receiptMsg, setReceiptMsg] = useState('');
+  const [receiptDate, setReceiptDate] = useState(() => new Date().toLocaleDateString('en-CA'));
   // App.tsx ia kalon profilit një kopje të ngrirë të klientit; e pasqyrojmë lokalisht që pikët/foto/profili të rifreskohen menjëherë pas ruajtjes.
   const [client, setLocalClient] = useState<Client>(clientProp);
   useEffect(() => { setLocalClient(clientProp); }, [clientProp]);
@@ -166,9 +167,9 @@ const ClientProfile: React.FC<Props> = ({ client: clientProp, invoices, items, o
     e.preventDefault();
     const latest = clientInvoices.filter(i => i.status !== 'Anuluar').sort((a, b) => a.date.localeCompare(b.date)).pop();
     const value = Number(receipt);
-    if (!latest || !(value > 0)) return;
+    if (!latest || !(value > 0) || !receiptDate) return;
     if (value > globalStats.balance) { setReceiptMsg('Shuma është më e madhe se detyrimi.'); return; }
-    onReceipt(latest.id, latest.currency === 'EUR' ? value / 100 : value);
+    onReceipt(latest.id, latest.currency === 'EUR' ? value / 100 : value, receiptDate);
     setReceipt('');
     setReceiptMsg(`U arkëtuan ${value.toLocaleString()} L`);
   };
@@ -426,7 +427,7 @@ const ClientProfile: React.FC<Props> = ({ client: clientProp, invoices, items, o
               </div>
               <div className="cp-card dark">
                 <span className="cp-label"><Wallet size={16} strokeWidth={1.8} /> DETYRIMI GLOBAL MBETUR</span>
-                <span className="cp-num-row"><span className="cp-num">{globalStats.balance.toLocaleString()}</span><span className="cp-unit">L</span></span>
+                <span className="cp-num-row"><span className="cp-num">{(globalStats.balance - (Number(receipt) || 0)).toLocaleString()}</span><span className="cp-unit">L</span></span>
               </div>
               <form className="cp-card" onSubmit={submitReceipt}>
                 <div className="cp-loyal-top">
@@ -434,8 +435,16 @@ const ClientProfile: React.FC<Props> = ({ client: clientProp, invoices, items, o
                   <Wallet size={16} strokeWidth={1.7} />
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <input className="cp-receipt" type="number" min="0" step="any" aria-label="Shuma e arkëtimit" placeholder="Shuma (L)" value={receipt} onChange={e => { setReceipt(e.target.value); setReceiptMsg(''); }} />
-                  <button type="submit" className="cp-receipt-btn" disabled={!(Number(receipt) > 0) || globalStats.balance <= 0}>REGJISTRO ARKËTIMIN</button>
+                  <input className="cp-receipt" type="date" max="9999-12-31" aria-label="Data e arkëtimit" value={receiptDate} onChange={e => setReceiptDate(e.target.value)} />
+                  {/* Shfaqet me presje mijëshe, ruhet si numër i pastër */}
+                  <input className="cp-receipt" type="text" inputMode="decimal" aria-label="Shuma e arkëtimit" placeholder="Shuma (L)"
+                    value={receipt.replace(/\B(?=(\d{3})+(?!\d))(?<!\.\d*)/g, ',')}
+                    onChange={e => {
+                      const [whole, ...rest] = e.target.value.replace(/[^\d.]/g, '').split('.');
+                      setReceipt(rest.length ? `${whole}.${rest.join('').slice(0, 2)}` : whole);
+                      setReceiptMsg('');
+                    }} />
+                  <button type="submit" className="cp-receipt-btn" disabled={!(Number(receipt) > 0) || !receiptDate || globalStats.balance <= 0}>REGJISTRO ARKËTIMIN</button>
                   {receiptMsg && <span className="cp-label" role="status" style={{ letterSpacing: '0.04em' }}>{receiptMsg}</span>}
                 </div>
               </form>
