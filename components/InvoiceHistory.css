@@ -63,3 +63,9 @@
 .ih-table tfoot td.g { color: #8FD3AC; }
 .ih-table tfoot td.y { color: var(--cp-gold); }
 .ih-table tfoot td.n { color: #FF8F87; }
+
+.pg-wrap .ih-undo { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid var(--cp-ink); border-radius: 8px; background: #fff; color: var(--cp-ink); font-size: 12px; font-weight: 700; letter-spacing: .06em; cursor: pointer; }
+.pg-wrap .ih-undo .what { font-weight: 500; letter-spacing: 0; color: #6E6764; }
+.pg-wrap .ih-undo:hover:not(:disabled) { background: #FAF8F5; }
+.pg-wrap .ih-undo:disabled { opacity: .4; cursor: default; }
+.ih-head-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }

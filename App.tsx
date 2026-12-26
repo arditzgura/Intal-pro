@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { Client, Item, Invoice, StockEntry, View, BusinessConfig, InvoiceItem, CashEntry } from './types';
 import { clearData, STORAGE_KEYS, normalize } from './utils/storage';
+import { buildUndoEntry, applyUndo, UndoEntry } from './utils/undo';
 import { local, touchNow, preloadUserData, electronLoadAll } from './utils/localDb';
 import { fsApiSupported, loadSavedFileHandle, pickSaveFile, clearFileHandle, hasFileHandle, writeToFile } from './utils/fileSync';
 import { cloudLogout, cloudOnAuthChange } from './utils/cloudSync';
@@ -66,6 +67,7 @@ const App: React.FC = () => {
   const [clients,      setClients]      = useState<Client[]>([]);
   const [items,        setItems]        = useState<Item[]>([]);
   const [invoices,     setInvoices]     = useState<Invoice[]>([]);
+  const [undoStack,    setUndoStack]    = useState<UndoEntry[]>([]);
   const [stockEntries, setStockEntries] = useState<StockEntry[]>([]);
   const [cashEntries,  setCashEntries]  = useState<CashEntry[]>([]);
   const [config,       setConfig]       = useState<BusinessConfig>(DEFAULT_CONFIG);
@@ -543,7 +545,7 @@ const App: React.FC = () => {
     clearLocalSession();
     if (!isGuest) await cloudLogout().catch(() => {});
     setSession(null);
-    setClients([]); setItems([]); setInvoices([]); setStockEntries([]); setCashEntries([]);
+    setUndoStack([]); setClients([]); setItems([]); setInvoices([]); setStockEntries([]); setCashEntries([]);
     setConfig(DEFAULT_CONFIG);
     setDataReady(false);
   };
@@ -667,6 +669,25 @@ const App: React.FC = () => {
     local.setAll(uid, 'items',         newItems);
   };
 
+  // Ruan faturat dhe mban mend gjendjen e mëparshme për butonin ZHBËJ
+  const commitInvoices = (upd: Invoice[], label: string) => {
+    const entry = buildUndoEntry(invoices, upd, label);
+    if (entry) setUndoStack(s => [...s.slice(-19), entry]);
+    setInvoices(upd);
+    local.setAll(uid, 'invoices', upd);
+  };
+
+  const handleUndoInvoice = () => {
+    const entry = undoStack[undoStack.length - 1];
+    if (!entry) return;
+    setUndoStack(s => s.slice(0, -1));
+    const restored = applyUndo(invoices, entry);
+    if (!restored) { alert('Ky veprim nuk mund të zhbëhet: fatura është ndryshuar ndërkohë.'); return; }
+    const upd = recalcAllStatuses(restored);
+    setInvoices(upd);
+    local.setAll(uid, 'invoices', upd);
+  };
+
   const handleUpdateInvoiceStatus = (id: string, status: Invoice['status']) => {
     const target = invoices.find(inv => inv.id === id);
     if (!target) return;
@@ -685,8 +706,7 @@ const App: React.FC = () => {
       return { ...inv, status };
     });
     const recalced = recalcAllStatuses(base);
-    setInvoices(recalced);
-    local.setAll(uid, 'invoices', recalced);
+    commitInvoices(recalced, `${status === 'E paguar' ? 'Shënimi i paguar' : 'Ndryshimi i statusit'} #${target.invoiceNumber}`);
   };
 
   const handleAddStockEntry = (entry: StockEntry, updatePrices: boolean) => {
@@ -788,8 +808,8 @@ const App: React.FC = () => {
       ? invoices.map(inv => inv.id === final.id ? final : inv)
       : [final, ...invoices];
     const newInvoices = recalcAllStatuses(base);
-    setInvoices(newInvoices);
-    local.setAll(uid, 'invoices', newInvoices);
+    if (isExistingInvoice) commitInvoices(newInvoices, `Editimi i faturës #${final.invoiceNumber}`);
+    else { setInvoices(newInvoices); local.setAll(uid, 'invoices', newInvoices); }
 
     setEditInvoice(null);
     clearData(STORAGE_KEYS.DRAFT);
@@ -1048,7 +1068,7 @@ const App: React.FC = () => {
             </>)}
             {currentView==='stock-entries' && <StockEntryManager entries={stockEntries} items={items} onAddNew={() => {setEditStockEntry(null);setCurrentView('new-stock-entry');}} onEdit={e=>{setEditStockEntry(e);setCurrentView('new-stock-entry');}} onDelete={id=>{const upd=stockEntries.filter(e=>e.id!==id);setStockEntries(upd);local.setAll(uid, 'stock_entries', upd);}} onPreview={setPreviewStockEntry} onOpenProfile={setSelectedProfileItem}/>}
             {currentView==='new-stock-entry' && <StockEntryGenerator items={items} invoices={invoices} stockEntries={stockEntries} nextNumber={nextStockNumber} initialData={editStockEntry} onSave={handleAddStockEntry} onCancel={handleGoBack}/>}
-            {currentView==='invoices'      && <InvoiceHistory key={invoicesInitialFilter || 'default'} initialStatusFilter={invoicesInitialFilter} invoices={invoices} clients={clients} items={items} onDelete={id=>{const base=invoices.filter(i=>i.id!==id);const upd=recalcAllStatuses(base);setInvoices(upd);local.setAll(uid, 'invoices', upd);}} onPreview={setPreviewInvoice} onEdit={inv=>{setPreviewInvoice(null);openInvoiceTab(inv, inv.invoiceNumber);}} onUpdateStatus={handleUpdateInvoiceStatus} onSelectClient={inv=>{
+            {currentView==='invoices'      && <InvoiceHistory key={invoicesInitialFilter || 'default'} initialStatusFilter={invoicesInitialFilter} invoices={invoices} clients={clients} items={items} onDelete={id=>{const base=invoices.filter(i=>i.id!==id);commitInvoices(recalcAllStatuses(base), `Fshirja e faturës #${invoices.find(i=>i.id===id)?.invoiceNumber}`);}} undoLabel={undoStack[undoStack.length-1]?.label} onUndo={handleUndoInvoice} onPreview={setPreviewInvoice} onEdit={inv=>{setPreviewInvoice(null);openInvoiceTab(inv, inv.invoiceNumber);}} onUpdateStatus={handleUpdateInvoiceStatus} onSelectClient={inv=>{
   // 1. Gjej sipas ID direkt
   let c = clients.find(cl => cl.id === inv.clientId);
   // 2. Nëse ka dy klientë me të njëjtin emër, dalloji sipas qytetit
@@ -1206,7 +1226,7 @@ const App: React.FC = () => {
           client={clients.find(c=>c.id===previewInvoice.clientId)}
           onClose={()=>{ setPreviewInvoice(null); setPreviewInvoiceList([]); }}
           onEdit={inv=>{setPreviewInvoice(null);setPreviewInvoiceList([]);setSelectedProfileClient(null);openInvoiceTab(inv, inv.invoiceNumber);}}
-          onSave={inv=>{const base=invoices.map(i=>i.id===inv.id?inv:i);const upd=recalcAllStatuses(base);setInvoices(upd);local.setAll(uid,'invoices',upd);setPreviewInvoice(inv);}}
+          onSave={inv=>{const base=invoices.map(i=>i.id===inv.id?inv:i);commitInvoices(recalcAllStatuses(base), `Editimi i faturës #${inv.invoiceNumber}`);setPreviewInvoice(inv);}}
           onPrev={hasPrev ? ()=>setPreviewInvoice(navList[navIdx-1]) : undefined}
           onNext={hasNext ? ()=>setPreviewInvoice(navList[navIdx+1]) : undefined}
           currentIndex={navIdx >= 0 ? navIdx : undefined}
